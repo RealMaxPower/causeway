@@ -15,6 +15,7 @@ const stubDetector = [
   'import { createHash } from "node:crypto";',
   'import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";',
   'import { join } from "node:path";',
+  'import { DetectorFailure } from "./process.mjs";',
   'const marker = ["causeway", "private", "canary"].join("-");',
   'function config(root) {',
   '  const path = join(root, ".git", "fixture-detector.json");',
@@ -22,6 +23,7 @@ const stubDetector = [
   '}',
   'export async function verifyTools(root) {',
   '  if (config(root).missingTool) throw new Error(marker);',
+  '  if (config(root).timeout) throw new DetectorFailure("pii", "timeout", 300000);',
   '}',
   'export async function scanTextRecords(records, { root }) {',
   '  for (const record of records) {',
@@ -60,7 +62,7 @@ async function fixture(t) {
   await git("config", "commit.gpgsign", "false");
   const scriptDir = join(root, "scripts", "sensitive-data");
   await mkdir(scriptDir, { recursive: true });
-  for (const name of ["cli.mjs", "git.mjs", "git-snapshot.mjs", "git-metadata.mjs", "policy.mjs", "rules.mjs", "gate.mjs", "install-hooks.mjs"]) {
+  for (const name of ["cli.mjs", "git.mjs", "git-snapshot.mjs", "git-metadata.mjs", "policy.mjs", "rules.mjs", "gate.mjs", "install-hooks.mjs", "process.mjs"]) {
     await copyFile(join(sourceRoot, "scripts", "sensitive-data", name), join(scriptDir, name));
   }
   // Replace the detector module in this isolated fixture, never in production.
@@ -167,7 +169,7 @@ test("CLI commit-msg reuses only a matching staged/control receipt", async (t) =
   assert.equal(await scanCount(f) - before, 1, "only the new final message needs scanning");
 });
 
-for (const changed of ["code", "policy", "index"]) {
+for (const changed of ["code", "runner", "policy", "index"]) {
   test("CLI commit-msg invalidates the receipt after staged " + changed + " changes", async (t) => {
     const f = await fixture(t);
     const message = join(f.root, ".git", "proposed-message.txt");
@@ -175,6 +177,8 @@ for (const changed of ["code", "policy", "index"]) {
     assert.equal((await cli(f, "pre-commit")).code, 0);
     if (changed === "code") {
       await appendFile(join(f.root, "scripts", "sensitive-data", "gate.mjs"), "\n// Reviewed fixture change.\n");
+    } else if (changed === "runner") {
+      await appendFile(join(f.root, "scripts", "sensitive-data", "process.mjs"), "\n// Reviewed fixture change.\n");
     } else if (changed === "policy") {
       await writeFile(join(f.root, "scripts", "sensitive-data", "policy.json"), JSON.stringify({
         version: 2,
@@ -216,6 +220,22 @@ test("CLI missing tools fail closed with a redacted error", async (t) => {
   assert.equal(result.code, 2);
   assert.match(result.stderr, /Publication blocked/);
   assert.equal(result.stdout, "");
+  assert.deepEqual(JSON.parse(result.stderr.split("\n")[0]), {
+    event: "privacy-detector-failure", stage: "input-validation", reason: "unknown", elapsedMs: 0,
+  });
+  assertRedacted(result);
+});
+
+test("CLI detector failure reports only the fixed stage, reason, and elapsed time", async (t) => {
+  const f = await fixture(t);
+  await writeFile(join(f.root, ".git", "fixture-detector.json"), JSON.stringify({ timeout: true }));
+  const result = await cli(f, "staged");
+  assert.equal(result.code, 2);
+  assert.equal(result.stdout, "");
+  assert.deepEqual(JSON.parse(result.stderr.split("\n")[0]), {
+    event: "privacy-detector-failure", stage: "pii", reason: "timeout", elapsedMs: 300000,
+  });
+  assert.match(result.stderr, /Publication blocked/);
   assertRedacted(result);
 });
 

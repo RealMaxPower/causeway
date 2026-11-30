@@ -7,6 +7,7 @@ import { collectIndex, collectHistory, collectPush, collectWorktree, collectMess
 import { scanTextRecords, verifyTools } from './detectors.mjs';
 import { loadPolicy, controlIdentity, requireStagedControls, hash } from './policy.mjs';
 import { evaluateSnapshot } from './gate.mjs';
+import { emitDetectorDiagnostic } from './process.mjs';
 
 function git(root, args) {
   try {
@@ -136,7 +137,8 @@ async function main() {
 }
 
 // Never echo raw child-process errors, paths, environment values, or findings.
-main().catch(() => {
+main().catch((error) => {
+  emitDetectorDiagnostic(error);
   process.stderr.write('Privacy scan could not complete safely. Publication blocked. Verify tools, inputs, and policy.\n');
   process.exitCode = 2;
 });

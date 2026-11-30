@@ -2,6 +2,7 @@
 """Offline PII candidates. JSON in, redacted JSON out; never log source text."""
 
 import base64
+from bisect import bisect_right
 from datetime import date, datetime
 import hashlib
 import importlib.metadata
@@ -152,6 +153,23 @@ def nonphone_spans(text):
     return spans
 
 
+def span_index(spans):
+    """Index single-interval containment without merging adjacent tokens."""
+    starts, prefix_max_ends = [], []
+    for left, right in sorted(spans):
+        starts.append(left)
+        prefix_max_ends.append(max(right, prefix_max_ends[-1]) if prefix_max_ends else right)
+    return starts, prefix_max_ends
+
+
+def contains_span(index, start, end):
+    starts, prefix_max_ends = index
+    last = bisect_right(starts, start) - 1
+    # Eligible intervals have left <= start. One contains the candidate iff
+    # their greatest right endpoint reaches end, including nested intervals.
+    return last >= 0 and end <= prefix_max_ends[last]
+
+
 def scan(records, manifest):
     if not isinstance(records, list) or len(records) > manifest["limits"]["maxRecords"]:
         raise RuntimeError("Invalid record count")
@@ -172,7 +190,7 @@ def scan(records, manifest):
     seen = set()
     for record in records:
         text = record["content"]
-        technical_spans = nonphone_spans(text)
+        technical_index = span_index(nonphone_spans(text))
         # Overlap maintains candidates spanning chunk boundaries. The parent
         # also scans original whole records with Gitleaks.
         for offset in range(0, len(text), 49000):
@@ -188,7 +206,7 @@ def scan(records, manifest):
                     continue
                 if result.entity_type == "PHONE_NUMBER" and record.get("machineGitPhone") is True:
                     continue
-                if result.entity_type == "PHONE_NUMBER" and any(left <= start and end <= right for left, right in technical_spans):
+                if result.entity_type == "PHONE_NUMBER" and contains_span(technical_index, start, end):
                     continue
                 key = (record["id"], result.entity_type, start, end)
                 if key in seen:

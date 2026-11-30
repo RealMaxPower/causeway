@@ -75,6 +75,13 @@ or policy invalidates the corresponding scan evidence. Re-run the relevant
 checks after rebases, merge conflict resolutions, regenerated files, and edits
 to previously scanned PR text or attachments. A stale receipt is not a pass.
 
+Stage timings and failure diagnostics go to stderr using only fixed stage/reason
+names and elapsed milliseconds. A timeout identifies the failing detector without
+exposing command arguments, paths, input, or child output. The JSON scan result
+remains on stdout. Diagnostics do not grant a pass: input/output bounds, the
+five-minute child deadline, pinned-tool integrity checks, and complete record
+coverage still apply. Any incomplete scan blocks publication.
+
 ## Findings and narrow exceptions
 
 Gitleaks detects credential patterns. Presidio and supplemental deterministic
@@ -118,6 +125,10 @@ Python analyzes the unchanged content and omits only name/location candidates
 from its NLP recognizer for that validated record. Gitleaks and deterministic
 contact/identity detectors still scan the complete bytes. Other repository file
 paths retain the usual checks; the policy receives no self-exception or file skip.
+
+Phone-candidate calibration uses an indexed lookup for validated technical tokens.
+A candidate must fit completely inside one token to receive that calibration;
+adjacent tokens are never merged, and other PII rules are unchanged.
 
 Git metadata has separate structure checks in `machine-fields.mjs` and
 `signature-packets.mjs`. These apply only to `metadata:` records at recognized
