@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { addAbortListener } from "node:events";
 import { performance } from "node:perf_hooks";
 
 const stages = new Set([
@@ -10,6 +11,7 @@ const reasons = new Set([
   "invalid-output", "invalid-input", "integrity", "cleanup", "unknown",
 ]);
 const details = new WeakMap();
+const scopes = new WeakMap();
 const MAX_TIMEOUT = 300000;
 const MAX_OUTPUT = 33554432;
 const MAX_ELAPSED = 86400000;
@@ -49,15 +51,72 @@ export function emitDetectorTiming(stage, elapsedMs) {
   process.stderr.write(JSON.stringify({ event: "privacy-detector-timing", stage, elapsedMs: Math.floor(elapsedMs) }) + "\n");
 }
 
+const scopeElapsed = (state) => Math.max(0, Math.floor(performance.now() - state.started));
+const validLimits = (timeout, maxOutput) => Number.isSafeInteger(timeout) && timeout > 0 && timeout <= MAX_TIMEOUT
+  && Number.isSafeInteger(maxOutput) && maxOutput > 0 && maxOutput <= MAX_OUTPUT;
+
+function failScope(state, reason) {
+  if (!state.failure) {
+    state.failure = new DetectorFailure(state.stage, reasons.has(reason) ? reason : "invalid-input", scopeElapsed(state));
+    clearTimeout(state.timer);
+    // The reason stays in private branded state, never in arbitrary signal data.
+    state.controller.abort();
+  }
+  return state.failure;
+}
+
+function checkScope(state) {
+  if (state.failure) throw state.failure;
+  if (state.finished) throw new DetectorFailure("input-validation", "invalid-input");
+  if (performance.now() >= state.deadline) throw failScope(state, "timeout");
+}
+
+/** One logical detector stage: one deadline and byte allowance for at most two active children. */
+export function createDetectorScope(options = {}) {
+  let stage, timeout, maxOutput;
+  try {
+    ({ stage, timeout = MAX_TIMEOUT, maxOutput = MAX_OUTPUT } = options);
+    if (!stages.has(stage) || !validLimits(timeout, maxOutput)) throw new Error();
+  } catch {
+    throw new DetectorFailure("input-validation", "invalid-input");
+  }
+  const started = performance.now();
+  const state = { stage, started, deadline: started + timeout, maxOutput, outputBytes: 0,
+    active: 0, finished: false, failure: undefined, controller: new AbortController(), timer: undefined };
+  const scope = Object.freeze({
+    fail(reason) {
+      if (state.finished && !state.failure) return new DetectorFailure("input-validation", "invalid-input");
+      return failScope(state, reason);
+    },
+    check() { checkScope(state); },
+    elapsed() { return scopeElapsed(state); },
+    finish() {
+      if (state.active) failScope(state, "cleanup");
+      try { checkScope(state); }
+      finally { state.finished = true; clearTimeout(state.timer); }
+    },
+  });
+  scopes.set(scope, state);
+  state.timer = setTimeout(() => failScope(state, "timeout"), timeout);
+  return scope;
+}
+
 /**
  * Run one detector with bounded time and combined stdout/stderr bytes.
  * Ordinary exit codes and stderr presence are returned for caller interpretation:
  * Gitleaks, for example, legitimately returns 1 when it finds a candidate.
  */
 export async function executeDetector(command, args, options = {}) {
-  let cwd, input, timeout, maxOutput, stage;
+  let cwd, input, timeout, maxOutput, stage, scope, state;
   try {
-    ({ cwd, input, timeout = MAX_TIMEOUT, maxOutput = MAX_OUTPUT, stage } = options);
+    ({ cwd, input, timeout, maxOutput, stage, scope } = options);
+    if (scope !== undefined) {
+      state = scopes.get(scope);
+      if (!state || stage !== state.stage || timeout !== undefined || maxOutput !== undefined) throw new Error();
+    } else {
+      if (timeout === undefined) timeout = MAX_TIMEOUT;
+      if (maxOutput === undefined) maxOutput = MAX_OUTPUT;
+    }
     // The pinned toolchain supports these POSIX hosts. Windows cannot provide
     // equivalent group termination here, so it must fail before spawning.
     if (!["darwin", "linux"].includes(process.platform) ||
@@ -65,19 +124,31 @@ export async function executeDetector(command, args, options = {}) {
         !Array.isArray(args) || !args.every((arg) => typeof arg === "string" && !arg.includes("\0")) ||
         (cwd !== undefined && (typeof cwd !== "string" || cwd.includes("\0"))) ||
         (input !== undefined && typeof input !== "string" && !Buffer.isBuffer(input) && !(input instanceof Uint8Array)) ||
-        !Number.isSafeInteger(timeout) || timeout <= 0 || timeout > MAX_TIMEOUT ||
-        !Number.isSafeInteger(maxOutput) || maxOutput <= 0 || maxOutput > MAX_OUTPUT) {
+        (!state && !validLimits(timeout, maxOutput))) {
       throw new DetectorFailure("input-validation", "invalid-input");
     }
   } catch {
+    if (state && !state.finished) throw failScope(state, "invalid-input");
     throw new DetectorFailure("input-validation", "invalid-input");
+  }
+
+  if (state) {
+    checkScope(state);
+    if (state.active >= 2) throw failScope(state, "invalid-input");
   }
 
   const started = performance.now();
   return new Promise((resolve, reject) => {
-    let child, timer, groupId, settled = false, outputBytes = 0, hasStderr = false;
+    let child, timer, groupId, abortListener, settled = false, outputBytes = 0, hasStderr = false;
+    let registered = Boolean(state);
+    if (state) state.active += 1;
     const stdout = [];
-    const elapsed = () => Math.max(0, Math.floor(performance.now() - started));
+    const elapsed = () => state ? scopeElapsed(state) : Math.max(0, Math.floor(performance.now() - started));
+    const release = () => {
+      clearTimeout(timer);
+      abortListener?.[Symbol.dispose]();
+      if (registered) { registered = false; state.active -= 1; }
+    };
     const closePipes = () => {
       child?.stdin?.destroy();
       child?.stdout?.destroy();
@@ -102,14 +173,19 @@ export async function executeDetector(command, args, options = {}) {
     const fail = (reason) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      release();
       stdout.length = 0;
       // Signal only the separate group created by this spawn, never an
       // inherited group. Closing pipes also bounds settlement if a descendant
       // escaped the group; these are pinned tools, not arbitrary process trees.
       const cleaned = killGroup();
       closePipes();
-      reject(new DetectorFailure(stage, cleaned ? reason : "cleanup", elapsed()));
+      if (state) {
+        const failure = failScope(state, reason);
+        // Preserve the initiating cause if another group's cleanup also fails.
+        if (!cleaned && failure.reason !== "cleanup") emitDetectorDiagnostic(new DetectorFailure(stage, "cleanup", elapsed()));
+        reject(failure);
+      } else reject(new DetectorFailure(stage, cleaned ? reason : "cleanup", elapsed()));
     };
     try {
       // On supported POSIX hosts detached:true creates a new session whose
@@ -124,7 +200,11 @@ export async function executeDetector(command, args, options = {}) {
     const collect = (chunk, isStderr) => {
       if (settled) return;
       outputBytes += chunk.length;
-      if (outputBytes > maxOutput) { fail("output-limit"); return; }
+      if (state) {
+        try { checkScope(state); } catch { fail(state.failure?.reason ?? "invalid-input"); return; }
+        state.outputBytes += chunk.length;
+        if (state.outputBytes > state.maxOutput) { fail("output-limit"); return; }
+      } else if (outputBytes > maxOutput) { fail("output-limit"); return; }
       if (isStderr) hasStderr ||= chunk.length > 0;
       else stdout.push(chunk);
     };
@@ -147,14 +227,20 @@ export async function executeDetector(command, args, options = {}) {
     child.once("close", (code) => {
       if (settled) return;
       if (!Number.isInteger(code) || code < 0) { fail("process-exit"); return; }
-      settled = true;
-      clearTimeout(timer);
       const result = { code, stdout: Buffer.concat(stdout).toString("utf8"), hasStderr, outputBytes };
+      if (state) {
+        try { checkScope(state); } catch { fail(state.failure?.reason ?? "invalid-input"); return; }
+      }
+      settled = true;
+      release();
       stdout.length = 0;
       closePipes();
       resolve(result);
     });
-    timer = setTimeout(() => fail("timeout"), timeout);
+    if (state) {
+      abortListener = addAbortListener(state.controller.signal, () => fail(state.failure?.reason ?? "invalid-input"));
+      try { checkScope(state); } catch { fail(state.failure?.reason ?? "invalid-input"); return; }
+    } else timer = setTimeout(() => fail("timeout"), timeout);
     try { child.stdin.end(input); } catch { fail("invalid-input"); }
   });
 }

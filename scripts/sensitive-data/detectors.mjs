@@ -5,7 +5,8 @@ import path from "node:path";
 import { verifyInstallation } from "./installation.mjs";
 import { parsePolicy, POLICY_PATH } from "./policy.mjs";
 import { classifyGitMachineFields } from "./machine-fields.mjs";
-import { DetectorFailure, executeDetector, emitDetectorDiagnostic, emitDetectorTiming } from "./process.mjs";
+import { isKnownRule } from "./rules.mjs";
+import { DetectorFailure, createDetectorScope, executeDetector, emitDetectorDiagnostic, emitDetectorTiming } from "./process.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const fail = () => new Error("Sensitive-data detector failed; publication is blocked.");
@@ -64,9 +65,86 @@ function validateRecords(records, limits) {
 function validateFinding(finding, records) {
   if (!finding || !records.has(finding.recordId) || !["gitleaks", "presidio"].includes(finding.detector)
     || typeof finding.rule !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(finding.rule)
+    || !isKnownRule(finding.detector, finding.rule)
     || !Number.isInteger(finding.line) || finding.line < 1 || !/^[a-f0-9]{64}$/.test(finding.fingerprint)) throw fail();
   // Copy only whitelisted fields, even if a subprocess changes its output.
   return { recordId: finding.recordId, detector: finding.detector, rule: finding.rule, line: finding.line, fingerprint: finding.fingerprint };
+}
+
+function partitionPiiRecords(records) {
+  const weighted = records.map((record, index) => ({ record, index, bytes: Buffer.byteLength(record.content) }));
+  if (records.length < 2 || weighted.reduce((sum, item) => sum + item.bytes, 0) < 1024 * 1024) return [records];
+  const groups = [[], []], sizes = [0, 0];
+  // Balance complete records. Text, flags, offsets, and Python chunking stay intact.
+  for (const item of weighted.sort((a, b) => b.bytes - a.bytes || a.index - b.index)) {
+    const slot = sizes[0] <= sizes[1] ? 0 : 1;
+    groups[slot].push(item);
+    sizes[slot] += item.bytes;
+  }
+  return groups.filter((group) => group.length).map((group) =>
+    group.sort((a, b) => a.index - b.index).map((item) => item.record));
+}
+
+async function scanPiiRecords(records, tools, cwd) {
+  const limits = tools.manifest.limits;
+  const scope = createDetectorScope({ stage: "pii", timeout: limits.timeoutMs, maxOutput: limits.maxOutputBytes });
+  const tasks = [];
+  try {
+    // Python limits the original serialized payload too, including identifiers,
+    // paths and JSON escaping. Partitioning cannot multiply that allowance.
+    let payload = JSON.stringify(records);
+    const inputLimit = limits.maxTotalBytes * 3;
+    if (Buffer.byteLength(payload) > inputLimit) throw scope.fail("invalid-input");
+    let groups = partitionPiiRecords(records);
+    let inputs = groups.length === 1 ? [payload] : groups.map((group) => JSON.stringify(group));
+    // Extra array framing at the boundary must not enlarge the aggregate limit
+    // or reject a payload that the original single-process scan could accept.
+    if (inputs.reduce((sum, input) => sum + Buffer.byteLength(input), 0) > inputLimit) {
+      groups = [records];
+      inputs = [payload];
+    }
+    payload = undefined;
+    scope.check();
+    for (let index = 0; index < groups.length; index++) {
+      const group = groups[index], input = inputs[index];
+      tasks.push((async () => {
+        try {
+          const result = await executeDetector(tools.python, ["-I", "-B", path.join(tools.scripts, "pii_scan.py")],
+            { cwd, stage: "pii", scope, input });
+          scope.check();
+          if (result.code !== 0) throw scope.fail("process-exit");
+          if (result.hasStderr) throw scope.fail("stderr");
+          const parsed = JSON.parse(result.stdout);
+          if (!Array.isArray(parsed)) throw scope.fail("invalid-output");
+          const ids = new Set(group.map((record) => record.id));
+          const findings = parsed.map((finding) => {
+            if (finding?.detector !== "presidio") throw scope.fail("invalid-output");
+            return validateFinding(finding, ids);
+          });
+          scope.check();
+          return findings;
+        } catch (error) {
+          throw scope.fail(error instanceof DetectorFailure ? error.reason : "invalid-output");
+        }
+      })());
+    }
+    const outcomes = await Promise.allSettled(tasks);
+    scope.check();
+    if (outcomes.some((outcome) => outcome.status !== "fulfilled")) throw scope.fail("unknown");
+    const order = new Map(records.map((record, index) => [record.id, index]));
+    // Stable sorting retains each record's original candidate order and keeps
+    // identical content with different record IDs as distinct findings.
+    const findings = outcomes.flatMap((outcome) => outcome.value)
+      .sort((a, b) => order.get(a.recordId) - order.get(b.recordId));
+    scope.check();
+    return findings;
+  } catch (error) {
+    throw scope.fail(error instanceof DetectorFailure ? error.reason : "invalid-output");
+  } finally {
+    // A failed task cancels its peers; settle them before cleaning input files.
+    await Promise.allSettled(tasks);
+    scope.finish();
+  }
 }
 
 /** Raw redacted candidates only. Caller applies exact reviewed exceptions. */
@@ -125,14 +203,7 @@ export async function scanTextRecords(records, { root } = {}) {
         };
       });
     });
-    const piiFindings = await timed("pii", "invalid-output", async (elapsed) => {
-      const pii = await executeDetector(tools.python, ["-I", "-B", path.join(tools.scripts, "pii_scan.py")], { ...options, stage: "pii", input: JSON.stringify(piiRecords) });
-      if (pii.code !== 0) throw new DetectorFailure("pii", "process-exit", elapsed());
-      if (pii.hasStderr) throw new DetectorFailure("pii", "stderr", elapsed());
-      const parsed = JSON.parse(pii.stdout);
-      if (!Array.isArray(parsed)) throw fail();
-      return parsed;
-    });
+    const piiFindings = await timed("pii", "invalid-output", () => scanPiiRecords(piiRecords, tools, temporary));
     return await timed("findings-validation", "invalid-output", () => {
       const ids = new Set(records.map((record) => record.id));
       return [...findings, ...piiFindings].map((finding) => validateFinding(finding, ids));

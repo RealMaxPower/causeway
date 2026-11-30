@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
+import { getEventListeners } from "node:events";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
-import { DetectorFailure, emitDetectorDiagnostic, emitDetectorTiming, executeDetector } from "../../scripts/sensitive-data/process.mjs";
+import { createDetectorScope, DetectorFailure, emitDetectorDiagnostic, emitDetectorTiming, executeDetector } from "../../scripts/sensitive-data/process.mjs";
 
 const exec = promisify(execFile);
 const moduleUrl = new URL("../../scripts/sensitive-data/process.mjs", import.meta.url).href;
@@ -164,8 +165,8 @@ test("successful and failed children leave no deadline timer keeping a caller al
 test("invalid runner options fail closed before spawning", async () => {
   for (const options of [
     { stage: sentinel }, { stage: { toString: () => sentinel } },
-    { timeout: 0 }, { timeout: -1 }, { timeout: NaN }, { timeout: Infinity }, { timeout: 300001 },
-    { maxOutput: 0 }, { maxOutput: 33554433 }, { maxOutput: 1.5 },
+    { timeout: 0 }, { timeout: -1 }, { timeout: NaN }, { timeout: Infinity }, { timeout: 300001 }, { timeout: null },
+    { maxOutput: 0 }, { maxOutput: 33554433 }, { maxOutput: 1.5 }, { maxOutput: null },
     { input: { secret: sentinel } }, { cwd: 7 },
   ]) {
     await assert.rejects(run("process.exit(0);", options),
@@ -173,6 +174,181 @@ test("invalid runner options fail closed before spawning", async () => {
   }
   await assert.rejects(executeDetector(process.execPath, [sentinel, 1], { stage: "pii" }),
     (error) => assertFailure(error, "invalid-input", "input-validation"));
+});
+
+test("a scope shares raw UTF-8 stdout and stderr bytes without refunding completed children", async () => {
+  const exact = createDetectorScope({ stage: "pii", maxOutput: 8 });
+  const results = await Promise.all([
+    run('process.stdout.write(Buffer.from([0xe2])); setTimeout(() => {process.stdout.write(Buffer.from([0x82,0xac])); process.stderr.write("12");}, 10);', { scope: exact }),
+    run('process.stdout.write("345");', { scope: exact }),
+  ]);
+  assert.equal(results.reduce((sum, result) => sum + result.outputBytes, 0), 8);
+  assert.equal(results[0].stdout, "€");
+  assert.equal(results[0].hasStderr, true);
+  exact.finish();
+
+  const exceeded = createDetectorScope({ stage: "pii", maxOutput: 8 });
+  assert.equal((await run('process.stdout.write("12345");', { scope: exceeded })).outputBytes, 5);
+  await assert.rejects(run('process.stderr.write("6789");', { scope: exceeded }),
+    (error) => assertFailure(error, "output-limit"));
+  assert.throws(() => exceeded.finish(), (error) => assertFailure(error, "output-limit"));
+
+  const simultaneous = createDetectorScope({ stage: "pii", maxOutput: 8 });
+  const failures = await Promise.allSettled([
+    run('process.stdout.write("12345"); setInterval(() => {}, 1000);', { scope: simultaneous }),
+    run('process.stderr.write("6789"); setInterval(() => {}, 1000);', { scope: simultaneous }),
+  ]);
+  assert.ok(failures.every((result) => result.status === "rejected"));
+  assert.equal(failures[0].reason, failures[1].reason);
+  assertFailure(failures[0].reason, "output-limit");
+  assert.throws(() => simultaneous.finish(), (error) => error === failures[0].reason);
+});
+
+test("staggered children share the original deadline after an earlier child completes", async () => {
+  const scope = createDetectorScope({ stage: "pii", timeout: 1000 });
+  await run('process.exit(0);', { scope });
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const secondStarted = performance.now();
+  await assert.rejects(run('setInterval(() => {}, 1000);', { scope }), (error) => {
+    assert.ok(error.elapsedMs >= 900 && error.elapsedMs < 3000);
+    assert.ok(performance.now() - secondStarted < 900, "a later child cannot receive a new full deadline");
+    return assertFailure(error, "timeout");
+  });
+  assert.throws(() => scope.finish(), (error) => assertFailure(error, "timeout"));
+});
+
+test("scope checks enforce the deadline after synchronous validation before the timer can run", () => {
+  const scope = createDetectorScope({ stage: "pii", timeout: 25 });
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40);
+  assert.throws(() => scope.check(), (error) => assertFailure(error, "timeout"));
+  assert.throws(() => scope.finish(), (error) => assertFailure(error, "timeout"));
+});
+
+test("caller failure terminates both isolated groups and descendants while preserving its safe cause", async (t) => {
+  const temporary = await mkdtemp(join(tmpdir(), "causeway-shared-groups-"));
+  const files = [join(temporary, "first.json"), join(temporary, "second.json")];
+  const bystander = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000);"], { stdio: "ignore" });
+  const scope = createDetectorScope({ stage: "pii", timeout: 4000 });
+  t.after(async () => {
+    scope.fail("cleanup");
+    if (bystander.exitCode === null && bystander.signalCode === null) {
+      const closed = new Promise((resolve) => bystander.once("close", resolve));
+      bystander.kill("SIGKILL");
+      await closed;
+    }
+    for (const file of files) {
+      try {
+        const ids = JSON.parse(await readFile(file, "utf8"));
+        for (const pid of [ids.parent, ids.child]) {
+          const state = await processState(pid);
+          if (state?.running && state.group === ids.parent) {
+            try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+          }
+        }
+      } catch (error) { if (error.code !== "ENOENT") throw error; }
+    }
+    await rm(temporary, { recursive: true, force: true });
+  });
+  const settled = Promise.allSettled(files.map((file) => run(`
+    const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000);"], {stdio:["ignore","inherit","inherit"]});
+    child.once("spawn", () => require("node:fs").writeFileSync(${JSON.stringify(file)}, JSON.stringify({parent:process.pid,child:child.pid})));
+    setInterval(() => {}, 1000);
+  `, { scope })));
+  let ids;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try { ids = await Promise.all(files.map(async (file) => JSON.parse(await readFile(file, "utf8")))); break; }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.equal(ids?.length, 2, "both fixture groups must be running before cancellation");
+  const failure = scope.fail("invalid-output");
+  assertFailure(failure, "invalid-output");
+  assert.equal(scope.fail("stderr"), failure, "peer cancellation cannot replace the primary cause");
+  const results = await settled;
+  assert.ok(results.every((result) => result.status === "rejected" && result.reason === failure));
+  assert.throws(() => scope.finish(), (error) => error === failure);
+  let remaining;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    remaining = (await Promise.all(ids.flatMap(({ parent, child }) => [parent, child]).map(processState))).filter((state) => state?.running);
+    if (!remaining.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.equal(remaining.length, 0, "every owned group member must terminate");
+  assert.ok((await processState(bystander.pid))?.running, "an unrelated process must survive");
+});
+
+test("spawn failure cancels its peer and finish cannot disarm active children", async () => {
+  const scope = createDetectorScope({ stage: "pii" });
+  const failures = await Promise.allSettled([
+    run('setInterval(() => {}, 1000);', { scope }),
+    executeDetector("/missing-" + sentinel, [], { stage: "pii", scope }),
+  ]);
+  assert.ok(failures.every((result) => result.status === "rejected"));
+  assert.equal(failures[0].reason, failures[1].reason);
+  assertFailure(failures[0].reason, "spawn-error");
+  assert.throws(() => scope.finish(), (error) => error === failures[0].reason);
+
+  const active = createDetectorScope({ stage: "pii" });
+  const child = run('setInterval(() => {}, 1000);', { scope: active });
+  const rejected = assert.rejects(child, (error) => assertFailure(error, "cleanup"));
+  assert.throws(() => active.finish(), (error) => assertFailure(error, "cleanup"));
+  await rejected;
+  await assert.rejects(run('process.exit(0);', { scope: active }), (error) => assertFailure(error, "cleanup"));
+});
+
+test("scope identity, limits, compatible options, and concurrency fail closed", async () => {
+  for (const options of [{ stage: sentinel }, { stage: "pii", timeout: null }, { stage: "pii", timeout: 300001 },
+    { stage: "pii", maxOutput: 33554433 }, { stage: "pii", maxOutput: NaN }]) {
+    assert.throws(() => createDetectorScope(options), (error) => assertFailure(error, "invalid-input", "input-validation"));
+  }
+  const original = createDetectorScope({ stage: "pii" });
+  assert.ok(Object.isFrozen(original));
+  for (const scope of [{}, Object.create(original), { get signal() { throw new Error(sentinel); } }, null]) {
+    await assert.rejects(run('process.exit(0);', { scope }), (error) => assertFailure(error, "invalid-input", "input-validation"));
+  }
+  original.finish();
+  await assert.rejects(run('process.exit(0);', { scope: original }), (error) => assertFailure(error, "invalid-input", "input-validation"));
+  assert.throws(() => original.finish(), (error) => assertFailure(error, "invalid-input", "input-validation"));
+  for (const extra of [{ timeout: 300000 }, { maxOutput: 33554432 }, { stage: "gitleaks" }]) {
+    const scope = createDetectorScope({ stage: "pii" });
+    await assert.rejects(run('process.exit(0);', { scope, ...extra }), (error) => assertFailure(error, "invalid-input"));
+    assert.throws(() => scope.finish(), (error) => assertFailure(error, "invalid-input"));
+  }
+  const crowded = createDetectorScope({ stage: "pii" });
+  const pending = [run('setInterval(() => {}, 1000);', { scope: crowded }), run('setInterval(() => {}, 1000);', { scope: crowded })];
+  pending.push(run('process.exit(0);', { scope: crowded }));
+  const results = await Promise.allSettled(pending);
+  assert.ok(results.every((result) => result.status === "rejected" && result.reason === results[0].reason));
+  assertFailure(results[0].reason, "invalid-input");
+  assert.throws(() => crowded.finish(), (error) => error === results[0].reason);
+});
+
+test("scope cancellation listeners and deadline timers are released on success and failure", async (t) => {
+  const NativeAbortController = globalThis.AbortController;
+  const signals = [];
+  t.mock.method(globalThis, "AbortController", class extends NativeAbortController {
+    constructor() { super(); signals.push(this.signal); }
+  });
+  const successful = createDetectorScope({ stage: "pii" });
+  await run('process.exit(0);', { scope: successful });
+  assert.equal(getEventListeners(signals.at(-1), "abort").length, 0);
+  successful.finish();
+  const failed = createDetectorScope({ stage: "pii" });
+  const child = run('setInterval(() => {}, 1000);', { scope: failed });
+  const rejected = assert.rejects(child, (error) => assertFailure(error, "invalid-input"));
+  failed.fail({ toString() { throw new Error(sentinel); } });
+  await rejected;
+  assert.equal(getEventListeners(signals.at(-1), "abort").length, 0);
+  assert.throws(() => failed.finish(), (error) => assertFailure(error, "invalid-input"));
+
+  for (const body of [
+    'await executeDetector(process.execPath,["-e","process.exit(0)"],{stage:"pii",scope}); scope.finish();',
+    'const pending=executeDetector(process.execPath,["-e","setInterval(()=>{},1000)"],{stage:"pii",scope}); scope.fail("invalid-output"); try {await pending;} catch {} try {scope.finish();} catch {}',
+  ]) {
+    const result = await exec(process.execPath, ["--input-type=module", "-e", `import {createDetectorScope,executeDetector} from ${JSON.stringify(moduleUrl)}; const scope=createDetectorScope({stage:"pii",timeout:5000}); ${body}`], { timeout: 3000 });
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "");
+  }
 });
 
 test("diagnostics expose only fixed enums and bounded time, never arbitrary errors or getters", (t) => {

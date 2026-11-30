@@ -82,6 +82,15 @@ remains on stdout. Diagnostics do not grant a pass: input/output bounds, the
 five-minute child deadline, pinned-tool integrity checks, and complete record
 coverage still apply. Any incomplete scan blocks publication.
 
+Larger PII scans use at most two local Python workers, with complete records
+assigned to each worker. They share one five-minute deadline and one 32 MiB
+stdout/stderr allowance. Global record/content limits and the original serialized
+JSON limit apply before partitioning; the per-worker limits do not multiply those
+allowances. Small or single-record inputs use one worker. Any worker failure
+cancels its peers and rejects the complete scan. Gitleaks still scans all records,
+and the PII models, recognizers, text, chunk boundaries, and fingerprints are
+unchanged.
+
 ## Findings and narrow exceptions
 
 Gitleaks detects credential patterns. Presidio and supplemental deterministic
