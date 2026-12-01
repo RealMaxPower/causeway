@@ -52,10 +52,11 @@ test('fixed object IDs and clocks require exact metadata provenance, paths and c
 
 test('merge summaries require collector provenance and two complete same-format object IDs', () => {
   for (const size of [40, 64]) {
-    const content = `Merge ${'a'.repeat(size)} into ${'b'.repeat(size)}\n`;
+    const summaryLine = `Merge ${'a'.repeat(size)} into ${'b'.repeat(size)}`;
+    const content = `${summaryLine}\n`;
     assert.deepEqual(classifyGitMachineFields(record('metadata:merge', '@git/commit/merge-summary', content)), both);
-    for (const invalid of [content.trimEnd(), content + '\n', content.replace('\n', '\r\n'), content + 'extra', 'prefix ' + content,
-      content.replace('into', 'person'), content.replace('a', 'g'), content.replace('a', ''), content.replace('\n', ' suffix\n')]) {
+    for (const invalid of [summaryLine, content + '\n', `${summaryLine}\r\n`, content + 'extra', 'prefix ' + content,
+      content.replace('into', 'person'), content.replace('a', 'g'), content.replace('a', ''), `${summaryLine} suffix\n`]) {
       assert.deepEqual(classifyGitMachineFields(record('metadata:merge', '@git/commit/merge-summary', invalid)), none);
     }
     for (const id of ['blob:merge', 'path:merge', 'ordinary:merge']) {

@@ -28,9 +28,9 @@ function mockProvider(rows: Rows) {
     observations: rows[new URL(url).searchParams.get("series_id")!],
   }))));
 }
-function plainText(html: string): string {
-  return html.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").replaceAll("&quot;", '"')
-    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+function expectRenderedText(html: string, text: string) {
+  // Compare React-escaped text directly with the markup; do not strip HTML.
+  expect(html).toContain(renderToStaticMarkup(text));
 }
 async function renderRead() {
   // Derive the contract from the real model with an offline provider fixture,
@@ -39,7 +39,7 @@ async function renderRead() {
   const read = await actual.getRegimeRead();
   vi.mocked(getRegimeRead).mockResolvedValue(read);
   const html = renderToStaticMarkup(await RegimePage());
-  return { read, html, text: plainText(html) };
+  return { read, html };
 }
 
 beforeEach(() => {
@@ -54,28 +54,28 @@ afterEach(() => {
 
 describe("regime page interpretation and precision", () => {
   it("renders four derived questions with separate level, change and coverage evidence", async () => {
-    const { read, text, html } = await renderRead();
+    const { read, html } = await renderRead();
     expect(read.composite).toMatchObject({ confirming: 4, trendCoverage: 4 });
-    expect(text).toContain("Evidence coverage4 of 4");
-    expect(text).toContain("Trend coverage4 of 4");
-    expect(text).toContain("What these readings can help you examine");
+    expect(html).toMatch(/Evidence coverage<\/div><div[^>]*>4 of 4<\/div>/);
+    expect(html).toMatch(/Trend coverage<\/div><div[^>]*>4 of 4<\/div>/);
+    expectRenderedText(html, "What these readings can help you examine");
     expect(read.implications).toHaveLength(4);
     for (const item of read.implications) {
-      expect(text).toContain(item.title);
-      expect(text).toContain(item.line);
+      expectRenderedText(html, item.title);
+      expectRenderedText(html, item.line);
       expect(html).toContain(`href="${item.href}"`);
     }
     for (const axis of read.axes) {
-      expect(text).toContain(axis.verdict);
-      expect(text).toContain(axis.level.reference);
-      expect(text).toContain(axis.trend.label);
+      expectRenderedText(html, axis.verdict);
+      expectRenderedText(html, axis.level.reference);
+      expectRenderedText(html, axis.trend.label);
       expect(html).toContain(`https://fred.stlouisfed.org/series/${axis.seriesId}`);
     }
-    expect(text).toContain("from Sep 2026 to Oct 2026");
-    expect(text).toContain("from Apr 2026 to Jul 2026");
-    expect(text).toContain("Dates identify observation periods, not release or retrieval dates.");
+    expectRenderedText(html, "from Sep 2026 to Oct 2026");
+    expectRenderedText(html, "from Apr 2026 to Jul 2026");
+    expectRenderedText(html, "Dates identify observation periods, not release or retrieval dates.");
     expect(html).toContain("https://www.federalreserve.gov/faqs/economy_14400.htm");
-    expect(text).not.toMatch(/Confirming axes|lock some in|Stagger duration|directional defaults|calibrated to the post-1990/);
+    expect(html).not.toMatch(/Confirming axes|lock some in|Stagger duration|directional defaults|calibrated to the post-1990/);
   });
 
   it("keeps all four questions when other axes are illustrative, stale or unavailable", async () => {
@@ -88,20 +88,20 @@ describe("regime page interpretation and precision", () => {
       ? { id: args[0], observations: [], source: "unavailable", checkedAt: NOW,
         observationDate: null, fallbackReason: "request-failed" }
       : original(...args));
-    const { read, text, html } = await renderRead();
+    const { read, html } = await renderRead();
     expect(read.composite).toMatchObject({ confirming: 1, trendCoverage: 1 });
-    expect(text).toContain("Evidence coverage1 of 4");
-    expect(text).toContain("Trend coverage1 of 4");
+    expect(html).toMatch(/Evidence coverage<\/div><div[^>]*>1 of 4<\/div>/);
+    expect(html).toMatch(/Trend coverage<\/div><div[^>]*>1 of 4<\/div>/);
     for (const item of read.implications) {
-      expect(text).toContain(item.title);
-      expect(text).toContain(item.line);
+      expectRenderedText(html, item.title);
+      expectRenderedText(html, item.line);
       expect(html).toContain(`href="${item.href}"`);
     }
-    expect(text).toContain("This card uses a bundled illustration.");
-    expect(text).toContain("This observation exceeds the display age threshold.");
-    expect(text).toContain("A missing value provides no evidence of favorable or adverse conditions.");
-    expect(text).toContain("No usable observation is available.");
-    expect(text).toContain("Mixed sources · check each indicator");
+    expectRenderedText(html, "This card uses a bundled illustration.");
+    expectRenderedText(html, "This observation exceeds the display age threshold.");
+    expectRenderedText(html, "A missing value provides no evidence of favorable or adverse conditions.");
+    expectRenderedText(html, "No usable observation is available.");
+    expectRenderedText(html, "Mixed sources · check each indicator");
     expect(html).toMatch(/>—<span[^>]*>%<\/span>/);
   });
 
@@ -116,11 +116,11 @@ describe("regime page interpretation and precision", () => {
       { date: "2025-08-01", value: "323" },
     ];
     mockProvider(rows);
-    const { read, text, html } = await renderRead();
+    const { read, html } = await renderRead();
     expect(read.axes[0]).toMatchObject({ source: "fred", observationDate: "2026-09-01" });
-    expect(text).toContain("Using the latest complete annual comparison, Sep 2026.");
-    expect(text).toContain("Newer periods through Oct 2026 lack a usable exact prior-year pair.");
-    expect(text).toContain("from Aug 2026 to Sep 2026");
+    expectRenderedText(html, "Using the latest complete annual comparison, Sep 2026.");
+    expectRenderedText(html, "Newer periods through Oct 2026 lack a usable exact prior-year pair.");
+    expectRenderedText(html, "from Aug 2026 to Sep 2026");
     expect(html).toMatch(/CPIAUCSL<\/span><span[^>]*>as of Sep 2026/);
     expect(html).toMatch(/>3\.72<span[^>]*>%<\/span>/);
     expect(fetch).toHaveBeenCalledTimes(4);
@@ -145,10 +145,10 @@ describe("regime page interpretation and precision", () => {
     const rows = providerRows();
     rows.FEDFUNDS = pair(3.5001, 3.5);
     mockProvider(rows);
-    const { read, html, text } = await renderRead();
+    const { read, html } = await renderRead();
     expect(read.axes[1].level.label).toBe("Effective rate above reference band");
     expect(html).toContain(">3.5001<span");
-    expect(text).toContain("Effective rate above reference band");
+    expectRenderedText(html, "Effective rate above reference band");
   });
 
   it.each([
@@ -158,9 +158,9 @@ describe("regime page interpretation and precision", () => {
     const rows = providerRows();
     rows.CPIAUCSL[0].value = String(index);
     mockProvider(rows);
-    const { read, html, text } = await renderRead();
+    const { read, html } = await renderRead();
     expect(read.axes[0].level.label).toBe(label);
     expect(html).toContain(`>${display}<span`);
-    expect(text).toContain(label);
+    expectRenderedText(html, label);
   });
 });

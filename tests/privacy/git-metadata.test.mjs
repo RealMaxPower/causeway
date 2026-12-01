@@ -56,7 +56,8 @@ test("changing tree, parent and clock does not invalidate identical person/messa
 test("only exact summaries matching two ordered commit parents get machine provenance", () => {
   for (const size of [40, 64]) {
     const first = "a".repeat(size), second = "b".repeat(size), third = "c".repeat(size);
-    const summary = `Merge ${second} into ${first}\n`;
+    const summaryLine = `Merge ${second} into ${first}`;
+    const summary = `${summaryLine}\n`;
     const object = (parents, message) => records(`tree ${third}\n${parents.map((oid) => `parent ${oid}\n`).join("")}author ${PERSON} 978307200 +0000\ncommitter ${PERSON} 978307201 +0000\n\n${message}`);
     const valid = object([first, second], summary);
     const found = valid.find((record) => record.path === "@git/commit/merge-summary");
@@ -69,9 +70,9 @@ test("only exact summaries matching two ordered commit parents get machine prove
       [[first, second], `Merge ${third} into ${first}\n`],
       [[first, second], summary + "Synthetic suffix\n"],
       [[first, second], summary + "\n"],
-      [[first, second], summary.trimEnd()],
-      [[first, second], summary.replace("\n", "\r\n")],
-      [[first, second], summary.replace("\n", " suffix\n")],
+      [[first, second], summaryLine],
+      [[first, second], `${summaryLine}\r\n`],
+      [[first, second], `${summaryLine} suffix\n`],
     ]) {
       const ordinary = object(parents, message);
       assert.ok(!ordinary.some((record) => record.path === "@git/commit/merge-summary"));
