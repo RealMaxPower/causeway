@@ -32,7 +32,7 @@ export function ContinueCard() {
   if (!last) return null;
 
   const nextLayer = last.layer < 3 ? last.layer + 1 : 3;
-  const href = `/nodes/${last.id}${nextLayer === last.layer ? "" : `?l=${nextLayer}`}`;
+  const href = `/nodes/${last.id}?l=${nextLayer}`;
   const cta = nextLayer === last.layer ? "Re-open" : `Continue to Layer ${nextLayer}`;
 
   return (

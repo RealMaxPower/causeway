@@ -1,54 +1,74 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { useRegime } from "@/components/providers/RegimeProvider";
-import { decodeRegimeFromUrl } from "@/lib/regime-scenarios";
+import { readSharedRegimeLocation, withoutSharedRegime } from "@/lib/regime-scenarios";
 import styles from "./regime-url-ingest.module.css";
 
-/**
- * Mounted inside the RegimeProvider on /lab. If the URL has `?regime=<base64>`,
- * decode the regime and apply it once, then clear the query string. Shows a
- * dismissable banner with the optional `?name=...` for context. Renders
- * nothing when the URL is plain.
- */
+/** Shared URLs preview independently of the saved Lab, including back/forward navigation. */
 export function RegimeUrlIngest() {
+  return <Suspense fallback={null}><SharedRegimeBanner /></Suspense>;
+}
+
+function SharedRegimeBanner() {
   const regime = useRegime();
-  const [banner, setBanner] = useState<string | null>(null);
-
+  const params = useSearchParams();
+  const query = shareFields(params.toString());
+  const hash = useSyncExternalStore(subscribeToLocation, readHash, () => "");
+  const fragment = shareFields(hash.slice(1));
+  const shared = useMemo(() => readSharedRegimeLocation(query, fragment), [query, fragment]);
+  const ready = regime?.ready;
+  const previewShared = regime?.previewShared;
   useEffect(() => {
-    if (typeof window === "undefined" || !regime) return;
-    const params = new URLSearchParams(window.location.search);
-    const b64 = params.get("regime");
-    if (!b64) return;
-    const decoded = decodeRegimeFromUrl(b64);
-    if (decoded) {
-      regime.setInputs(decoded);
-      const name = params.get("name");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (name) setBanner(name);
-    }
-    // Clear the query string so a refresh doesn't re-apply, and the URL
-    // stays clean for sharing the user's current state.
-    window.history.replaceState(null, "", "/lab");
-    // Empty deps: this should fire exactly once on mount. The regime callbacks
-    // are stable across renders.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!ready || !previewShared) return;
+    previewShared(shared === "invalid" ? null : shared);
+  }, [shared, ready, previewShared]);
 
-  if (!banner) return null;
+  if (!regime || !ready) return null;
+  function settle(adopt: boolean) {
+    if (adopt) {
+      if (!regime?.adoptShared()) return;
+    } else regime?.previewShared(null);
+    window.history.replaceState(null, "", withoutSharedRegime(window.location.href));
+    window.dispatchEvent(new Event("hashchange"));
+  }
 
-  return (
-    <div className={styles.banner} role="status">
-      <span className={styles.bannerLabel}>Loaded scenario</span>
-      <span className={styles.bannerName}>{banner}</span>
-      <button
-        type="button"
-        onClick={() => setBanner(null)}
-        className={styles.bannerClose}
-        aria-label="Dismiss"
-      >
-        ×
-      </button>
-    </div>
-  );
+  return <>
+    {regime.storageStatus !== "available" && <div className={styles.banner} role="status">
+      <span className={styles.bannerName}>{regime.storageStatus === "unavailable"
+        ? "Browser storage is unavailable. Unsaved Lab changes last only this session; share or export to keep a copy."
+        : "Some saved Lab data could not be read. Valid pinned scenarios were kept; the saved data has not been overwritten."}</span>
+    </div>}
+    {shared === "invalid" ? <div className={styles.banner} role="alert">
+      <span className={styles.bannerName}>This shared scenario is invalid. Your saved Lab has not changed.</span>
+      <button type="button" className={styles.action} onClick={() => settle(false)}>Dismiss invalid share</button>
+    </div> : shared && <div className={styles.banner} role="status">
+      <div className={styles.bannerName}>
+        <span className={styles.bannerLabel}>Shared scenario preview</span>
+        <div>{shared.name}</div>
+        <div>Your saved regime stays unchanged until you choose to use this scenario. Pinning remains a separate action.</div>
+      </div>
+      <button type="button" className={styles.action} onClick={() => settle(true)}>Use shared scenario</button>
+      <button type="button" className={styles.action} onClick={() => settle(false)}>Keep my Lab</button>
+    </div>}
+  </>;
+}
+
+function readHash() { return window.location.hash; }
+function shareFields(search: string): string {
+  const source = new URLSearchParams(search);
+  const selected = new URLSearchParams();
+  for (const key of ["regime", "name"]) {
+    for (const value of source.getAll(key)) selected.append(key, value);
+  }
+  return selected.toString();
+}
+function subscribeToLocation(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  window.addEventListener("popstate", notify);
+  return () => {
+    window.removeEventListener("hashchange", notify);
+    window.removeEventListener("popstate", notify);
+  };
 }

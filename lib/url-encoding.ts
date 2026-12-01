@@ -18,6 +18,9 @@ export function base64UrlEncode(input: string): string {
 }
 
 export function base64UrlDecode(input: string): string {
+  if (!/^[A-Za-z0-9_-]*$/.test(input) || input.length % 4 === 1) {
+    throw new Error("Invalid encoded state");
+  }
   const std =
     input.replace(/-/g, "+").replace(/_/g, "/") +
     "===".slice((input.length + 3) % 4);
@@ -27,5 +30,7 @@ export function base64UrlDecode(input: string): string {
       : Buffer.from(std, "base64").toString("binary");
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
+  const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  if (base64UrlEncode(decoded) !== input) throw new Error("Invalid encoded state");
+  return decoded;
 }

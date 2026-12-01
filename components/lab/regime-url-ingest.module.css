@@ -1,5 +1,6 @@
 .banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
@@ -22,6 +23,18 @@
   font-size: 14px;
   color: var(--ink);
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  border: 1px solid var(--gold-deep);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  color: var(--gold-deep);
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 12px;
 }
 
 .bannerClose {

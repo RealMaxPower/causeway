@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   CAREER_OPTIONS,
@@ -17,7 +18,7 @@ import {
   decodeShareable,
   emptyState,
   encodeShareable,
-  loadState,
+  loadSavedState,
   saveState,
   type Option,
   type PlaybookState,
@@ -26,40 +27,62 @@ import { track } from "@/lib/analytics";
 import { PlaybookSummary } from "./PlaybookSummary";
 import styles from "./playbook.module.css";
 
-interface PlaybookFormProps {
-  /** Optional ?state= query param passed in by the page. */
-  initialShareable?: string;
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+  };
 }
 
-export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
-  const [state, setState] = useState<PlaybookState>(emptyState());
+const readHash = () => window.location.hash;
+const serverHash = () => null;
+
+function clearSharedUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("state");
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  if (fragment.has("state")) {
+    fragment.delete("state");
+    url.hash = fragment.toString();
+  }
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  // replaceState updates Next's query hooks, but does not emit hashchange.
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+const UNSAVED_MESSAGE = "Changes are only available in this tab because browser storage is unavailable or full. Save a share link or download your playbook before leaving.";
+
+export function PlaybookForm() {
+  const searchParams = useSearchParams();
+  const hash = useSyncExternalStore<string | null>(subscribeToHash, readHash, serverHash);
+  const sharedValues = [
+    ...searchParams.getAll("state"),
+    ...new URLSearchParams((hash ?? "").slice(1)).getAll("state"),
+  ];
+  const preview = sharedValues.length === 1 ? decodeShareable(sharedValues[0]) : null;
+  const invalidShare = sharedValues.length > 0 && !preview;
+  const [ownedState, setOwnedState] = useState<PlaybookState>(emptyState());
+  const state = preview ?? ownedState;
   const [hydrated, setHydrated] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hydrate from URL state or localStorage on mount. setState in effect is
-  // the SSR-rehydration pattern — server can't read the URL or localStorage.
+  // Reading never writes: a shared preview and corrupt storage must leave
+  // existing saved bytes untouched until the user edits or imports.
   useEffect(() => {
-    if (initialShareable) {
-      const decoded = decodeShareable(initialShareable);
-      if (decoded) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setState(decoded);
-        saveState(decoded);
-        setHydrated(true);
-        return;
-      }
-    }
-    setState(loadState());
+    const saved = loadSavedState();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setOwnedState(saved.state);
+    setStorageWarning(saved.status === "unavailable" ? UNSAVED_MESSAGE :
+      saved.status === "invalid" ? "Your saved playbook could not be read. It has not been changed. Editing or importing a playbook will replace the unreadable data." : null);
     setHydrated(true);
-  }, [initialShareable]);
-
-  // Persist on every change after hydration.
-  useEffect(() => {
-    if (!hydrated) return;
-    saveState(state);
-  }, [state, hydrated]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -77,22 +100,43 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
     key: K,
     value: PlaybookState[K],
   ) {
-    setState((p) => ({ ...p, [key]: value }));
+    if (preview) return;
+    const next = { ...ownedState, [key]: value };
+    setOwnedState(next);
+    setStorageWarning(saveState(next) ? null : UNSAVED_MESSAGE);
+    setShareUrl(null);
+    if (invalidShare) clearSharedUrl();
   }
 
-  function handleShare() {
+  async function handleShare() {
     const shareable = encodeShareable(state);
-    const url = `${window.location.origin}/playbook?state=${shareable}`;
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(url).then(
-        () => showToast("Share link copied to clipboard."),
-        () => showToast("Share link ready — copy from the URL bar."),
-      );
-    } else {
-      window.history.replaceState(null, "", `/playbook?state=${shareable}`);
-      showToast("Share link is now in the URL bar — copy and share.");
+    const url = `${window.location.origin}/playbook#state=${shareable}`;
+    setShareUrl(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Share link copied to clipboard.");
+      track("playbook_shared");
+    } catch {
+      showToast("Automatic copying is unavailable. Select and copy the share URL below.");
     }
-    track("playbook_shared");
+  }
+
+  function importPreview() {
+    if (!preview) return;
+    if (!saveState(preview)) {
+      setStorageWarning("The shared playbook could not be saved. Your existing saved playbook has not been replaced. Keep this link and try again when browser storage is available.");
+      return;
+    }
+    setOwnedState(preview);
+    setStorageWarning(null);
+    setShareUrl(null);
+    clearSharedUrl();
+    showToast("Shared playbook imported. Your edits will now save in this browser.");
+  }
+
+  function keepOwnedPlaybook() {
+    setShareUrl(null);
+    clearSharedUrl();
   }
 
   function handlePrint() {
@@ -103,7 +147,7 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
   function handleEmail() {
     track("playbook_emailed");
     const shareable = encodeShareable(state);
-    const shareUrl = `${window.location.origin}/playbook?state=${shareable}`;
+    const shareUrl = `${window.location.origin}/playbook#state=${shareable}`;
     window.location.href = buildMailto(state, shareUrl);
   }
 
@@ -128,11 +172,16 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
 
   function confirmReset() {
     setResetOpen(false);
-    setState(emptyState());
-    showToast("Playbook cleared.");
+    const next = emptyState();
+    setOwnedState(next);
+    setShareUrl(null);
+    const saved = saveState(next);
+    setStorageWarning(saved ? null : "Reset only applies in this tab because browser storage is unavailable or full. Previously saved answers may return after reload.");
+    clearSharedUrl();
+    showToast(saved ? "Playbook cleared." : "Playbook cleared in this tab only.");
   }
 
-  if (!hydrated) {
+  if (!hydrated || hash === null) {
     return (
       <div className={styles.skeleton}>Loading your playbook…</div>
     );
@@ -140,6 +189,23 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
 
   return (
     <>
+      {preview && (
+        <section className={styles.notice} aria-labelledby="shared-playbook-title">
+          <h2 id="shared-playbook-title">Shared playbook preview</h2>
+          <p>Your saved playbook is unchanged. Importing this copy replaces your saved answers and notes. Import it to make edits, or return to your own playbook.</p>
+          <div className={styles.actions}>
+            <button type="button" className={`${styles.action} ${styles.actionPrimary}`} onClick={importPreview}>Import shared playbook</button>
+            <button type="button" className={styles.action} onClick={keepOwnedPlaybook}>Keep my playbook</button>
+          </div>
+        </section>
+      )}
+      {invalidShare && (
+        <div className={styles.notice} role="alert">
+          <p>This shared playbook could not be read. Your saved playbook is unchanged.</p>
+          <button type="button" className={styles.action} onClick={keepOwnedPlaybook}>Dismiss shared link</button>
+        </div>
+      )}
+      {storageWarning && <p className={styles.notice} role="alert">{storageWarning}</p>}
       <div className={styles.actions}>
         <button type="button" className={`${styles.action} ${styles.actionPrimary}`} onClick={handlePrint}>
           Print playbook
@@ -153,16 +219,24 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
         <button type="button" className={styles.action} onClick={handleCsv}>
           Download CSV
         </button>
-        <button type="button" className={styles.action} onClick={handleReset}>
+        <button type="button" className={styles.action} onClick={handleReset} disabled={!!preview}>
           Reset
         </button>
         <Link href="/tracks/H" className={styles.action}>
           Re-read Track H →
         </Link>
       </div>
-      {toast && <div className={styles.toast}>{toast}</div>}
+      <p className={styles.sharingNote}>Share and email links include your answers and notes. Anyone with the link can read them.</p>
+      {toast && <div className={styles.toast} role="status">{toast}</div>}
+      {shareUrl && (
+        <div className={styles.notice}>
+          <label htmlFor="playbook-share-url">Share URL</label>
+          <input id="playbook-share-url" className={styles.shareUrl} value={shareUrl} readOnly onFocus={(event) => event.currentTarget.select()} onClick={(event) => event.currentTarget.select()} />
+        </div>
+      )}
 
-      <form className={styles.form}>
+      <form onSubmit={(event) => event.preventDefault()}>
+        <fieldset className={styles.form} disabled={!!preview} aria-label="Playbook answers">
         <AxisBlock
           title="Read the regime now"
           nodeRef={{ href: "/nodes/H1", label: "H1 · Regime read" }}
@@ -221,6 +295,7 @@ export function PlaybookForm({ initialShareable }: PlaybookFormProps) {
         />
 
         <NotesBlock value={state.notes} onChange={(v) => update("notes", v)} />
+        </fieldset>
       </form>
 
       <PlaybookSummary state={state} />

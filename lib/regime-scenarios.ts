@@ -1,170 +1,192 @@
-/**
- * Causeway · pinned regime scenarios.
- *
- * Stores user-defined named regimes alongside the 5 built-in historical
- * PRESETS in `components/widgets/regime-composer/model.ts`. Persisted under
- * `causeway.regime.scenarios.v1` in localStorage. SSR-safe (mirror the
- * pattern used by `lib/regime-store.ts` and `lib/playbook.ts`).
- *
- * Also owns the share-URL encode/decode for `/lab?regime=…&name=…`.
- */
-
+/** Pinned Lab scenarios and share URLs. The persisted/exported v1 shape is unchanged. */
 import { base64UrlDecode, base64UrlEncode } from "./url-encoding";
-import { normaliseRegime, type RegimeInputs } from "./regime-store";
+import { normaliseRegime, type RegimeInputs, type StorageStatus } from "./regime-store";
 
 export interface RegimeScenario {
   id: string;
   name: string;
   inputs: RegimeInputs;
-  /** ISO timestamp when the scenario was pinned. */
   createdAt: string;
-  /** ISO timestamp of the last time this scenario was applied. */
   lastUsedAt: string;
 }
 
+export interface SharedRegime {
+  inputs: RegimeInputs;
+  name: string;
+}
+
 const STORAGE_KEY = "causeway.regime.scenarios.v1";
-const MAX_SCENARIOS = 20;
+export const MAX_SCENARIOS = 20;
+export const MAX_IMPORT_BYTES = 256 * 1024;
+export const MAX_SCENARIO_NAME_LENGTH = 120;
+const AXES = ["inflation", "fedFunds", "unemployment", "sloos"] as const;
 
-export function loadScenarios(): RegimeScenario[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return normaliseScenarios(parsed);
-  } catch {
-    return [];
-  }
+/** External state must supply all axes; never manufacture a valid shared default. */
+export function parseRegimeInputs(value: unknown): RegimeInputs | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (!AXES.every((key) => typeof record[key] === "number" && Number.isFinite(record[key]))) return null;
+  const inputs = normaliseRegime(record);
+  return AXES.every((key) => inputs[key] === record[key]) ? inputs : null;
 }
 
-export function saveScenarios(list: RegimeScenario[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    const trimmed = list.slice(0, MAX_SCENARIOS);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-  } catch {
-    // localStorage disabled / quota exceeded. Pinning still works in-session.
-  }
+function parseScenario(value: unknown): RegimeScenario | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const inputs = parseRegimeInputs(r.inputs);
+  if (!inputs || typeof r.id !== "string" || !r.id.trim() ||
+    typeof r.name !== "string" || !r.name.trim() ||
+    !validTimestamp(r.createdAt) || !validTimestamp(r.lastUsedAt)) return null;
+  return { id: r.id, name: r.name.trim(), inputs, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt };
 }
 
+function validTimestamp(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
+}
+
+/** Recover intact saved records without inventing values or duplicate identities. */
 export function normaliseScenarios(parsed: unknown): RegimeScenario[] {
   if (!Array.isArray(parsed)) return [];
-  const out: RegimeScenario[] = [];
-  for (const raw of parsed) {
-    if (!raw || typeof raw !== "object") continue;
-    const r = raw as Record<string, unknown>;
-    const name = typeof r.name === "string" ? r.name.trim() : "";
-    if (!name) continue;
-    const id =
-      typeof r.id === "string" && r.id.length > 0 ? r.id : generateId();
-    const inputs = normaliseRegime(r.inputs);
-    const createdAt =
-      typeof r.createdAt === "string" ? r.createdAt : new Date().toISOString();
-    const lastUsedAt =
-      typeof r.lastUsedAt === "string" ? r.lastUsedAt : createdAt;
-    out.push({ id, name, inputs, createdAt, lastUsedAt });
-    if (out.length >= MAX_SCENARIOS) break;
+  const seen = new Set<string>();
+  const result: RegimeScenario[] = [];
+  for (const value of parsed) {
+    const scenario = parseScenario(value);
+    if (!scenario || seen.has(scenario.id)) continue;
+    seen.add(scenario.id);
+    result.push(scenario);
+    if (result.length === MAX_SCENARIOS) break;
   }
-  return out;
+  return result;
+}
+
+export function loadScenariosState(): { scenarios: RegimeScenario[]; status: StorageStatus } {
+  if (typeof window === "undefined") return { scenarios: [], status: "unavailable" };
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return { scenarios: [], status: "unavailable" };
+  }
+  if (!raw) return { scenarios: [], status: "available" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const scenarios = normaliseScenarios(parsed);
+    const complete = Array.isArray(parsed) && parsed.length === scenarios.length;
+    return { scenarios, status: complete ? "available" : "invalid" };
+  } catch {
+    return { scenarios: [], status: "invalid" };
+  }
+}
+
+export function loadScenarios(): RegimeScenario[] {
+  return loadScenariosState().scenarios;
+}
+
+export function saveScenarios(list: RegimeScenario[]): boolean {
+  if (typeof window === "undefined") return false;
+  const normalised = normaliseScenarios(list);
+  if (normalised.length !== list.length) return false;
+  try {
+    const raw = JSON.stringify(normalised);
+    if (new TextEncoder().encode(raw).byteLength > MAX_IMPORT_BYTES) return false;
+    window.localStorage.setItem(STORAGE_KEY, raw);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function generateId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  // Fallback for older runtimes — short random id.
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `s${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
 
-/* ---------- Share-URL encoding ---------- */
-
 export function encodeRegimeForUrl(inputs: RegimeInputs): string {
-  return base64UrlEncode(JSON.stringify(inputs));
+  const parsed = parseRegimeInputs(inputs);
+  if (!parsed) throw new Error("Invalid scenario values.");
+  return base64UrlEncode(JSON.stringify(parsed));
 }
 
 export function decodeRegimeFromUrl(b64: string): RegimeInputs | null {
+  if (!b64 || b64.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(b64)) return null;
   try {
-    const json = base64UrlDecode(b64);
-    const parsed = JSON.parse(json);
-    return normaliseRegime(parsed);
+    return parseRegimeInputs(JSON.parse(base64UrlDecode(b64)));
   } catch {
     return null;
   }
 }
 
-/**
- * Build a /lab?regime=...&name=... share URL relative to the current origin.
- * Caller is responsible for fronting it with origin if needed for clipboards.
- */
-export function buildShareUrl(
-  inputs: RegimeInputs,
-  name?: string,
-  origin = "",
-): string {
-  const params = new URLSearchParams();
-  params.set("regime", encodeRegimeForUrl(inputs));
+export function readSharedRegime(params: URLSearchParams): SharedRegime | "invalid" | null {
+  if (!params.has("regime")) return null;
+  if (params.getAll("regime").length !== 1 || params.getAll("name").length > 1) return "invalid";
+  const inputs = decodeRegimeFromUrl(params.get("regime") ?? "");
+  return inputs ? { inputs, name: params.get("name")?.trim() || "Shared scenario" } : "invalid";
+}
+
+/** Fragments keep newly shared values and names out of requests; query links remain readable. */
+export function readSharedRegimeLocation(search: string, hash: string): SharedRegime | "invalid" | null {
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.replace(/^#/, ""));
+  if (query.has("regime") && fragment.has("regime")) return "invalid";
+  return readSharedRegime(fragment.has("regime") ? fragment : query);
+}
+
+/** Remove only the Lab share fields; retain other query parameters and the fragment. */
+export function withoutSharedRegime(href: string): string {
+  const url = new URL(href);
+  if (url.searchParams.has("regime")) {
+    url.searchParams.delete("regime");
+    url.searchParams.delete("name");
+  }
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  if (fragment.has("regime")) {
+    fragment.delete("regime");
+    fragment.delete("name");
+    url.hash = fragment.toString();
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function buildShareUrl(inputs: RegimeInputs, name?: string, origin = ""): string {
+  const params = new URLSearchParams({ regime: encodeRegimeForUrl(inputs) });
   if (name) params.set("name", name);
-  return `${origin}/lab?${params.toString()}`;
+  return `${origin}/lab#${params.toString()}`;
 }
 
-export { MAX_SCENARIOS };
-
-/* ---------- Bulk export / import ---------- */
-
-const EXPORT_VERSION = 1;
-
-interface ExportEnvelope {
-  version: number;
-  exportedAt: string;
-  scenarios: RegimeScenario[];
-}
-
-/**
- * Serialise the scenarios list to a versioned JSON envelope suitable for
- * download. Pretty-printed (2-space) for human readability.
- */
 export function exportScenariosToJson(list: RegimeScenario[]): string {
-  const envelope: ExportEnvelope = {
-    version: EXPORT_VERSION,
-    exportedAt: new Date().toISOString(),
-    scenarios: list,
-  };
-  return JSON.stringify(envelope, null, 2);
+  const scenarios = normaliseScenarios(list);
+  if (scenarios.length !== list.length) throw new Error("Invalid scenarios cannot be exported.");
+  const envelope = { version: 1, exportedAt: new Date().toISOString(), scenarios };
+  let raw = JSON.stringify(envelope, null, 2);
+  if (new TextEncoder().encode(raw).byteLength > MAX_IMPORT_BYTES) raw = JSON.stringify(envelope);
+  if (new TextEncoder().encode(raw).byteLength > MAX_IMPORT_BYTES) {
+    throw new Error("Shorten scenario names or remove scenarios before exporting this large collection.");
+  }
+  return raw;
 }
 
-/**
- * Parse a JSON string produced by `exportScenariosToJson` (or a bare array
- * of scenarios — older formats / hand-edited files) back into a normalised
- * list. Returns null on any parse / shape failure so the caller can show a
- * friendly error rather than crash.
- */
-export function importScenariosFromJson(
-  raw: string,
-): RegimeScenario[] | null {
+/** Import atomically: an unknown version or one corrupt entry must not erase saved work. */
+export function importScenariosFromJson(raw: string): RegimeScenario[] | null {
+  if (new TextEncoder().encode(raw).byteLength > MAX_IMPORT_BYTES) return null;
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed)) return normaliseScenarios(parsed);
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      Array.isArray((parsed as { scenarios?: unknown }).scenarios)
-    ) {
-      return normaliseScenarios(
-        (parsed as { scenarios: unknown[] }).scenarios,
-      );
-    }
-    return null;
+    const parsed: unknown = JSON.parse(raw);
+    let values: unknown;
+    if (Array.isArray(parsed)) values = parsed; // Original bare-array v1 files.
+    else if (parsed && typeof parsed === "object" &&
+      (parsed as { version?: unknown }).version === 1) values = (parsed as { scenarios?: unknown }).scenarios;
+    else return null;
+    if (!Array.isArray(values) || values.length > MAX_SCENARIOS) return null;
+    const scenarios = normaliseScenarios(values);
+    if (scenarios.length !== values.length) return null;
+    // A compact legacy array may fit while its versioned export envelope does not.
+    exportScenariosToJson(scenarios);
+    return scenarios;
   } catch {
     return null;
   }
 }
 
-/**
- * Suggested download filename: `causeway-scenarios-YYYY-MM-DD.json`.
- */
 export function suggestedExportFilename(now: Date = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");

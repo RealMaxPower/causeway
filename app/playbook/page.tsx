@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Topbar, Crumb } from "@/components/chrome/Topbar";
 import { Footer } from "@/components/chrome/Footer";
 import { PlaybookForm } from "@/components/playbook/PlaybookForm";
@@ -10,13 +11,7 @@ export const metadata = {
     "Eight axes from Track H, distilled into a print-friendly playbook of your own positions. Saved locally, shareable by link.",
 };
 
-interface PageProps {
-  searchParams: Promise<{ state?: string }>;
-}
-
-export default async function PlaybookPage({ searchParams }: PageProps) {
-  const { state } = await searchParams;
-
+export default function PlaybookPage() {
   return (
     <>
       <Topbar
@@ -54,7 +49,9 @@ export default async function PlaybookPage({ searchParams }: PageProps) {
           </p>
         </section>
 
-        <PlaybookForm initialShareable={state} />
+        <Suspense fallback={<div className={styles.skeleton}>Loading your playbook…</div>}>
+          <PlaybookForm />
+        </Suspense>
       </main>
 
       <Footer />

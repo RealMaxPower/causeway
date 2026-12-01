@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CAREER_OPTIONS,
   DEBT_OPTIONS,
@@ -8,9 +8,13 @@ import {
   emptyState,
   encodeShareable,
   loadState,
+  loadSavedState,
   normaliseState,
+  saveState,
   type PlaybookState,
 } from "@/lib/playbook";
+
+afterEach(() => vi.unstubAllGlobals());
 
 const SAMPLE: PlaybookState = {
   regime: "easing",
@@ -83,9 +87,70 @@ describe("encodeShareable / decodeShareable", () => {
     expect(decodeShareable("")).toBeNull();
   });
 
+  it.each([null, [], {}, 7, { notes: 7 }, { regime: "unknown" }, { version: 2, notes: "future" }])(
+    "rejects JSON that is not a supported playbook: %j",
+    (value) => {
+      const encoded = Buffer.from(JSON.stringify(value)).toString("base64url");
+      expect(decodeShareable(encoded)).toBeNull();
+    },
+  );
+
+  it("accepts a partial v1 record and preserves Unicode notes", () => {
+    const encoded = Buffer.from(JSON.stringify({ notes: "Synthetic note · café 🌱" })).toString("base64url");
+    expect(decodeShareable(encoded)).toEqual({ ...emptyState(), notes: "Synthetic note · café 🌱" });
+  });
+
   it("encodes to a URL-safe alphabet (no +, /, =)", () => {
     const enc = encodeShareable(SAMPLE);
     expect(enc).not.toMatch(/[+/=]/);
+  });
+});
+
+describe("saved playbook storage", () => {
+  it("loads existing v1 data without rewriting it", () => {
+    const getItem = vi.fn(() => JSON.stringify(SAMPLE));
+    const setItem = vi.fn();
+    vi.stubGlobal("window", { localStorage: { getItem, setItem } });
+    expect(loadSavedState()).toEqual({ state: SAMPLE, status: "available" });
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("reports corrupt storage without replacing the original bytes", () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("window", { localStorage: { getItem: () => "{broken", setItem } });
+    expect(loadSavedState()).toEqual({ state: emptyState(), status: "invalid" });
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("reports blocked reads and failed writes without pretending they persisted", () => {
+    vi.stubGlobal("window", {
+      get localStorage() { throw new Error("Synthetic storage failure"); },
+    });
+    expect(loadSavedState()).toEqual({ state: emptyState(), status: "unavailable" });
+    expect(saveState(SAMPLE)).toBe(false);
+  });
+
+  it("preserves old saved data if a new write exceeds quota", () => {
+    const original = JSON.stringify(SAMPLE);
+    vi.stubGlobal("window", { localStorage: {
+      getItem: () => original,
+      setItem: () => { throw new Error("Synthetic quota failure"); },
+    } });
+    expect(saveState({ ...SAMPLE, notes: "Replacement fixture" })).toBe(false);
+    expect(loadState()).toEqual(SAMPLE);
+  });
+
+  it("saves edits and an empty reset in the existing v1 format", () => {
+    let saved: string | null = null;
+    vi.stubGlobal("window", { localStorage: {
+      getItem: () => saved,
+      setItem: (_key: string, value: string) => { saved = value; },
+    } });
+    expect(saveState(SAMPLE)).toBe(true);
+    expect(loadState()).toMatchObject({ regime: "easing", notes: SAMPLE.notes });
+    expect(saveState(emptyState())).toBe(true);
+    expect(loadState()).toMatchObject({ regime: null, notes: "" });
+    expect(JSON.parse(saved!)).not.toHaveProperty("version");
   });
 });
 

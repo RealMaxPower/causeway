@@ -57,6 +57,10 @@
   border-color: var(--rule-strong);
   color: var(--ink);
 }
+.action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .actionPrimary {
   background: var(--ink-surface);
   color: var(--ink-surface-fg);
@@ -83,6 +87,33 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.notice {
+  padding: 16px;
+  margin-block: 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.notice h2 { font-size: 20px; margin-bottom: 8px; }
+.sharingNote { margin-block: 12px; font-size: 13px; color: var(--ink-3); }
+.shareUrl {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .axis {
@@ -367,6 +398,8 @@
   :global(nav),
   .form,
   .actions,
+  .notice,
+  .sharingNote,
   .toast,
   .skeleton,
   .dialogOverlay {

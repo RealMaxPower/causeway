@@ -7,7 +7,10 @@ import {
   exportScenariosToJson,
   importScenariosFromJson,
   MAX_SCENARIOS,
+  MAX_IMPORT_BYTES,
+  MAX_SCENARIO_NAME_LENGTH,
   suggestedExportFilename,
+  type RegimeScenario,
 } from "@/lib/regime-scenarios";
 import { CopyUrlFallback } from "./CopyUrlFallback";
 import styles from "./scenarios-drawer.module.css";
@@ -35,13 +38,11 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  const [importPreview, setImportPreview] = useState<{
-    count: number;
-    apply: () => void;
-  } | null>(null);
+  const [importPreview, setImportPreview] = useState<RegimeScenario[] | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importRequest = useRef(0);
 
   // Close on Escape; focus close button when opening.
   useEffect(() => {
@@ -51,7 +52,10 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      importRequest.current += 1;
+    };
   }, [open, onClose]);
 
   const scenarios = useMemo(() => regime?.scenarios ?? [], [regime?.scenarios]);
@@ -175,20 +179,29 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
 
   function exportAll() {
     if (typeof window === "undefined" || scenarios.length === 0) return;
-    const json = exportScenariosToJson(scenarios);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = suggestedExportFilename();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    setImportError(null);
+    try {
+      const json = exportScenariosToJson(scenarios);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      try {
+        a.href = url;
+        a.download = suggestedExportFilename();
+        document.body.appendChild(a);
+        a.click();
+      } finally {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      setImportError("Couldn't export these scenarios. Try shorter names or a smaller collection, then download again.");
+    }
   }
 
   function openImportPicker() {
     setImportError(null);
+    setImportPreview(null);
     fileInputRef.current?.click();
   }
 
@@ -196,22 +209,35 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
     const file = e.target.files?.[0];
     e.target.value = ""; // allow picking the same file again
     if (!file || !regime) return;
+    const request = ++importRequest.current;
+    setImportPreview(null);
+    setImportError(null);
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportError("That file is too large. Import a scenario file smaller than 256 KiB.");
+      return;
+    }
     try {
       const text = await file.text();
+      if (request !== importRequest.current) return;
       const parsed = importScenariosFromJson(text);
       if (!parsed || parsed.length === 0) {
         setImportError("Couldn't read any scenarios from that file.");
         return;
       }
-      setImportPreview({
-        count: parsed.length,
-        apply: () => {
-          regime.replaceScenarios(parsed);
-          setImportPreview(null);
-        },
-      });
+      setImportPreview(parsed);
     } catch {
-      setImportError("Couldn't read that file.");
+      if (request === importRequest.current) setImportError("Couldn't read that file.");
+    }
+  }
+
+  function confirmImport() {
+    if (!regime || !importPreview) return;
+    try {
+      regime.replaceScenarios(importPreview);
+      setImportPreview(null);
+      setImportError(null);
+    } catch {
+      setImportError("Couldn't save the imported scenarios. Your existing pins were kept. Try again when browser storage is available.");
     }
   }
 
@@ -270,6 +296,7 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
             <input
               id="pin-name"
               type="text"
+              maxLength={MAX_SCENARIO_NAME_LENGTH}
               value={pinName}
               onChange={(e) => {
                 setPinName(e.target.value);
@@ -344,6 +371,7 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
                     {isEditing ? (
                       <input
                         type="text"
+                        maxLength={MAX_SCENARIO_NAME_LENGTH}
                         value={editingValue}
                         onChange={(e) => setEditingValue(e.target.value)}
                         onKeyDown={(e) => {
@@ -445,8 +473,8 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
           >
             <div className={styles.confirmCard}>
               <p className={styles.confirmBody}>
-                Import <strong>{importPreview.count}</strong>{" "}
-                {importPreview.count === 1 ? "scenario" : "scenarios"}? This
+                Import <strong>{importPreview.length}</strong>{" "}
+                {importPreview.length === 1 ? "scenario" : "scenarios"}? This
                 will <strong>replace</strong> your current{" "}
                 {scenarios.length} pinned.
               </p>
@@ -460,12 +488,13 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={importPreview.apply}
+                  onClick={confirmImport}
                   className={`${styles.footBtn} ${styles.confirmPrimary}`}
                 >
                   Replace &amp; import
                 </button>
               </div>
+              {importError && <p className={styles.footError} role="alert">{importError}</p>}
             </div>
           </div>
         )}

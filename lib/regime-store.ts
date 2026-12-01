@@ -24,6 +24,8 @@ export type { Preset };
 
 const STORAGE_KEY = "causeway.regime.v1";
 
+export type StorageStatus = "available" | "unavailable" | "invalid";
+
 const RANGES: Record<keyof RegimeInputs, [number, number]> = {
   inflation: [-5, 20],
   fedFunds: [0, 20],
@@ -32,23 +34,38 @@ const RANGES: Record<keyof RegimeInputs, [number, number]> = {
 };
 
 export function loadRegime(): RegimeInputs {
-  if (typeof window === "undefined") return DEFAULT_REGIME;
+  return loadRegimeState().inputs;
+}
+
+export function loadRegimeState(): { inputs: RegimeInputs; status: StorageStatus } {
+  if (typeof window === "undefined") return { inputs: DEFAULT_REGIME, status: "unavailable" };
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_REGIME;
-    const parsed = JSON.parse(raw) as unknown;
-    return normaliseRegime(parsed);
+    raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
-    return DEFAULT_REGIME;
+    return { inputs: DEFAULT_REGIME, status: "unavailable" };
+  }
+  if (!raw) return { inputs: DEFAULT_REGIME, status: "available" };
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+    const inputs = normaliseRegime(parsed);
+    const record = parsed as Record<string, unknown>;
+    const intact = (Object.keys(RANGES) as (keyof RegimeInputs)[])
+      .every((key) => typeof record[key] === "number" && record[key] === inputs[key]);
+    return { inputs, status: intact ? "available" : "invalid" };
+  } catch {
+    return { inputs: DEFAULT_REGIME, status: "invalid" };
   }
 }
 
-export function saveRegime(r: RegimeInputs): void {
-  if (typeof window === "undefined") return;
+export function saveRegime(r: RegimeInputs): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(r));
+    return true;
   } catch {
-    // localStorage disabled (incognito Safari, quota). Lab still works in-session.
+    return false;
   }
 }
 

@@ -1,236 +1,171 @@
 "use client";
 
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  DEFAULT_REGIME,
-  PRESETS,
-  loadRegime,
-  saveRegime,
-  type RegimeInputs,
+  DEFAULT_REGIME, PRESETS, loadRegimeState, normaliseRegime, saveRegime,
+  type RegimeInputs, type StorageStatus,
 } from "@/lib/regime-store";
 import {
-  generateId,
-  loadScenarios,
-  MAX_SCENARIOS,
-  saveScenarios,
-  type RegimeScenario,
+  generateId, loadScenariosState, MAX_SCENARIOS, MAX_SCENARIO_NAME_LENGTH, normaliseScenarios, saveScenarios,
+  type RegimeScenario, type SharedRegime,
 } from "@/lib/regime-scenarios";
 
 export interface RegimeContextValue {
   inputs: RegimeInputs;
+  ready: boolean;
   setInputs: (next: RegimeInputs) => void;
-  /** Merge a partial update — convenient for single-axis edits. */
   patch: (delta: Partial<RegimeInputs>) => void;
-  /** Apply a named preset by id (see PRESETS). No-op if id unknown. */
   applyPreset: (presetId: string) => void;
-  /** Reset to DEFAULT_REGIME and clear localStorage. */
   reset: () => void;
-  /** The id of the preset whose values currently match `inputs`, or "" if dirty. */
   presetId: string;
-
-  /* ---------- Pinned scenarios (user-defined regimes) ---------- */
+  shared: SharedRegime | null;
+  previewShared: (next: SharedRegime | null) => void;
+  adoptShared: () => boolean;
+  storageStatus: StorageStatus;
   scenarios: RegimeScenario[];
-  /**
-   * Pin the current `inputs` as a new scenario. Throws when the name is empty
-   * or the list is already at MAX_SCENARIOS.
-   */
   pinCurrent: (name: string) => RegimeScenario;
   applyScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
   renameScenario: (id: string, name: string) => void;
-  /** Accepts the full id list in the desired display order. */
   reorderScenarios: (orderedIds: string[]) => void;
-  /** Replace the entire scenarios list — used by JSON import. Trims to MAX_SCENARIOS. */
   replaceScenarios: (next: RegimeScenario[]) => void;
 }
 
-const RegimeContext = createContext<RegimeContextValue | null>(null);
-
-/**
- * Wraps the lab route (and any future regime-coupled routes) so descendants
- * can call `useRegime()`. Outside this provider, `useRegime()` returns null —
- * widgets that opt into the regime context fall back to their local state.
- */
-export function RegimeProvider({ children }: { children: ReactNode }) {
-  // Mount with the deterministic default so SSR markup matches first render.
-  // Then on the client, hydrate from localStorage.
-  const [inputs, setInputsState] = useState<RegimeInputs>(DEFAULT_REGIME);
-  const [presetId, setPresetId] = useState<string>("current");
-  const [scenarios, setScenariosState] = useState<RegimeScenario[]>([]);
-
-  useEffect(() => {
-    // Hydrate from localStorage after first paint to avoid SSR/client mismatch.
-    // Same pattern as components/chrome/SideNavList.tsx.
-    const storedRegime = loadRegime();
-    const storedScenarios = loadScenarios();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInputsState(storedRegime);
-    setPresetId(matchPreset(storedRegime));
-    setScenariosState(storedScenarios);
-  }, []);
-
-  const setInputs = useCallback((next: RegimeInputs) => {
-    setInputsState(next);
-    setPresetId(matchPreset(next));
-    saveRegime(next);
-  }, []);
-
-  const patch = useCallback((delta: Partial<RegimeInputs>) => {
-    setInputsState((prev) => {
-      const next = { ...prev, ...delta };
-      setPresetId(matchPreset(next));
-      saveRegime(next);
-      return next;
-    });
-  }, []);
-
-  const applyPreset = useCallback((id: string) => {
-    const p = PRESETS.find((x) => x.id === id);
-    if (!p) return;
-    setInputsState(p.inputs);
-    setPresetId(id);
-    saveRegime(p.inputs);
-  }, []);
-
-  const reset = useCallback(() => {
-    setInputsState(DEFAULT_REGIME);
-    setPresetId("current");
-    saveRegime(DEFAULT_REGIME);
-  }, []);
-
-  const persistScenarios = useCallback((list: RegimeScenario[]) => {
-    setScenariosState(list);
-    saveScenarios(list);
-  }, []);
-
-  const pinCurrent = useCallback(
-    (name: string): RegimeScenario => {
-      const trimmed = name.trim();
-      if (!trimmed) throw new Error("Scenario name cannot be empty.");
-      if (scenarios.length >= MAX_SCENARIOS) {
-        throw new Error(`At most ${MAX_SCENARIOS} pinned scenarios.`);
-      }
-      const now = new Date().toISOString();
-      const scenario: RegimeScenario = {
-        id: generateId(),
-        name: trimmed,
-        inputs: { ...inputs },
-        createdAt: now,
-        lastUsedAt: now,
-      };
-      persistScenarios([scenario, ...scenarios]);
-      return scenario;
-    },
-    [inputs, scenarios, persistScenarios],
-  );
-
-  const applyScenario = useCallback(
-    (id: string) => {
-      const s = scenarios.find((x) => x.id === id);
-      if (!s) return;
-      const now = new Date().toISOString();
-      const updated = scenarios.map((x) =>
-        x.id === id ? { ...x, lastUsedAt: now } : x,
-      );
-      setInputsState(s.inputs);
-      setPresetId(matchPreset(s.inputs));
-      saveRegime(s.inputs);
-      persistScenarios(updated);
-    },
-    [scenarios, persistScenarios],
-  );
-
-  const deleteScenario = useCallback(
-    (id: string) => {
-      persistScenarios(scenarios.filter((x) => x.id !== id));
-    },
-    [scenarios, persistScenarios],
-  );
-
-  const renameScenario = useCallback(
-    (id: string, name: string) => {
-      const trimmed = name.trim();
-      if (!trimmed) return;
-      persistScenarios(
-        scenarios.map((x) => (x.id === id ? { ...x, name: trimmed } : x)),
-      );
-    },
-    [scenarios, persistScenarios],
-  );
-
-  const reorderScenarios = useCallback(
-    (orderedIds: string[]) => {
-      const byId = new Map(scenarios.map((s) => [s.id, s]));
-      const ordered: RegimeScenario[] = [];
-      for (const id of orderedIds) {
-        const s = byId.get(id);
-        if (s) {
-          ordered.push(s);
-          byId.delete(id);
-        }
-      }
-      // Append any scenarios not mentioned (defensive — shouldn't happen).
-      for (const s of byId.values()) ordered.push(s);
-      persistScenarios(ordered);
-    },
-    [scenarios, persistScenarios],
-  );
-
-  const replaceScenarios = useCallback(
-    (next: RegimeScenario[]) => {
-      persistScenarios(next.slice(0, MAX_SCENARIOS));
-    },
-    [persistScenarios],
-  );
-
-  const value: RegimeContextValue = {
-    inputs,
-    setInputs,
-    patch,
-    applyPreset,
-    reset,
-    presetId,
-    scenarios,
-    pinCurrent,
-    applyScenario,
-    deleteScenario,
-    renameScenario,
-    reorderScenarios,
-    replaceScenarios,
-  };
-
-  return (
-    <RegimeContext.Provider value={value}>{children}</RegimeContext.Provider>
-  );
+interface LabState {
+  inputs: RegimeInputs;
+  shared: SharedRegime | null;
+  scenarios: RegimeScenario[];
+  inputsStorage: StorageStatus;
+  scenariosStorage: StorageStatus;
+  ready: boolean;
 }
 
-/**
- * Hook returning the regime context, or null when called outside a
- * RegimeProvider. Widgets that opt in should check for null and fall back
- * to their existing local state.
- */
+const RegimeContext = createContext<RegimeContextValue | null>(null);
+const INITIAL_STATE: LabState = {
+  inputs: DEFAULT_REGIME, shared: null, scenarios: [],
+  inputsStorage: "available", scenariosStorage: "available", ready: false,
+};
+
+export function RegimeProvider({ children }: { children: ReactNode }) {
+  // Deterministic SSR; refs make multiple event updates use the latest state.
+  // Persistence runs only in explicit actions, never inside a React state updater.
+  const [state, setState] = useState<LabState>(INITIAL_STATE);
+  const current = useRef(state);
+  const update = useCallback((delta: Partial<LabState>) => {
+    current.current = { ...current.current, ...delta };
+    setState(current.current);
+  }, []);
+
+  useEffect(() => {
+    const stored = loadRegimeState();
+    const pinned = loadScenariosState();
+    update({ inputs: stored.inputs, scenarios: pinned.scenarios,
+      inputsStorage: stored.status, scenariosStorage: pinned.status, ready: true });
+  }, [update]);
+
+  const setInputs = useCallback((next: RegimeInputs) => {
+    const inputs = normaliseRegime(next);
+    if (current.current.shared) {
+      update({ shared: { ...current.current.shared, inputs } });
+    } else {
+      update({ inputs, inputsStorage: saveRegime(inputs) ? "available" : "unavailable" });
+    }
+  }, [update]);
+
+  const patch = useCallback((delta: Partial<RegimeInputs>) => {
+    const state = current.current;
+    setInputs({ ...(state.shared?.inputs ?? state.inputs), ...delta });
+  }, [setInputs]);
+
+  const applyPreset = useCallback((id: string) => {
+    const preset = PRESETS.find((item) => item.id === id);
+    if (preset) setInputs(preset.inputs);
+  }, [setInputs]);
+
+  const reset = useCallback(() => setInputs(DEFAULT_REGIME), [setInputs]);
+  const previewShared = useCallback((shared: SharedRegime | null) => update({ shared }), [update]);
+  const adoptShared = useCallback(() => {
+    const shared = current.current.shared;
+    if (!shared) return false;
+    if (!saveRegime(shared.inputs)) {
+      update({ inputsStorage: "unavailable" });
+      return false;
+    }
+    update({ inputs: shared.inputs, shared: null, inputsStorage: "available" });
+    return true;
+  }, [update]);
+
+  const persistScenarios = useCallback((scenarios: RegimeScenario[]) => {
+    update({ scenarios, scenariosStorage: saveScenarios(scenarios) ? "available" : "unavailable" });
+  }, [update]);
+
+  const pinCurrent = useCallback((name: string): RegimeScenario => {
+    const state = current.current;
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error("Scenario name cannot be empty.");
+    if (trimmed.length > MAX_SCENARIO_NAME_LENGTH) throw new Error(`Use at most ${MAX_SCENARIO_NAME_LENGTH} characters for a scenario name.`);
+    if (!state.ready) throw new Error("Saved scenarios are still loading.");
+    if (state.scenarios.length >= MAX_SCENARIOS) throw new Error(`At most ${MAX_SCENARIOS} pinned scenarios.`);
+    const now = new Date().toISOString();
+    const scenario = { id: generateId(), name: trimmed,
+      inputs: { ...(state.shared?.inputs ?? state.inputs) }, createdAt: now, lastUsedAt: now };
+    persistScenarios([scenario, ...state.scenarios]);
+    return scenario;
+  }, [persistScenarios]);
+
+  const applyScenario = useCallback((id: string) => {
+    const scenarios = current.current.scenarios;
+    const scenario = scenarios.find((item) => item.id === id);
+    if (!scenario) return;
+    setInputs(scenario.inputs);
+    const now = new Date().toISOString();
+    persistScenarios(scenarios.map((item) => item.id === id ? { ...item, lastUsedAt: now } : item));
+  }, [persistScenarios, setInputs]);
+
+  const deleteScenario = useCallback((id: string) => {
+    persistScenarios(current.current.scenarios.filter((item) => item.id !== id));
+  }, [persistScenarios]);
+
+  const renameScenario = useCallback((id: string, name: string) => {
+    const trimmed = name.trim();
+    if (trimmed && trimmed.length <= MAX_SCENARIO_NAME_LENGTH) persistScenarios(current.current.scenarios.map((item) =>
+      item.id === id ? { ...item, name: trimmed } : item));
+  }, [persistScenarios]);
+
+  const reorderScenarios = useCallback((ids: string[]) => {
+    const byId = new Map(current.current.scenarios.map((item) => [item.id, item]));
+    const ordered: RegimeScenario[] = [];
+    for (const id of ids) {
+      const scenario = byId.get(id);
+      if (scenario) { ordered.push(scenario); byId.delete(id); }
+    }
+    persistScenarios([...ordered, ...byId.values()]);
+  }, [persistScenarios]);
+
+  const replaceScenarios = useCallback((next: RegimeScenario[]) => {
+    const parsed = normaliseScenarios(next);
+    if (parsed.length !== next.length) throw new Error("Invalid scenarios cannot replace saved work.");
+    if (!saveScenarios(parsed)) {
+      update({ scenariosStorage: "unavailable" });
+      throw new Error("Couldn't save the imported scenarios. Your existing pins were kept. Try again when browser storage is available.");
+    }
+    update({ scenarios: parsed, scenariosStorage: "available" });
+  }, [update]);
+
+  const inputs = state.shared?.inputs ?? state.inputs;
+  const storageStatus = [state.inputsStorage, state.scenariosStorage].includes("unavailable")
+    ? "unavailable" : [state.inputsStorage, state.scenariosStorage].includes("invalid") ? "invalid" : "available";
+  return <RegimeContext.Provider value={{ inputs, ready: state.ready, presetId: matchPreset(inputs),
+    shared: state.shared, previewShared, adoptShared, storageStatus, scenarios: state.scenarios,
+    setInputs, patch, applyPreset, reset, pinCurrent, applyScenario, deleteScenario,
+    renameScenario, reorderScenarios, replaceScenarios }}>{children}</RegimeContext.Provider>;
+}
+
 export function useRegime(): RegimeContextValue | null {
   return useContext(RegimeContext);
 }
 
 function matchPreset(inputs: RegimeInputs): string {
-  const hit = PRESETS.find(
-    (p) =>
-      eq(p.inputs.inflation, inputs.inflation) &&
-      eq(p.inputs.fedFunds, inputs.fedFunds) &&
-      eq(p.inputs.unemployment, inputs.unemployment) &&
-      eq(p.inputs.sloos, inputs.sloos),
-  );
-  return hit?.id ?? "";
-}
-
-function eq(a: number, b: number): boolean {
-  return Math.abs(a - b) < 0.05;
+  return PRESETS.find((preset) => (Object.keys(inputs) as (keyof RegimeInputs)[])
+    .every((key) => Math.abs(preset.inputs[key] - inputs[key]) < 0.05))?.id ?? "";
 }

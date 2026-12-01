@@ -7,7 +7,9 @@ experience. All 44 existing nodes and all 15 identified interaction gaps are
 included. The count is a review boundary, not a reason to combine oversized
 changes; split a PR if its independent changes cannot be reviewed together.
 
-Status: PR 1 is being prepared locally; no PRs or commits have been created.
+Status: PRs 1–4 and the privacy-runtime follow-up shipped in release `78ec937`
+through PR #29. PR 5 covers saved-state sharing and navigation and is under
+review; it has not yet been merged or deployed.
 The required PII and secret scans apply immediately, including to these plan
 files before any commit. Obtain the user's explicit approval of the concrete
 diff and redacted scan summary before every repository commit or GitHub

@@ -65,25 +65,41 @@ export function emptyState(): PlaybookState {
 const STORAGE_KEY = "causeway.playbook.v1";
 
 export function loadState(): PlaybookState {
-  if (typeof window === "undefined") return emptyState();
+  return loadSavedState().state;
+}
+
+export function loadSavedState(): {
+  state: PlaybookState;
+  status: "available" | "unavailable" | "invalid";
+} {
+  if (typeof window === "undefined") return { state: emptyState(), status: "unavailable" };
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return emptyState();
-    const parsed = JSON.parse(raw) as unknown;
-    return normaliseState(parsed);
+    raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
-    return emptyState();
+    return { state: emptyState(), status: "unavailable" };
+  }
+  if (raw === null) return { state: emptyState(), status: "available" };
+  try {
+    const state = parseState(JSON.parse(raw));
+    return state
+      ? { state, status: "available" }
+      : { state: emptyState(), status: "invalid" };
+  } catch {
+    return { state: emptyState(), status: "invalid" };
   }
 }
 
-export function saveState(s: PlaybookState): void {
-  if (typeof window === "undefined") return;
+export function saveState(s: PlaybookState): boolean {
+  if (typeof window === "undefined") return false;
   try {
     const withTs: PlaybookState = { ...s, lastEditedAt: new Date().toISOString() };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withTs));
+    return true;
   } catch {
     // localStorage disabled (incognito Safari, quota, etc.). The user can
     // still complete the form in-session and use the share-link.
+    return false;
   }
 }
 
@@ -127,12 +143,33 @@ function enumOrNull<T extends string>(
   return options.some((o) => o.value === v) ? (v as T) : null;
 }
 
+/** Validate incoming v1 records before offering to replace saved work. */
+function parseState(parsed: unknown): PlaybookState | null {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const p = parsed as Record<string, unknown>;
+  if ("version" in p && p.version !== 1) return null;
+  if (!Object.keys(emptyState()).some((key) => Object.hasOwn(p, key))) return null;
+  const axes = {
+    regime: REGIME_OPTIONS, saving: SAVING_OPTIONS, housing: HOUSING_OPTIONS,
+    career: CAREER_OPTIONS, purchases: PURCHASE_OPTIONS, currency: CURRENCY_OPTIONS,
+    debt: DEBT_OPTIONS, portfolio: PORTFOLIO_OPTIONS,
+  };
+  for (const [key, options] of Object.entries(axes)) {
+    if (Object.hasOwn(p, key) && p[key] !== null &&
+        !options.some((option) => option.value === p[key])) return null;
+  }
+  if (Object.hasOwn(p, "notes") && typeof p.notes !== "string") return null;
+  if (Object.hasOwn(p, "lastEditedAt") && p.lastEditedAt !== null &&
+      (typeof p.lastEditedAt !== "string" || !Number.isFinite(Date.parse(p.lastEditedAt)))) return null;
+  return normaliseState(p);
+}
+
 /* ----------------------------- URL sharing ----------------------------- */
 
 /**
- * Encode the state as a base64url string for use in `/playbook?state=…`.
- * Uses `btoa`/`atob`; ASCII-only state is fine because the JSON keys are
- * ASCII and the values are short enum strings + the notes field.
+ * Encode v1 state as UTF-8 base64url for `/playbook#state=…`.
+ * The client-only fragment keeps answers and notes out of the HTTP request.
+ * Existing query-based links remain readable by the Playbook UI.
  */
 export function encodeShareable(s: PlaybookState): string {
   const json = JSON.stringify(s);
@@ -142,7 +179,7 @@ export function encodeShareable(s: PlaybookState): string {
 export function decodeShareable(b64: string): PlaybookState | null {
   try {
     const json = base64UrlDecode(b64);
-    return normaliseState(JSON.parse(json));
+    return parseState(JSON.parse(json));
   } catch {
     return null;
   }
