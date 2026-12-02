@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import styles from "./counterfactual-2008.module.css";
 import { BASELINE, N_QUARTERS } from "./baseline";
 import { PRESETS, applyDeviation, formatPp } from "./model";
+import { ChartData } from "../chart-data";
 
 /**
  * Counterfactual machine (F2 hero).
@@ -102,6 +103,20 @@ export function Counterfactual2008() {
           counterfactual={result.counterfactual.map((p) => p.growth)}
         />
       </div>
+
+      <ChartData
+        caption={`Quarterly policy deviation and chart values · ${preset.name}`}
+        columns={[
+          "Quarter", "Policy deviation (pp)", "Historical unemployment (%)", "Scenario unemployment (%)",
+          "Historical core CPI (%)", "Scenario core CPI (%)", "Historical GDP growth (%)", "Scenario GDP growth (%)",
+        ]}
+        rows={result.counterfactual.map((point, index) => [
+          point.label, preset.deviation[index].toFixed(2),
+          BASELINE[index].unemp.toFixed(2), point.unemp.toFixed(2),
+          BASELINE[index].cpi.toFixed(2), point.cpi.toFixed(2),
+          BASELINE[index].growth.toFixed(2), point.growth.toFixed(2),
+        ])}
+      />
 
       <details className={styles.methodology}>
         <summary className={styles.methodologySummary}>

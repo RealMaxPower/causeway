@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Dialog } from "@base-ui/react/dialog";
 import { SideNavList } from "./SideNavList";
 import type { TrackLetter } from "@/lib/tracks";
 
@@ -18,6 +19,8 @@ export function MobileNav({ currentNodeId, currentTrackLetter }: MobileNavProps)
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [lastPath, setLastPath] = useState(pathname);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   // Close on route change — handles back/forward as well as the in-drawer onNavigate path.
   if (pathname !== lastPath) {
@@ -25,72 +28,55 @@ export function MobileNav({ currentNodeId, currentTrackLetter }: MobileNavProps)
     if (open) setOpen(false);
   }
 
-  // Lock body scroll + listen for ESC while the drawer is open.
+  // A desktop resize must close the modal, not just hide its trigger with CSS.
   useEffect(() => {
-    if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
     };
-    window.addEventListener("keydown", onKey);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        ref={triggerRef}
         aria-label="Open track map"
-        aria-expanded={open}
-        aria-controls="mobile-track-map"
         className="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded border border-rule text-ink-2 hover:text-ink hover:bg-paper-2 transition-colors"
       >
         <HamburgerIcon />
-      </button>
+      </Dialog.Trigger>
 
-      {/* Backdrop */}
-      <div
-        onClick={() => setOpen(false)}
-        aria-hidden
-        className={`lg:hidden fixed inset-0 z-60 bg-ink-surface/40 transition-opacity duration-200 ${
-          open ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-      />
-
-      {/* Drawer panel */}
-      <aside
+      <Dialog.Portal>
+      <Dialog.Backdrop className="fixed inset-0 z-60 bg-ink-surface/40" />
+      <Dialog.Popup
         id="mobile-track-map"
-        role="dialog"
         aria-modal="true"
-        aria-label="Track map"
-        aria-hidden={!open}
-        className={`lg:hidden fixed top-0 bottom-0 left-0 z-70 w-72 max-w-[85vw] h-dvh bg-paper border-r border-rule shadow-xl transition-transform duration-200 ease-out flex flex-col ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        initialFocus={closeRef}
+        finalFocus={() => {
+          if (!window.matchMedia("(min-width: 1024px)").matches) return triggerRef.current;
+          // Base UI resolves a returned container to its first tabbable child.
+          // Focus the landmark itself after the modal's hidden state is removed.
+          queueMicrotask(() => document.querySelector<HTMLElement>("main#main")?.focus({ preventScroll: true }));
+          return false;
+        }}
+        className="fixed top-0 bottom-0 left-0 z-70 w-72 max-w-[85vw] h-dvh bg-paper border-r border-rule shadow-xl flex flex-col"
       >
         <div className="flex items-center justify-between px-5 h-14 border-b border-rule shrink-0">
-          <span
+          <Dialog.Title
             className="text-[11px] uppercase text-ink-3"
             style={{ fontFamily: "var(--cw-mono)", letterSpacing: "0.1em" }}
           >
             Track map
-          </span>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
+          </Dialog.Title>
+          <Dialog.Close
+            ref={closeRef}
             aria-label="Close track map"
             className="inline-flex items-center justify-center w-9 h-9 -mr-2 text-ink-2 hover:text-ink"
           >
             <CloseIcon />
-          </button>
+          </Dialog.Close>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-6">
@@ -100,8 +86,9 @@ export function MobileNav({ currentNodeId, currentTrackLetter }: MobileNavProps)
             onNavigate={() => setOpen(false)}
           />
         </div>
-      </aside>
-    </>
+      </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

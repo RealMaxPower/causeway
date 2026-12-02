@@ -2,12 +2,19 @@
   position: fixed;
   inset: 0;
   background: oklch(0.2 0.01 90 / 50%);
+  z-index: 80;
+  animation: fadeIn 100ms ease;
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 81;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 80;
-  animation: fadeIn 100ms ease;
+  overflow-y: auto;
 }
 
 @keyframes fadeIn {
@@ -23,6 +30,8 @@
   padding: 22px;
   max-width: 480px;
   width: 100%;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;

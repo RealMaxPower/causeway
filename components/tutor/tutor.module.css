@@ -24,6 +24,16 @@
   background: var(--gold-deep);
   transform: translateY(-1px);
 }
+.fab[hidden] {
+  display: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: oklch(0.2 0.01 90 / 50%);
+}
 
 /* On narrow viewports the labelled pill crowds footer links and the panel
    trigger area. Drop to icon-only and tuck the FAB closer to the corner. */
@@ -75,7 +85,7 @@
   right: 24px;
   z-index: 60;
   width: 460px;
-  height: calc(100vh - 48px);
+  height: calc(100dvh - 48px);
   max-height: 900px;
   background: var(--paper);
   border: 1px solid var(--rule-strong);
@@ -89,6 +99,7 @@
   .panel {
     inset: 8px;
     width: auto;
+    height: calc(100dvh - 16px);
     max-height: none;
     bottom: 8px;
     right: 8px;
@@ -106,6 +117,7 @@
   align-items: center;
 }
 .headTitle {
+  margin: 0;
   font-family: var(--cw-serif);
   font-size: 16px;
 }
@@ -144,6 +156,7 @@
 
 .msgs {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 14px 16px;
   display: flex;
@@ -321,6 +334,9 @@
   display: inline-flex;
   gap: 3px;
 }
+.status:not(:empty) {
+  padding: 0 16px 8px;
+}
 .typing span {
   width: 6px;
   height: 6px;
@@ -369,6 +385,7 @@
 }
 .input input {
   flex: 1;
+  min-width: 0;
   font-family: var(--cw-sans);
   font-size: 13.5px;
   border: 1px solid var(--rule-2);

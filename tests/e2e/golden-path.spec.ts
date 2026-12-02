@@ -124,7 +124,7 @@ test.describe("Causeway golden path", () => {
   test("keyboard layer-switching with 1/2/3 keys", async ({ page }) => {
     await page.goto("/nodes/A3");
     // Wait for the LayerSwitch component (and its keydown listener) to mount.
-    await expect(page.getByRole("tab", { name: /Pocket/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /L1 · Pocket/ })).toBeVisible();
     // Ensure the page has focus before sending keys.
     await page.locator("body").click();
 

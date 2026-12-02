@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import styles from "./lorenz.module.css";
 import { COUNTRIES, giniFromDeciles, lorenzPoints } from "./model";
+import { ChartData } from "../chart-data";
 
 const W = 320;
 const H = 320;
@@ -196,6 +197,18 @@ export function Lorenz() {
           </div>
         </div>
       </div>
+
+      <ChartData
+        caption={`Decile income shares and Lorenz curve · ${data.name}`}
+        columns={["Decile", "Income share (%)", "Cumulative population (%)", "Cumulative income (%)"]}
+        rows={[
+          ["Origin", "—", "0.0", "0.0"],
+          ...data.deciles.map((share, index) => [
+            `D${index + 1}`, share.toFixed(1), (lor[index + 1].x * 100).toFixed(1),
+            (lor[index + 1].y * 100).toFixed(1),
+          ]),
+        ]}
+      />
 
       <div className={styles.foot}>
         Inequality is a shape. <em>Read the curve, not just the coefficient.</em>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import { useRegime } from "@/components/providers/RegimeProvider";
 import {
   buildShareUrl,
@@ -15,17 +16,16 @@ import {
 import { CopyUrlFallback } from "./CopyUrlFallback";
 import styles from "./scenarios-drawer.module.css";
 
-interface ScenariosDrawerProps {
-  open: boolean;
-  onClose: () => void;
-}
-
 /**
  * Side drawer for managing pinned regime scenarios. Pin / rename / reorder /
  * delete / apply / share. Lives only on /lab (wrapped in RegimeProvider);
  * useRegime() returns null outside that route and the drawer renders nothing.
  */
-export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
+export function ScenariosDrawer({ open }: { open: boolean }) {
+  return <Dialog.Portal><ScenariosDrawerContent open={open} /></Dialog.Portal>;
+}
+
+function ScenariosDrawerContent({ open }: { open: boolean }) {
   const regime = useRegime();
   const [pinName, setPinName] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
@@ -42,21 +42,15 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
   const [importError, setImportError] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelImportRef = useRef<HTMLButtonElement>(null);
+  const shareTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreRenameId = useRef<string | null>(null);
   const importRequest = useRef(0);
 
-  // Close on Escape; focus close button when opening.
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    function handler(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", handler);
-    return () => {
-      window.removeEventListener("keydown", handler);
-      importRequest.current += 1;
-    };
-  }, [open, onClose]);
+  // Invalidate late file reads as soon as closing starts, before the portal's
+  // exit animation finishes and unmounts this content.
+  useEffect(() => () => { importRequest.current += 1; }, [open]);
 
   const scenarios = useMemo(() => regime?.scenarios ?? [], [regime?.scenarios]);
   const isFull = scenarios.length >= MAX_SCENARIOS;
@@ -72,7 +66,6 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
   }, [regime, scenarios]);
 
   if (!regime) return null;
-  if (!open) return null;
 
   function submitPin() {
     if (!regime) return;
@@ -90,14 +83,16 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
     setEditingValue(current);
   }
 
-  function commitEdit() {
+  function commitEdit(returnFocus = false) {
     if (!regime || !editingId) return;
     if (editingValue.trim()) regime.renameScenario(editingId, editingValue);
+    if (returnFocus) restoreRenameId.current = editingId;
     setEditingId(null);
     setEditingValue("");
   }
 
   function cancelEdit() {
+    restoreRenameId.current = editingId;
     setEditingId(null);
     setEditingValue("");
   }
@@ -250,9 +245,10 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
     }
   }
 
-  async function shareScenario(id: string) {
+  async function shareScenario(id: string, trigger: HTMLButtonElement) {
     const s = scenarios.find((x) => x.id === id);
     if (!s) return;
+    shareTriggerRef.current = trigger;
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
     const url = buildShareUrl(s.inputs, s.name, origin);
@@ -269,23 +265,21 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
 
   return (
     <>
-      <div className={styles.overlay} onClick={onClose} aria-hidden />
-      <aside
+      <Dialog.Backdrop className={styles.overlay} />
+      <Dialog.Popup
         className={styles.drawer}
-        role="dialog"
-        aria-label="Pinned scenarios"
+        aria-modal="true"
+        initialFocus={closeRef}
       >
         <header className={styles.head}>
-          <span className={styles.headTitle}>Pinned scenarios</span>
-          <button
-            type="button"
+          <Dialog.Title className={styles.headTitle}>Pinned scenarios</Dialog.Title>
+          <Dialog.Close
             ref={closeRef}
-            onClick={onClose}
             className={styles.closeBtn}
             aria-label="Close"
           >
             ×
-          </button>
+          </Dialog.Close>
         </header>
 
         <div className={styles.pinRow}>
@@ -372,18 +366,32 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
                       <input
                         type="text"
                         maxLength={MAX_SCENARIO_NAME_LENGTH}
+                        aria-label={`Rename ${s.name}`}
                         value={editingValue}
                         onChange={(e) => setEditingValue(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") commitEdit();
-                          if (e.key === "Escape") cancelEdit();
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            commitEdit(true);
+                          }
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            cancelEdit();
+                          }
                         }}
-                        onBlur={commitEdit}
+                        onBlur={() => commitEdit()}
                         autoFocus
                         className={styles.editInput}
                       />
                     ) : (
                       <button
+                        ref={(button) => {
+                          if (button && restoreRenameId.current === s.id) {
+                            restoreRenameId.current = null;
+                            button.focus();
+                          }
+                        }}
                         type="button"
                         onClick={() => startEdit(s.id, s.name)}
                         className={styles.nameBtn}
@@ -410,7 +418,7 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => shareScenario(s.id)}
+                      onClick={(event) => shareScenario(s.id, event.currentTarget)}
                       className={styles.shareBtn}
                       title="Copy share URL"
                     >
@@ -453,6 +461,7 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
             Export ({scenarios.length})
           </button>
           <button
+            ref={importButtonRef}
             type="button"
             onClick={openImportPicker}
             className={styles.footBtn}
@@ -464,47 +473,46 @@ export function ScenariosDrawer({ open, onClose }: ScenariosDrawerProps) {
           )}
         </footer>
 
-        {importPreview && (
-          <div
-            className={styles.confirmOverlay}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Confirm scenario import"
-          >
-            <div className={styles.confirmCard}>
-              <p className={styles.confirmBody}>
-                Import <strong>{importPreview.length}</strong>{" "}
-                {importPreview.length === 1 ? "scenario" : "scenarios"}? This
-                will <strong>replace</strong> your current{" "}
-                {scenarios.length} pinned.
-              </p>
-              <div className={styles.confirmActions}>
-                <button
-                  type="button"
-                  onClick={() => setImportPreview(null)}
-                  className={styles.footBtn}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmImport}
-                  className={`${styles.footBtn} ${styles.confirmPrimary}`}
-                >
-                  Replace &amp; import
-                </button>
-              </div>
-              {importError && <p className={styles.footError} role="alert">{importError}</p>}
-            </div>
-          </div>
+        <Dialog.Root open={open && !!importPreview} onOpenChange={(nextOpen) => { if (!nextOpen) setImportPreview(null); }} disablePointerDismissal>
+          <Dialog.Portal>
+            <Dialog.Backdrop className={styles.confirmOverlay} forceRender />
+            <Dialog.Viewport className={styles.confirmViewport}>
+              <Dialog.Popup className={styles.confirmCard} aria-modal="true" initialFocus={cancelImportRef} finalFocus={importButtonRef}>
+                <Dialog.Title className="sr-only">Confirm scenario import</Dialog.Title>
+                <Dialog.Description className={styles.confirmBody}>
+                  Import <strong>{importPreview?.length}</strong>{" "}
+                  {importPreview?.length === 1 ? "scenario" : "scenarios"}? This
+                  will <strong>replace</strong> your current{" "}
+                  {scenarios.length} pinned.
+                </Dialog.Description>
+                <div className={styles.confirmActions}>
+                  <Dialog.Close
+                    ref={cancelImportRef}
+                    className={styles.footBtn}
+                  >
+                    Cancel
+                  </Dialog.Close>
+                  <button
+                    type="button"
+                    onClick={confirmImport}
+                    className={`${styles.footBtn} ${styles.confirmPrimary}`}
+                  >
+                    Replace &amp; import
+                  </button>
+                </div>
+                {importError && <p className={styles.footError} role="alert">{importError}</p>}
+              </Dialog.Popup>
+            </Dialog.Viewport>
+          </Dialog.Portal>
+        </Dialog.Root>
+        {open && fallbackUrl && (
+          <CopyUrlFallback
+            url={fallbackUrl}
+            onClose={() => setFallbackUrl(null)}
+            returnFocus={shareTriggerRef}
+          />
         )}
-      </aside>
-      {fallbackUrl && (
-        <CopyUrlFallback
-          url={fallbackUrl}
-          onClose={() => setFallbackUrl(null)}
-        />
-      )}
+      </Dialog.Popup>
     </>
   );
 

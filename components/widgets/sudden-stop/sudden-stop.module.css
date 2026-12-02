@@ -62,6 +62,7 @@
 }
 
 .charts {
+  min-width: 0;
   padding: 20px;
   border-right: 1px solid var(--rule);
 }

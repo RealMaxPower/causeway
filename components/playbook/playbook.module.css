@@ -345,11 +345,18 @@
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   z-index: 100;
+  animation: dialog-fade 100ms ease-out;
+}
+
+.dialogViewport {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 18vh;
-  animation: dialog-fade 100ms ease-out;
+  padding: min(18vh, 96px) 16px 24px;
+  overflow-y: auto;
 }
 
 @keyframes dialog-fade {
@@ -358,7 +365,9 @@
 }
 
 .dialogCard {
-  width: min(440px, calc(100% - 32px));
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: var(--paper);
   border: 1px solid var(--rule-strong);
   border-radius: var(--r-md);
@@ -402,7 +411,8 @@
   .sharingNote,
   .toast,
   .skeleton,
-  .dialogOverlay {
+  .dialogOverlay,
+  .dialogViewport {
     display: none !important;
   }
 

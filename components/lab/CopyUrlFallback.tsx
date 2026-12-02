@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useRef, type RefObject } from "react";
 import styles from "./copy-url-fallback.module.css";
 
 interface CopyUrlFallbackProps {
   url: string;
   onClose: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -15,67 +17,40 @@ interface CopyUrlFallbackProps {
  * and paste anywhere. Replaces the older window.prompt() fallback, which
  * was an OS-native dialog and broke the visual rhythm of the lab page.
  */
-export function CopyUrlFallback({ url, onClose }: CopyUrlFallbackProps) {
+export function CopyUrlFallback({ url, onClose, returnFocus }: CopyUrlFallbackProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    // Auto-select the URL so Ctrl/Cmd+C copies immediately. Falling back
-    // to focusing the close button keeps keyboard users productive if the
-    // browser blocks programmatic selection.
-    if (textareaRef.current) {
-      textareaRef.current.focus();
-      textareaRef.current.select();
-    } else {
-      closeRef.current?.focus();
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   return (
-    <div
-      className={styles.overlay}
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        className={styles.card}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="copy-url-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div id="copy-url-title" className={styles.title}>
-          Copy share URL
-        </div>
-        <p className={styles.body}>
-          Your browser blocked automatic clipboard write. Select the URL
-          below and press <kbd className={styles.kbd}>⌘</kbd>/
-          <kbd className={styles.kbd}>Ctrl</kbd>+<kbd className={styles.kbd}>C</kbd>.
-        </p>
-        <textarea
-          ref={textareaRef}
-          className={styles.input}
-          value={url}
-          readOnly
-          rows={3}
-          onFocus={(e) => e.currentTarget.select()}
-        />
-        <div className={styles.actions}>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className={styles.closeBtn}
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.overlay} forceRender />
+        <Dialog.Viewport className={styles.viewport}>
+          <Dialog.Popup className={styles.card} aria-modal="true" initialFocus={textareaRef} finalFocus={returnFocus}>
+            <Dialog.Title className={styles.title}>
+              Copy share URL
+            </Dialog.Title>
+            <Dialog.Description className={styles.body}>
+              Your browser blocked automatic clipboard write. Select the URL
+              below and press <kbd className={styles.kbd}>⌘</kbd>/
+              <kbd className={styles.kbd}>Ctrl</kbd>+<kbd className={styles.kbd}>C</kbd>.
+            </Dialog.Description>
+            <textarea
+              ref={textareaRef}
+              className={styles.input}
+              value={url}
+              readOnly
+              rows={3}
+              aria-label="Share URL"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <div className={styles.actions}>
+              <Dialog.Close className={styles.closeBtn}>
+                Close
+              </Dialog.Close>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

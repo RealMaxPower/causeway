@@ -2,8 +2,10 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useCallback, useState } from "react";
+import { Popover } from "@base-ui/react/popover";
 import type { LayerNumber } from "@/lib/layer";
 import { track } from "@/lib/analytics";
+import { singleKeyShortcutsEnabled, useSingleKeyShortcuts } from "@/lib/keyboard-shortcuts";
 
 const LAYERS = [
   { n: 1, label: "Pocket", duration: "30s" },
@@ -11,7 +13,6 @@ const LAYERS = [
   { n: 3, label: "Full picture", duration: "25m" },
 ] as const;
 
-const EXPLAINER_KEY = "cw:layer-explainer-dismissed";
 const PLAIN_KEY = "cw:plain-mode";
 const PLAIN_BODY_CLASS = "cw-plain";
 
@@ -22,8 +23,8 @@ interface LayerSwitchProps {
 
 /**
  * Layer switcher. Pushes `?l=<n>` into the URL so layer state is shareable
- * and survives refresh. Keyboard shortcuts 1/2/3 also switch layers (ignored
- * while the user is typing into an input or textarea).
+ * and survives refresh. Unmodified 1/2/3 shortcuts apply only outside editable
+ * controls and overlays. These buttons choose reading depth, not tab panels.
  */
 export function LayerSwitch({ layer }: LayerSwitchProps) {
   const router = useRouter();
@@ -31,6 +32,7 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
   const searchParams = useSearchParams();
   const [showExplainer, setShowExplainer] = useState(false);
   const [plainMode, setPlainMode] = useState(false);
+  const [singleKeys, setSingleKeys] = useSingleKeyShortcuts();
 
   const switchTo = useCallback(
     (n: LayerNumber) => {
@@ -48,38 +50,20 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && e.target.matches("input, textarea")) return;
+      if (e.defaultPrevented || e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!singleKeyShortcutsEnabled()) return;
+      if (e.target instanceof HTMLElement && (
+        e.target.isContentEditable || e.target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="dialog"], [role="alertdialog"]')
+      )) return;
+      if (document.querySelector('[aria-modal="true"]:not([hidden])')) return;
       if (e.key === "1" || e.key === "2" || e.key === "3") {
+        e.preventDefault();
         switchTo(parseInt(e.key, 10) as LayerNumber);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [switchTo]);
-
-  // First-visit popover: show once, persist dismissal in localStorage.
-  // Effect-deferred so SSR markup matches first client render — the rule
-  // about setState-in-effect doesn't help us here, this is a one-shot
-  // mount sync with an external store (localStorage), not a render loop.
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem(EXPLAINER_KEY)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setShowExplainer(true);
-      }
-    } catch {
-      // Private mode / storage disabled — quietly skip the explainer.
-    }
-  }, []);
-
-  const dismissExplainer = useCallback(() => {
-    setShowExplainer(false);
-    try {
-      localStorage.setItem(EXPLAINER_KEY, "1");
-    } catch {
-      // No-op if storage unavailable.
-    }
-  }, []);
 
   // Plain-mode (reader settings): sync body class from localStorage on mount,
   // and keep it in sync as the user toggles the preference. Body class drives
@@ -112,7 +96,7 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
     <div className="relative flex items-center gap-2">
     <div
       className="inline-flex flex-wrap gap-y-1 border border-rule rounded max-w-full"
-      role="tablist"
+      role="group"
       aria-label="Choose depth"
     >
       {LAYERS.map(({ n, label, duration }, i) => {
@@ -122,8 +106,8 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
           <button
             key={n}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
+            aria-label={`L${n} · ${label} · ${duration}`}
             onClick={() => switchTo(n as LayerNumber)}
             className={`px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 transition-colors ${
               isLast ? "" : "border-r border-rule"
@@ -145,24 +129,22 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
         );
       })}
     </div>
-      <button
-        type="button"
-        onClick={() => setShowExplainer((v) => !v)}
+      <Popover.Root open={showExplainer} onOpenChange={setShowExplainer} modal={false}>
+      <Popover.Trigger
         aria-label="Reader settings and layer guide"
-        aria-expanded={showExplainer}
         title="What do the layers mean?"
         className="h-7 w-7 text-xs text-ink-3 hover:text-ink border border-rule rounded inline-flex items-center justify-center"
         style={{ fontFamily: "var(--cw-mono)" }}
       >
         ?
-      </button>
-      {showExplainer && (
-        <div
-          role="dialog"
-          aria-label="Reader settings and layer guide"
-          className="absolute right-0 top-full mt-2 z-30 w-80 max-w-[calc(100vw-2rem)] border border-rule bg-paper-2 rounded shadow-lg p-3 text-[12px] leading-snug text-ink-2"
+      </Popover.Trigger>
+      <Popover.Portal>
+      <Popover.Positioner sideOffset={8} align="end" className="z-[80]">
+        <Popover.Popup
+          className="w-80 max-w-[calc(100vw-2rem)] border border-rule bg-paper-2 rounded shadow-lg p-3 text-[12px] leading-snug text-ink-2"
           style={{ fontFamily: "var(--cw-serif)" }}
         >
+          <Popover.Title className="sr-only">Reader settings and layer guide</Popover.Title>
           <div
             className="text-[10px] uppercase text-ink-3 mb-2"
             style={{ fontFamily: "var(--cw-mono)", letterSpacing: "0.14em" }}
@@ -173,6 +155,10 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
           <p className="mb-1"><strong className="text-ink">L2 · Working model</strong> — 5 minutes, the mechanism.</p>
           <p className="mb-3"><strong className="text-ink">L3 · Full picture</strong> — 25 minutes, the history and debate.</p>
           <div className="border-t border-rule pt-3 mb-3">
+            <label className="flex items-start gap-2 cursor-pointer mb-3">
+              <input type="checkbox" checked={singleKeys} onChange={(event) => setSingleKeys(event.target.checked)} className="mt-0.5" />
+              <span>Enable single-key shortcuts <span className="block text-ink-3 text-[11px] mt-0.5">1, 2, 3, / and ?. Search and depth buttons always work.</span></span>
+            </label>
             <label className="flex items-start gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -189,16 +175,16 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
               </span>
             </label>
           </div>
-          <button
-            type="button"
-            onClick={dismissExplainer}
+          <Popover.Close
             className="text-[11px] underline text-gold-deep"
             style={{ fontFamily: "var(--cw-mono)", textUnderlineOffset: "3px" }}
           >
             Close
-          </button>
-        </div>
-      )}
+          </Popover.Close>
+        </Popover.Popup>
+      </Popover.Positioner>
+      </Popover.Portal>
+      </Popover.Root>
     </div>
   );
 }

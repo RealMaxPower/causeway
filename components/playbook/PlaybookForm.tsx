@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { Dialog } from "@base-ui/react/dialog";
 import {
   CAREER_OPTIONS,
   CURRENCY_OPTIONS,
@@ -166,10 +166,6 @@ export function PlaybookForm() {
     showToast("Playbook downloaded as CSV.");
   }
 
-  function handleReset() {
-    setResetOpen(true);
-  }
-
   function confirmReset() {
     setResetOpen(false);
     const next = emptyState();
@@ -188,7 +184,7 @@ export function PlaybookForm() {
   }
 
   return (
-    <>
+    <Dialog.Root open={resetOpen} onOpenChange={setResetOpen} disablePointerDismissal>
       {preview && (
         <section className={styles.notice} aria-labelledby="shared-playbook-title">
           <h2 id="shared-playbook-title">Shared playbook preview</h2>
@@ -219,9 +215,9 @@ export function PlaybookForm() {
         <button type="button" className={styles.action} onClick={handleCsv}>
           Download CSV
         </button>
-        <button type="button" className={styles.action} onClick={handleReset} disabled={!!preview}>
+        <Dialog.Trigger className={styles.action} disabled={!!preview}>
           Reset
-        </button>
+        </Dialog.Trigger>
         <Link href="/tracks/H" className={styles.action}>
           Re-read Track H →
         </Link>
@@ -301,98 +297,59 @@ export function PlaybookForm() {
       <PlaybookSummary state={state} />
 
       <ConfirmDialog
-        open={resetOpen}
         title="Clear all answers?"
         body="This can't be undone — your eight axes and notes will be reset."
         confirmLabel="Clear playbook"
         onConfirm={confirmReset}
-        onCancel={() => setResetOpen(false)}
       />
-    </>
+    </Dialog.Root>
   );
 }
 
 interface ConfirmDialogProps {
-  open: boolean;
   title: string;
   body: string;
   confirmLabel: string;
   onConfirm: () => void;
-  onCancel: () => void;
 }
 
 function ConfirmDialog({
-  open,
   title,
   body,
   confirmLabel,
   onConfirm,
-  onCancel,
 }: ConfirmDialogProps) {
-  const [mounted, setMounted] = useState(false);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
-  const bodyId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Defer portal render until after mount so SSR markup matches.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    requestAnimationFrame(() => confirmRef.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCancel]);
-
-  if (!open || !mounted) return null;
-
-  return createPortal(
-    <div
-      className={styles.dialogOverlay}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={bodyId}
-    >
-      <div className={styles.dialogCard}>
-        <h2 id={titleId} className={styles.dialogTitle}>
-          {title}
-        </h2>
-        <p id={bodyId} className={styles.dialogBody}>
-          {body}
-        </p>
-        <div className={styles.dialogActions}>
-          <button
-            type="button"
-            className={styles.action}
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-          <button
-            ref={confirmRef}
-            type="button"
-            className={`${styles.action} ${styles.actionPrimary}`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Dialog.Portal>
+      <Dialog.Backdrop className={styles.dialogOverlay} />
+      <Dialog.Viewport className={styles.dialogViewport}>
+        <Dialog.Popup className={styles.dialogCard} aria-modal="true" initialFocus={cancelRef}>
+          <Dialog.Title className={styles.dialogTitle}>
+            {title}
+          </Dialog.Title>
+          <Dialog.Description className={styles.dialogBody}>
+            {body}
+          </Dialog.Description>
+          <div className={styles.dialogActions}>
+            <Dialog.Close
+              ref={cancelRef}
+              className={styles.action}
+            >
+              Cancel
+            </Dialog.Close>
+            <button
+              type="button"
+              className={`${styles.action} ${styles.actionPrimary}`}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </button>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Viewport>
+    </Dialog.Portal>
   );
 }
 

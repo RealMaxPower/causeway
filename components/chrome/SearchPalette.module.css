@@ -68,11 +68,19 @@
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   z-index: 100;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 12vh;
   animation: overlay-fade 100ms ease-out;
+}
+
+.card,
+.helpCard {
+  position: fixed;
+  left: 50%;
+  top: 12vh;
+  transform: translateX(-50%);
+  z-index: 101;
+}
+.helpOverlay {
+  z-index: 102;
 }
 
 @keyframes overlay-fade {
@@ -109,6 +117,7 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   background: transparent;
@@ -234,6 +243,14 @@
   display: flex;
   gap: 14px;
   justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.helpLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .foot kbd {
@@ -319,6 +336,9 @@
   border-radius: var(--r-md);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.28);
   padding: 20px 22px;
+  max-height: 76dvh;
+  overflow-y: auto;
+  z-index: 103;
 }
 .helpTitle {
   font-family: var(--cw-serif);
@@ -365,4 +385,18 @@
   border-color: var(--rule-strong);
   background: var(--paper);
   color: var(--ink);
+}
+
+.shortcutSetting {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.shortcutNote {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
 }

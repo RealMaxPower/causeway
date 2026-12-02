@@ -183,6 +183,7 @@ function ChannelRow({ c, deltaPct, t }: ChannelRowProps) {
         viewBox={`0 0 ${HORIZON * 10} 50`}
         preserveAspectRatio="none"
         className={styles.colPath}
+        aria-hidden="true"
       >
         <line x1="0" y1="25" x2={HORIZON * 10} y2="25" stroke="var(--rule)" strokeWidth="0.5" />
         <line

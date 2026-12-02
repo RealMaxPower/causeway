@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { Dialog } from "@base-ui/react/dialog";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -80,6 +82,10 @@ const SUGGESTIONS = [
   "How does this affect me?",
 ] as const;
 
+const COMPACT_QUERY = "(max-width: 540px)";
+const isCompact = () => window.matchMedia(COMPACT_QUERY).matches;
+const serverCompact = () => false;
+
 interface Message {
   role: "user" | "bot";
   text: string;
@@ -115,6 +121,38 @@ export function Tutor({ nodeId }: TutorProps) {
   const [busy, setBusy] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const restoreTriggerRef = useRef(true);
+  const subscribeCompact = useCallback((notify: () => void) => {
+    const query = window.matchMedia(COMPACT_QUERY);
+    const onResize = () => {
+      // Search may already own focus above the desktop reading companion.
+      // Resolve this before notifying the layout subscriber: otherwise the
+      // newly modal tutor can take focus before we inspect the active overlay.
+      const otherModal = Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]'))
+        .some((element) => element !== panelRef.current && element.getClientRects().length > 0);
+      if (query.matches && panelRef.current && otherModal) {
+        restoreTriggerRef.current = false;
+        // This native media-query callback must commit the close before the
+        // external-store notification can render a second modal.
+        flushSync(() => setOpen(false));
+      }
+      notify();
+    };
+    query.addEventListener("change", onResize);
+    return () => query.removeEventListener("change", onResize);
+  }, []);
+  const compact = useSyncExternalStore(subscribeCompact, isCompact, serverCompact);
+
+  useEffect(() => {
+    // A resize can make an already-open reading companion modal while focus
+    // is still in the lesson. Move it into the now-exclusive panel.
+    if (open && compact && !panelRef.current?.contains(document.activeElement)) {
+      closeRef.current?.focus();
+    }
+  }, [compact, open]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -173,94 +211,117 @@ export function Tutor({ nodeId }: TutorProps) {
     }
   }
 
-  if (!open) {
-    return (
-      <button
+  return (
+    <Dialog.Root
+      open={open}
+      modal={compact}
+      disablePointerDismissal
+      onOpenChange={(nextOpen, details) => {
+        // A desktop tutor stays available while the learner reads the page.
+        // Escape in another panel belongs to that panel, not this one.
+        if (details.reason === "escape-key" && !panelRef.current?.contains(document.activeElement)) {
+          details.cancel();
+          return;
+        }
+        if (nextOpen) restoreTriggerRef.current = true;
+        setOpen(nextOpen);
+        if (nextOpen) track("tutor_open", { node: nodeId });
+      }}
+    >
+      <Dialog.Trigger
         type="button"
         className={`${styles.fab} ${footerVisible ? styles.fabMini : ""}`}
-        onClick={() => {
-          setOpen(true);
-          track("tutor_open", { node: nodeId });
-        }}
+        hidden={open}
         aria-label="Open tutor"
         title={footerVisible ? "Ask the tutor" : undefined}
       >
         <span className={styles.glyph}>?</span>
         <span className={styles.fabLabel}>Ask the tutor</span>
-      </button>
-    );
-  }
-
-  return (
-    <div className={styles.panel} role="dialog" aria-label="Causeway tutor">
-      <div className={styles.head}>
-        <div className={styles.headTitle}>
-          Causeway <em>tutor</em>
-        </div>
-        <button
-          type="button"
-          className={styles.close}
-          onClick={() => setOpen(false)}
-          aria-label="Close tutor"
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        {compact && <Dialog.Backdrop className={styles.backdrop} />}
+        <Dialog.Popup
+          ref={panelRef}
+          className={styles.panel}
+          aria-modal={compact || undefined}
+          initialFocus={compact ? closeRef : inputRef}
+          finalFocus={() => restoreTriggerRef.current}
         >
-          ×
-        </button>
-      </div>
-      <div className={styles.context}>
-        <span className={styles.contextPip} aria-hidden />
-        Scope · {scopeLabel}
-      </div>
-      <div className={styles.msgs} ref={scrollRef}>
-        {msgs.map((m, i) => (
-          <div
-            key={i}
-            className={m.role === "user" ? styles.msgUser : styles.msgBot}
-          >
-            {m.role === "user" ? m.text : <BotMarkdown text={m.text} />}
-            {m.src && <span className={styles.src}>{m.src}</span>}
+          <div className={styles.head}>
+            <Dialog.Title className={styles.headTitle}>
+              Causeway <em>tutor</em>
+            </Dialog.Title>
+            <Dialog.Close
+              type="button"
+              ref={closeRef}
+              className={styles.close}
+              aria-label="Close tutor"
+            >
+              ×
+            </Dialog.Close>
           </div>
-        ))}
-        {busy && (
-          <div className={styles.msgBot}>
-            <span className={styles.typing}>
-              <span />
-              <span />
-              <span />
-            </span>
+          <Dialog.Description render={<div />} className={styles.context}>
+            <span className={styles.contextPip} aria-hidden />
+            Scope · {scopeLabel}
+          </Dialog.Description>
+          <div className={styles.msgs} ref={scrollRef} role="log" aria-label="Tutor conversation" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
+            {msgs.map((m, i) => (
+              <div
+                key={i}
+                className={m.role === "user" ? styles.msgUser : styles.msgBot}
+              >
+                {m.role === "user" ? m.text : <BotMarkdown text={m.text} />}
+                {m.src && <span className={styles.src}>{m.src}</span>}
+              </div>
+            ))}
           </div>
-        )}
-      </div>
-      <div className={styles.suggest}>
-        {SUGGESTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => ask(s)}
-            disabled={busy}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-      <div className={styles.input}>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") ask(input);
-          }}
-          placeholder="Ask anything about this node…"
-          disabled={busy}
-        />
-        <button
-          type="button"
-          onClick={() => ask(input)}
-          disabled={busy || !input.trim()}
-        >
-          Ask
-        </button>
-      </div>
-    </div>
+          <div role="status" className={styles.status}>
+            {busy && (
+              <>
+                <span className="sr-only">Tutor is responding.</span>
+                <span className={styles.typing} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </>
+            )}
+          </div>
+          <div className={styles.suggest}>
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => ask(s)}
+                disabled={busy}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className={styles.input}>
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label="Question for the tutor"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) ask(input);
+              }}
+              placeholder="Ask anything about this node…"
+              readOnly={busy}
+            />
+            <button
+              type="button"
+              onClick={() => ask(input)}
+              disabled={busy || !input.trim()}
+            >
+              Ask
+            </button>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

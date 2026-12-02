@@ -368,14 +368,21 @@
 
 /* Confirm dialog over the drawer */
 .confirmOverlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: oklch(0.2 0.01 90 / 50%);
+  z-index: 80;
+}
+
+.confirmViewport {
+  position: fixed;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 1;
+  z-index: 81;
+  overflow-y: auto;
 }
 
 .confirmCard {
@@ -386,6 +393,8 @@
   padding: 20px;
   max-width: 360px;
   width: 100%;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
 }
 
 .confirmBody {

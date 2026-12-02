@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import styles from "./duration-stagger.module.css";
 import { RateChart, ReturnChart } from "./charts";
+import { ChartData } from "../chart-data";
 import {
   DEFAULT_INPUTS,
   SCENARIOS,
@@ -31,6 +32,9 @@ export function DurationStagger() {
 
   const scenario = findScenario(inputs.scenarioId);
   const results = useMemo(() => simulateAll(inputs), [inputs]);
+  const yieldPath = (scenario?.rateChanges ?? []).reduce(
+    (path, change) => [...path, path[path.length - 1] + change], [0],
+  );
 
   function update<K extends keyof Inputs>(key: K, value: Inputs[K]) {
     setInputs((p) => ({ ...p, [key]: value }));
@@ -181,6 +185,15 @@ export function DurationStagger() {
           </div>
         </div>
       </div>
+
+      <ChartData
+        caption="Monthly bond-yield changes and additive strategy returns"
+        columns={["Month", "Cumulative yield change (pp)", ...results.map((r) => `${r.strategy.name} return (%)`)]}
+        rows={yieldPath.map((yieldChange, month) => [
+          month, yieldChange.toFixed(2),
+          ...results.map((r) => (month === 0 ? 0 : r.points[month - 1].cumReturn).toFixed(2)),
+        ])}
+      />
 
       <div className={styles.results}>
         <div className={styles.resultsHead}>

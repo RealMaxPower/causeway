@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import styles from "./loan-mini-vis.module.css";
+
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeToMotionPreference(notify: () => void) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+const prefersReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
 
 /**
  * Animated mini-visual for A3 Layer 1. Loops through 4 phases showing
@@ -9,12 +18,21 @@ import { useEffect, useState } from "react";
  * Pure SVG, no external deps.
  */
 export function LoanMiniVis() {
-  const [t, setT] = useState(0);
+  const [frame, setFrame] = useState(40);
+  const [playing, setPlaying] = useState(true);
+  const descriptionId = useId();
+  const reducedMotion = useSyncExternalStore(
+    subscribeToMotionPreference, prefersReducedMotion, () => true,
+  );
+  // A complete issued-loan state keeps the mechanism visible without motion,
+  // including during server rendering and when the preference changes live.
+  const t = reducedMotion ? 40 : frame;
 
   useEffect(() => {
-    const id = setInterval(() => setT((x) => (x + 1) % 100), 60);
+    if (reducedMotion || !playing) return;
+    const id = setInterval(() => setFrame((x) => (x + 1) % 100), 60);
     return () => clearInterval(id);
-  }, []);
+  }, [playing, reducedMotion]);
 
   const phase: "idle" | "issue" | "hold" | "repay" =
     t < 20 ? "idle" : t < 35 ? "issue" : t < 60 ? "hold" : t < 75 ? "repay" : "idle";
@@ -58,10 +76,16 @@ export function LoanMiniVis() {
           marginBottom: 8,
         }}
       >
-        A loan creates a deposit · live
+        A loan creates a deposit
       </div>
 
-      <svg viewBox="0 0 400 240" style={{ width: "100%", height: 240 }}>
+      <svg
+        viewBox="0 0 400 240"
+        style={{ width: "100%", height: 240 }}
+        role="img"
+        aria-label={`Bank loans and deposits: ${caption}`}
+        aria-describedby={descriptionId}
+      >
         <line x1="20" y1="200" x2="380" y2="200" stroke="var(--rule-strong)" strokeWidth="1" />
         <text
           x="20"
@@ -209,18 +233,23 @@ export function LoanMiniVis() {
         </text>
       </svg>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          fontFamily: "var(--cw-mono)",
-          fontSize: "10.5px",
-          color: "var(--ink-3)",
-          letterSpacing: "0.06em",
-        }}
-      >
-        <span>Loop · {Math.round(t)}%</span>
-        <span>No reserves leave the building.</span>
+      <p id={descriptionId} className={styles.description}>
+        Issuing a $500 loan adds $500 to the bank&apos;s loan assets and $500
+        to the borrower&apos;s deposit at the same time. Repaying the loan
+        removes both. Reserves stay unchanged throughout this illustration.
+      </p>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          className={styles.playback}
+          onClick={() => setPlaying((value) => !value)}
+          disabled={reducedMotion}
+        >
+          {playing && !reducedMotion ? "Pause animation" : "Play animation"}
+        </button>
+        <span>
+          {reducedMotion ? "Reduced motion · still illustration" : playing ? "Animation playing" : "Animation paused"}
+        </span>
       </div>
     </div>
   );

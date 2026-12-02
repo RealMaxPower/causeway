@@ -2,16 +2,17 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import {
-  useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  type ReactElement,
 } from "react";
-import { createPortal } from "react-dom";
+import { Dialog } from "@base-ui/react/dialog";
 import { track } from "@/lib/analytics";
 import { searchNodes } from "@/lib/search";
+import { singleKeyShortcutsEnabled, useSingleKeyShortcuts } from "@/lib/keyboard-shortcuts";
 import { TRACKS, TRACK_ORDER, TOTAL_NODES, type TrackLetter } from "@/lib/tracks";
 import styles from "./SearchPalette.module.css";
 
@@ -43,20 +44,11 @@ function pushRecent(query: string): string[] {
   }
 }
 
-/**
- * Global Cmd-K / Ctrl-K / "/" command palette. Mounted once in the
- * Topbar; opens over any page. Searches `lib/tracks.ts` metadata
- * synchronously via lib/search — trivial cost at this scale.
- *
- * Filters: chip a single Track letter to restrict results.
- * Recents: last 5 queries persisted to sessionStorage (per-tab).
- * Keyboard: j/k mirror ↓/↑, ? toggles a shortcuts help panel.
- */
+/** A modal search palette with an editable combobox and a single active result. */
 export function SearchPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
-  const [mounted, setMounted] = useState(false);
   const [trackFilter, setTrackFilter] = useState<TrackLetter | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -65,22 +57,10 @@ export function SearchPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
 
-  useEffect(() => {
-    // Portal-mount flag set after first paint; intentional.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
   const results = useMemo(
     () => searchNodes(query, 8, trackFilter ? { track: trackFilter } : {}),
     [query, trackFilter],
   );
-
-  useEffect(() => {
-    // Reset highlighted row when result list changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelected(0);
-  }, [results]);
 
   useEffect(() => {
     // Close palette + help modal on route change.
@@ -90,67 +70,52 @@ export function SearchPalette() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [pathname]);
 
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    if (open) {
-      requestAnimationFrame(() => inputRef.current?.focus());
-      setRecents(loadRecents());
-    } else {
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (next) {
       setQuery("");
+      setSelected(0);
       setTrackFilter(null);
-      setHelpOpen(false);
+      setRecents(loadRecents());
+      track("search_open");
     }
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [open]);
+  }
 
-  const openPalette = useCallback(() => {
-    setOpen(true);
-    track("search_open");
-  }, []);
+  function changeQuery(next: string) {
+    setQuery(next);
+    setSelected(0);
+  }
 
-  const closePalette = useCallback(() => setOpen(false), []);
+  function changeTrackFilter(next: TrackLetter | null) {
+    setTrackFilter(next);
+    setSelected(0);
+  }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target;
-      const inField =
-        target instanceof HTMLElement &&
-        target.matches("input, textarea, [contenteditable]");
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((v) => {
-          const next = !v;
-          if (next) track("search_open");
-          return next;
-        });
-        return;
-      }
-      if (e.key === "/" && !inField && !open) {
-        e.preventDefault();
-        openPalette();
-        return;
-      }
-      if (e.key === "?" && !inField && !open) {
-        e.preventDefault();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (
+        target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="dialog"], [role="alertdialog"]')
+      )) return;
+      if (document.querySelector('[aria-modal="true"]:not([hidden])')) return;
+      const commandK = (event.metaKey !== event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k";
+      const plainKey = !event.metaKey && !event.ctrlKey && singleKeyShortcutsEnabled();
+      if (commandK || (plainKey && event.key === "/" && !event.shiftKey)) {
+        event.preventDefault();
+        changeOpen(true);
+      } else if (plainKey && event.key === "?") {
+        event.preventDefault();
         setHelpOpen(true);
-        return;
-      }
-      if (e.key === "Escape") {
-        if (helpOpen) {
-          e.preventDefault();
-          setHelpOpen(false);
-          return;
-        }
-        if (open) {
-          e.preventDefault();
-          closePalette();
-        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, helpOpen, openPalette, closePalette]);
+  }, []);
+
+  useEffect(() => {
+    if (open) document.getElementById(`${listboxId}-${selected}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, selected, listboxId]);
 
   function navigateTo(href: string) {
     track("search_navigate", { href });
@@ -158,15 +123,16 @@ export function SearchPalette() {
       const next = pushRecent(query.trim());
       setRecents(next);
     }
-    closePalette();
+    setOpen(false);
     router.push(href);
   }
 
   function onInputKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown" || (e.key === "j" && (e.ctrlKey || e.metaKey))) {
+    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelected((s) => Math.min(s + 1, Math.max(results.length - 1, 0)));
-    } else if (e.key === "ArrowUp" || (e.key === "k" && (e.ctrlKey || e.metaKey))) {
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelected((s) => Math.max(s - 1, 0));
     } else if (e.key === "Enter") {
@@ -176,12 +142,13 @@ export function SearchPalette() {
     }
   }
 
+  const hasResults = query.trim() !== "" && results.length > 0;
+
   return (
     <>
-      <button
-        type="button"
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
+      <Dialog.Trigger
         className={styles.trigger}
-        onClick={openPalette}
         aria-label="Open search"
       >
         <span className={styles.inputIcon} aria-hidden>
@@ -189,19 +156,12 @@ export function SearchPalette() {
         </span>
         <span className={styles.triggerLabel}>Search the brief…</span>
         <span className={styles.triggerKbd}>⌘K</span>
-      </button>
+      </Dialog.Trigger>
 
-      {open && mounted && createPortal(
-        <div
-          className={styles.overlay}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closePalette();
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search Causeway"
-        >
-          <div className={styles.card}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.overlay} />
+        <Dialog.Popup className={styles.card} aria-modal="true" initialFocus={inputRef}>
+          <Dialog.Title className="sr-only">Search Causeway</Dialog.Title>
             <div className={styles.inputRow}>
               <span className={styles.inputIcon} aria-hidden>
                 ⌕
@@ -209,7 +169,7 @@ export function SearchPalette() {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => changeQuery(e.target.value)}
                 onKeyDown={onInputKey}
                 className={styles.input}
                 placeholder={
@@ -217,26 +177,28 @@ export function SearchPalette() {
                     ? `Search Track ${trackFilter} · ${TRACKS[trackFilter].short}…`
                     : "Search nodes, tracks, pages…"
                 }
-                aria-controls={listboxId}
+                role="combobox"
+                aria-label="Search nodes, tracks, pages"
+                aria-expanded={hasResults}
+                aria-controls={hasResults ? listboxId : undefined}
+                aria-activedescendant={hasResults ? `${listboxId}-${selected}` : undefined}
                 aria-autocomplete="list"
                 spellCheck={false}
               />
-              <button
-                type="button"
+              <Dialog.Close
                 className={styles.closeButton}
-                onClick={closePalette}
                 aria-label="Close search"
               >
                 <span aria-hidden>esc</span>
                 <span aria-hidden className={styles.closeX}>×</span>
-              </button>
+              </Dialog.Close>
             </div>
 
             <div className={styles.filterRow}>
               <button
                 type="button"
                 className={`${styles.filterChip} ${trackFilter === null ? styles.filterChipActive : ""}`}
-                onClick={() => setTrackFilter(null)}
+                onClick={() => changeTrackFilter(null)}
                 aria-pressed={trackFilter === null}
               >
                 All
@@ -246,7 +208,7 @@ export function SearchPalette() {
                   key={l}
                   type="button"
                   className={`${styles.filterChip} ${trackFilter === l ? styles.filterChipActive : ""}`}
-                  onClick={() => setTrackFilter((c) => (c === l ? null : l))}
+                  onClick={() => changeTrackFilter(trackFilter === l ? null : l)}
                   aria-pressed={trackFilter === l}
                   title={TRACKS[l].title}
                 >
@@ -255,7 +217,7 @@ export function SearchPalette() {
               ))}
             </div>
 
-            <div className={styles.results} id={listboxId} role="listbox">
+            <div className={styles.results}>
               {query.trim() === "" ? (
                 <>
                   {recents.length > 0 ? (
@@ -266,7 +228,7 @@ export function SearchPalette() {
                           key={q}
                           type="button"
                           className={styles.recentChip}
-                          onClick={() => setQuery(q)}
+                          onClick={() => changeQuery(q)}
                         >
                           {q}
                         </button>
@@ -275,28 +237,35 @@ export function SearchPalette() {
                   ) : null}
                   <div className={styles.emptyState}>
                     Type to search {TOTAL_NODES} nodes across {TRACK_ORDER.length} tracks. <br />
-                    <em>Press ? for keyboard shortcuts.</em>
+                    <em>Use the arrow keys to explore results.</em>
                   </div>
                 </>
               ) : results.length === 0 ? (
-                <div className={styles.emptyState}>
+                <div className={styles.emptyState} role="status">
                   No results for <em>{query}</em>
                   {trackFilter ? ` in Track ${trackFilter}` : ""}.<br />
                   Try a different concept name or clear the filter.
                 </div>
               ) : (
-                results.map((hit, i) => {
+                <div id={listboxId} role="listbox" aria-label="Search results">
+                {results.map((hit, i) => {
                   const isSel = i === selected;
                   return (
                     <button
                       key={`${hit.kind}-${hit.href}`}
                       type="button"
                       role="option"
+                      id={`${listboxId}-${i}`}
+                      tabIndex={-1}
                       aria-selected={isSel}
                       className={`${styles.resultRow} ${
                         isSel ? styles.resultRowSelected : ""
                       }`}
-                      onMouseEnter={() => setSelected(i)}
+                      onPointerMove={(event) => {
+                        // New rows can appear under a stationary pointer. Only
+                        // an actual movement should replace keyboard selection.
+                        if (event.movementX || event.movementY) setSelected(i);
+                      }}
                       onClick={() => navigateTo(hit.href)}
                     >
                       <div className={styles.resultEyebrow}>{hit.eyebrow}</div>
@@ -304,7 +273,8 @@ export function SearchPalette() {
                       <div className={styles.resultPocket}>{hit.pocket}</div>
                     </button>
                   );
-                })
+                })}
+                </div>
               )}
             </div>
 
@@ -316,57 +286,47 @@ export function SearchPalette() {
               <span>
                 <kbd>↵</kbd> open
               </span>
-              <span>
-                <kbd>?</kbd> shortcuts
-              </span>
-              <span>
-                <kbd>esc</kbd> close
-              </span>
+              <KeyboardHelp trigger={<button type="button" className={styles.helpLink}>Keyboard shortcuts</button>} />
+              <span><kbd>esc</kbd> close</span>
             </div>
-          </div>
-        </div>,
-        document.body,
-      )}
-
-      {helpOpen && mounted && createPortal(
-        <div
-          className={styles.overlay}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setHelpOpen(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Keyboard shortcuts"
-        >
-          <div className={styles.helpCard}>
-            <h2 className={styles.helpTitle}>Keyboard shortcuts</h2>
-            <dl className={styles.helpList}>
-              <dt><kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd></dt>
-              <dd>Open search palette</dd>
-              <dt><kbd>/</kbd></dt>
-              <dd>Open search palette (when not typing)</dd>
-              <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt>
-              <dd>Move selection in results</dd>
-              <dt><kbd>⌘J</kbd> / <kbd>⌘K</kbd></dt>
-              <dd>Same as ↓ / ↑ (vim-style)</dd>
-              <dt><kbd>↵</kbd></dt>
-              <dd>Open the selected result</dd>
-              <dt><kbd>?</kbd></dt>
-              <dd>Toggle this help panel</dd>
-              <dt><kbd>esc</kbd></dt>
-              <dd>Close palette or help</dd>
-            </dl>
-            <button
-              type="button"
-              className={styles.helpClose}
-              onClick={() => setHelpOpen(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>,
-        document.body,
-      )}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+    <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </>
+  );
+}
+
+function KeyboardHelp({ open, onOpenChange, trigger }: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: ReactElement;
+}) {
+  const [singleKeys, setSingleKeys] = useSingleKeyShortcuts();
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      {trigger && <Dialog.Trigger render={trigger} />}
+      <Dialog.Portal>
+        <Dialog.Backdrop forceRender className={`${styles.overlay} ${styles.helpOverlay}`} />
+        <Dialog.Popup className={styles.helpCard} aria-modal="true">
+          <Dialog.Title className={styles.helpTitle}>Keyboard shortcuts</Dialog.Title>
+          <dl className={styles.helpList}>
+            <dt><kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd></dt>
+            <dd>Open search when not editing or using another panel</dd>
+            <dt><kbd>/</kbd></dt><dd>Open search when not typing</dd>
+            <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Move selection in search results</dd>
+            <dt><kbd>↵</kbd></dt><dd>Open the selected search result</dd>
+            <dt><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></dt><dd>Choose reading depth outside controls and panels</dd>
+            <dt><kbd>?</kbd></dt><dd>Open this guide outside controls and panels</dd>
+            <dt><kbd>esc</kbd></dt><dd>Close the current panel</dd>
+          </dl>
+          <label className={styles.shortcutSetting}>
+            <input type="checkbox" checked={singleKeys} onChange={(event) => setSingleKeys(event.target.checked)} />
+            <span>Enable single-key shortcuts <span className={styles.shortcutNote}>(1, 2, 3, / and ?)</span></span>
+          </label>
+          <Dialog.Close className={styles.helpClose}>Close</Dialog.Close>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

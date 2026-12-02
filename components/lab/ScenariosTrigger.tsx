@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useRef, useState } from "react";
 import { useRegime } from "@/components/providers/RegimeProvider";
 import { buildShareUrl } from "@/lib/regime-scenarios";
 import { CopyUrlFallback } from "./CopyUrlFallback";
@@ -10,13 +11,14 @@ import styles from "./scenarios-trigger.module.css";
 /**
  * Header controls for the /lab page: a "Pin scenarios" button that opens the
  * scenarios drawer, plus a "Share current" button that copies a self-contained
- * /lab?regime=… URL of the current regime to the clipboard.
+ * /lab#regime=… URL of the current regime to the clipboard.
  */
 export function ScenariosTrigger() {
   const regime = useRegime();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
 
   if (!regime) return null;
 
@@ -36,21 +38,20 @@ export function ScenariosTrigger() {
 
   return (
     <div className={styles.row}>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={styles.btn}
-      >
-        Pin scenarios ({regime.scenarios.length})
-      </button>
-      <button type="button" onClick={shareCurrent} className={styles.btn}>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger className={styles.btn}>
+          Pin scenarios ({regime.scenarios.length})
+        </Dialog.Trigger>
+        <ScenariosDrawer open={open} />
+      </Dialog.Root>
+      <button ref={shareRef} type="button" onClick={shareCurrent} className={styles.btn}>
         {copied ? "Copied!" : "Share current"}
       </button>
-      <ScenariosDrawer open={open} onClose={() => setOpen(false)} />
       {fallbackUrl && (
         <CopyUrlFallback
           url={fallbackUrl}
           onClose={() => setFallbackUrl(null)}
+          returnFocus={shareRef}
         />
       )}
     </div>

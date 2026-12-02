@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "./sudden-stop.module.css";
 import { PRESETS, simulate, type Preset } from "./model";
+import { ChartData } from "../chart-data";
 
 const W = 540;
 const H = 200;
@@ -19,6 +20,7 @@ export function SuddenStop() {
   const [presetName, setPresetName] = useState<string>(PRESETS[0].name);
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(11);
+  const scrubberId = useId();
 
   const preset: Preset = useMemo(
     () => PRESETS.find((p) => p.name === presetName) ?? PRESETS[0],
@@ -130,11 +132,15 @@ export function SuddenStop() {
             >
               Show all
             </button>
+            <label htmlFor={scrubberId} className={styles.scrubberLabel}>Crisis quarter</label>
             <input
+              id={scrubberId}
               type="range"
               min={0}
               max={maxStep}
+              step={1}
               value={step}
+              aria-valuetext={`Quarter ${step + 1} of ${series.length}`}
               onChange={(e) => {
                 setPlaying(false);
                 setStep(parseInt(e.target.value));
@@ -150,7 +156,7 @@ export function SuddenStop() {
             <div className={styles.chartLabel}>
               Net foreign capital flow (% change)
             </div>
-            <svg viewBox={`0 0 ${W} ${H}`}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Net foreign capital flow by crisis quarter">
               <line
                 x1="30"
                 x2={W}
@@ -186,7 +192,7 @@ export function SuddenStop() {
             <div className={styles.chartLabel}>
               FX (gold) · GDP index (green) · Reserves (blue dashed)
             </div>
-            <svg viewBox={`0 0 ${W} ${H}`}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="FX rate, GDP index, and reserves by crisis quarter">
               {[0, 0.5, 1].map((v) => (
                 <line
                   key={v}
@@ -209,6 +215,14 @@ export function SuddenStop() {
               </text>
             </svg>
           </div>
+          <ChartData
+            caption={`Plotted values through quarter ${step + 1}`}
+            columns={["Quarter", "Net flow (%)", "FX rate", "GDP index", "Reserves"]}
+            rows={visible.map((period) => [
+              period.t + 1, period.flow.toFixed(1), period.fx.toFixed(2),
+              period.gdp.toFixed(1), period.reserves.toFixed(1),
+            ])}
+          />
         </div>
 
         <div className={styles.readout}>
