@@ -4,7 +4,7 @@
  * Single source of truth for every external citation. The <Cite id="…"/>
  * component looks up entries here and renders them consistently across
  * L3 sources rails and tutor responses. The `scripts/check-sources.mjs`
- * script HEAD-requests every URL and reports broken links.
+ * script checks every URL with bounded HEAD and GET requests.
  *
  * Authoring rule: every new source gets a stable kebab-case id and a
  * preferred URL (canonical landing page, not a PDF deep link). DOIs are
@@ -1055,6 +1055,31 @@ export const SOURCES: Record<string, Source> = {
     url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
   },
 
+  "fed-monetary-policy-strategy": {
+    id: "fed-monetary-policy-strategy",
+    who: "Federal Reserve Board",
+    title: "Historical Statements on Longer-Run Goals and Monetary Policy Strategy",
+    year: "2026",
+    kind: "primary",
+    url: "https://www.federalreserve.gov/monetarypolicy/historical-statements-on-longer-run-goals-and-monetary-policy-strategy.htm",
+  },
+  "fed-mortgage-transmission": {
+    id: "fed-mortgage-transmission",
+    who: "Federal Reserve Board",
+    title: "Implementing Monetary Policy",
+    year: "2005",
+    kind: "primary",
+    url: "https://www.federalreserve.gov/boarddocs/speeches/2005/20050330/default.htm",
+  },
+  "ecb-monetary-policy-strategy-2025": {
+    id: "ecb-monetary-policy-strategy-2025",
+    who: "European Central Bank",
+    title: "The ECB’s monetary policy strategy statement",
+    year: "2025",
+    kind: "primary",
+    url: "https://www.ecb.europa.eu/mopo/strategy/strategy-review/ecb.strategyreview202506_strategy_statement.en.html",
+  },
+
   /* Government data */
   "bea-pce-price-index": {
     id: "bea-pce-price-index",
@@ -1521,7 +1546,7 @@ export const SOURCES: Record<string, Source> = {
 };
 
 export function getSource(id: string): Source | null {
-  return SOURCES[id] ?? null;
+  return Object.hasOwn(SOURCES, id) ? SOURCES[id] : null;
 }
 
 export function allSources(): Source[] {

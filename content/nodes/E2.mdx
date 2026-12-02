@@ -1,6 +1,7 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
     lbl: "The framing",
     text: "The Fed, ECB, Bank of Japan, Bank of England and People's Bank of China all share a job title but do very different jobs. Their mandates, tools, and political audiences differ enough that the same word — \"central bank\" — hides more than it reveals.",
@@ -20,10 +21,9 @@ export const L1Body = (
         Treating them as equivalent is the most common error in central-bank commentary.
       </L1QA>
       <L1QA question="Why should I care?">
-        Your mortgage rate is set by the Fed; your imported-goods prices by an
-        exchange rate that depends on Tokyo, Frankfurt, and Beijing as well.
-        You have multiple central banks in your life — knowing which one does what
-        changes how you read every &quot;central banks are doing X&quot; headline.
+        The Fed influences borrowing costs. Lenders set mortgage offers using market
+        rates and the terms of the loan. Policies abroad can affect exchange rates
+        and the prices of imported goods.
       </L1QA>
     </div>
     <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
@@ -54,21 +54,22 @@ export const L2Body = (
           Fed, ECB, BoE, BoJ, PBoC. Same job description, very different jobs.
         </p>
         <p>
-          The Fed has a <strong>dual mandate</strong>: stable prices AND maximum
-          employment. It can be relatively dovish in inflation overshoots if
-          labor is weak. Its 2020 framework review made this explicit: the Fed
-          will tolerate above-target inflation if it&apos;s following a period
-          of below-target inflation, and won&apos;t pre-empt phantom inflation
-          based on tight labor alone.
+          The Fed pursues stable prices and maximum sustainable employment. Its
+          2020 strategy allowed for moderately above-target inflation after
+          persistent undershoots. The 2025 revision returned to flexible inflation
+          targeting and kept the longer-run goal at 2% for personal consumption
+          expenditures inflation. The Federal Open Market Committee (FOMC)
+          reaffirmed that strategy in January 2026. It weighs the size and expected duration of gaps from both goals
+          when they pull policy in different directions. <Cite id="fed-monetary-policy-strategy" label="FOMC strategy" asOf="2026-01-27" />
         </p>
       </L2Step>
 
       <L2Step num="02" title="ECB and BoE — prices first">
         <p>
-          The <strong>ECB</strong> has price stability as a primary mandate;
-          employment is secondary. It is structurally more hawkish than the Fed
-          and has to balance the interests of 20 different national economies
-          inside the eurozone.
+          The <strong>ECB</strong> has price stability as its primary objective.
+          It supports the wider economic policies of the European Union subject to
+          that objective. A common policy rate reaches each member economy through
+          different banks, borrowers, and credit markets. <Cite id="ecb-monetary-policy-strategy-2025" label="ECB strategy" />
         </p>
         <p>
           The <strong>BoE</strong> nominally has a price-stability mandate too,
@@ -102,14 +103,15 @@ export const L2Body = (
       </L2Step>
 
       <Callout
-        title="Your monetary life touches at least three central banks."
+        title="Read the mortgage offer alongside the bond market"
         link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
       >
         <p>
-          Your mortgage rate is set by the Fed&apos;s reading of US labor and
-          prices. Your imported-goods prices are set by an exchange rate that
-          depends on policy in Tokyo, Frankfurt, and Beijing as well. You have
-          multiple central banks in your life, even if you only voted for one.
+          For a new US 30-year fixed mortgage, lenders price against longer-term
+          yields and the risks of mortgage lending, including early repayment.
+          A Fed cut can coincide with rising mortgage offers if long-term yields
+          rise or the difference between mortgage rates and those yields widens.
+          <Cite id="fed-mortgage-transmission" label="Mortgage-rate transmission" />
         </p>
       </Callout>
     </L2Grid>
@@ -122,6 +124,9 @@ export const L3Body = (
       sources={
         <Sources
           ids={[
+            "fed-monetary-policy-strategy",
+            "fed-mortgage-transmission",
+            "ecb-monetary-policy-strategy-2025",
             "bis-annual-economic-report",
             "tucker-unelected-power-2018",
             "king-end-of-alchemy-2016",
@@ -170,20 +175,21 @@ export const L3Body = (
       </p>
 
       <Check
-        question="The ECB has a single mandate (price stability) while the Fed has a dual mandate (price stability + maximum employment). What does this difference actually change in policy?"
+        assessmentKey="mandate-tradeoff-v1"
+        question="Inflation is above target and employment is weakening. How do the Fed's and ECB's mandates shape their decisions?"
         options={[
           {
-            label: "Nothing in practice — both banks watch unemployment and inflation; the mandate is a legal formality.",
-            explain: "The mandates do matter. The ECB has tightened into recessions (2008 lift-off, 2011 hikes) that the Fed would have avoided under its dual mandate. Whether the formal mandate or institutional culture drives this is debated, but the actions diverge."
+            label: "Both must immediately raise rates by the same amount.",
+            explain: "Both assess the outlook, the risks, and the effects of policy before choosing their response. The mandates give them different priorities."
           },
           {
-            label: "The ECB will tolerate higher unemployment to defend price stability; the Fed will tolerate higher inflation to defend employment. Both have done so in the past two decades.",
+            label: "The ECB gives priority to price stability. The Fed weighs the gaps from both its inflation and employment goals.",
             correct: true,
-            explain: "Right. The 2008-2011 ECB hikes are the standard example on one side; the 2021 Fed's 'transitory' framing while unemployment was still elevated is the standard example on the other. Mandates produce different reaction functions even when the macro picture is similar."
+            explain: "The Fed considers the size of each gap and how long each is likely to persist. The ECB's wider policy goals are subject to its price stability objective. Either bank may choose to wait or act, depending on its outlook."
           },
           {
-            label: "The Fed has lower inflation on average because the dual mandate allows more flexibility in monetary policy.",
-            explain: "Historical inflation across the two has been broadly similar; if anything the ECB has run somewhat below its target since 2014. The dual mandate isn't a free lunch."
+            label: "The Fed must keep cutting rates until employment returns to its previous peak.",
+            explain: "Maximum sustainable employment changes with the economy, and the Fed weighs price stability at the same time."
           }
         ]}
         seeAlso={{ href: "/nodes/E2?l=2", label: "the central-bank comparison in L2" }}

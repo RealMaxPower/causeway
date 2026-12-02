@@ -2,34 +2,15 @@
 /**
  * scripts/check-sources.mjs
  *
- * HEAD-requests every URL in lib/sources.ts and reports broken links.
+ * Checks every registry URL with bounded HEAD and GET requests.
  * Exits non-zero when any source is unreachable so CI can gate on it.
  *
  * Usage: pnpm check:sources
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { allSources } from "../lib/sources.ts";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const sourcePath = join(__dirname, "..", "lib", "sources.ts");
-
-// Extract URLs from sources.ts without compiling TS. The grammar is regular
-// enough that a regex over the literal entries is reliable: every entry has
-// a single `url: "https://…"` line.
-const file = readFileSync(sourcePath, "utf8");
-const urlRe = /url:\s*"(https?:\/\/[^"]+)"/g;
-const urls = [...file.matchAll(urlRe)].map((m) => m[1]);
-
-if (urls.length === 0) {
-  console.error("No URLs found in lib/sources.ts — regex change?");
-  process.exit(2);
-}
-
-const idRe = /id:\s*"([a-z0-9-]+)"/g;
-const ids = [...file.matchAll(idRe)].map((m) => m[1]);
-
-console.log(`Checking ${urls.length} source URLs…\n`);
+const REQUEST_TIMEOUT_MS = 8_000;
 
 // Send a real-looking User-Agent. Several official-data hosts (FRED notably)
 // reject default-fetch requests with no UA; this avoids false negatives.
@@ -102,73 +83,61 @@ function classify(res, url, id) {
   return { id, url, ok: false, status: res.status };
 }
 
-let failed = 0;
-let antiBot = 0;
-let temporary = 0;
-
-async function checkOne(url, id) {
+export async function checkSource({ url, id }, { fetchImpl = fetch, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const request = (method) => fetchImpl(url, {
+    method, redirect: "follow", headers: HEADERS, signal: AbortSignal.timeout(timeoutMs),
+  });
   try {
-    // Try HEAD first; fall back to GET because some publishers reject HEAD.
-    let res = await fetch(url, { method: "HEAD", redirect: "follow", headers: HEADERS });
-    if (!res.ok && res.status !== 405) {
-      res = await fetch(url, { method: "GET", redirect: "follow", headers: HEADERS });
-    }
-    return classify(res, url, id);
+    const head = await request("HEAD");
+    if (head.ok) return classify(head, url, id);
   } catch {
-    // Connect-level failure (Cloudflare TLS drop, DNS, etc). Retry once
-    // with GET in case HEAD specifically was rejected. If that also throws,
-    // treat allowlisted hosts as anti-bot — the URL is still canonical.
-    try {
-      const res = await fetch(url, { method: "GET", redirect: "follow", headers: HEADERS });
-      return classify(res, url, id);
-    } catch (err2) {
-      const host = (() => {
-        try { return new URL(url).host; } catch { return ""; }
-      })();
-      if (ANTI_BOT_HOSTS.has(host)) {
-        return { id, url, ok: true, status: 0, antiBot: true };
-      }
-      return {
-        id,
-        url,
-        ok: false,
-        status: 0,
-        error: err2 instanceof Error ? err2.message : String(err2),
-      };
+    // Try GET once even if HEAD failed at the transport layer.
+  }
+  try {
+    const response = await request("GET");
+    await response.body?.cancel().catch(() => {});
+    return classify(response, url, id);
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return { id, url, ok: false, status: 0, error: `GET timed out after ${timeoutMs} ms` };
     }
+    if (ANTI_BOT_HOSTS.has(URL.parse(url)?.host)) {
+      return { id, url, ok: true, status: 0, antiBot: true };
+    }
+    return { id, url, ok: false, status: 0, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
-// Limit concurrency to avoid parallel-fetch flakiness (Cloudflare/Akamai
-// drop bursts of N+ TLS handshakes from the same IP). Batch of 8 keeps the
-// run fast while staying under most rate caps.
-const CONCURRENCY = 8;
-const results = [];
-for (let i = 0; i < urls.length; i += CONCURRENCY) {
-  const batch = urls.slice(i, i + CONCURRENCY);
-  const idBatch = ids.slice(i, i + CONCURRENCY);
-  const batchResults = await Promise.all(
-    batch.map((url, j) => checkOne(url, idBatch[j] ?? "?")),
-  );
-  results.push(...batchResults);
+async function main() {
+  const sources = allSources();
+  if (sources.length === 0) throw new Error("Source registry is empty.");
+  console.log(`Checking ${sources.length} source URLs…\n`);
+  const concurrency = 8;
+  const results = [];
+  for (let i = 0; i < sources.length; i += concurrency) {
+    const batch = sources.slice(i, i + concurrency);
+    results.push(...await Promise.all(batch.map((source) => checkSource(source))));
+  }
+
+  let failed = 0;
+  let antiBot = 0;
+  let temporary = 0;
+  for (const r of results) {
+    const tag = r.antiBot || r.temporary ? "WARN" : r.ok ? "  ok" : "FAIL";
+    const detail = r.error
+      ? ` (${r.error})`
+      : r.antiBot
+        ? " (anti-bot · skipped)"
+        : r.temporary
+          ? " (temporarily unavailable · Retry-After)"
+          : "";
+    console.log(`[${tag}] ${String(r.status).padStart(3, " ")}  ${r.id}  ${r.url}${detail}`);
+    if (!r.ok) failed++;
+    if (r.antiBot) antiBot++;
+    if (r.temporary) temporary++;
+  }
+  console.log(`\n${results.length - failed} ok (${antiBot} anti-bot, ${temporary} temporarily down), ${failed} broken.`);
+  process.exitCode = failed === 0 ? 0 : 1;
 }
 
-for (const r of results) {
-  const tag = r.antiBot || r.temporary ? "WARN" : r.ok ? "  ok" : "FAIL";
-  const detail = r.error
-    ? ` (${r.error})`
-    : r.antiBot
-      ? " (anti-bot · skipped)"
-      : r.temporary
-        ? " (temporarily unavailable · Retry-After)"
-        : "";
-  console.log(`[${tag}] ${String(r.status).padStart(3, " ")}  ${r.id}  ${r.url}${detail}`);
-  if (!r.ok) failed++;
-  if (r.antiBot) antiBot++;
-  if (r.temporary) temporary++;
-}
-
-console.log(
-  `\n${results.length - failed} ok (${antiBot} anti-bot, ${temporary} temporarily down), ${failed} broken.`,
-);
-process.exit(failed === 0 ? 0 : 1);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

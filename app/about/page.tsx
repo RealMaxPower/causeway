@@ -56,25 +56,25 @@ export default function AboutPage() {
           <h2 className="text-2xl">The three-layer scaffold</h2>
           <ul className="space-y-3 text-base text-ink-2 leading-relaxed">
             <li>
-              <strong className="text-ink">Layer 1 · Pocket (~30 s)</strong> —
+              <strong className="text-ink">Layer 1 · Pocket</strong> —
               one sentence on what it is, one on why care, one animated visual
               of the core mechanic.
             </li>
             <li>
-              <strong className="text-ink">Layer 2 · Working model (~5 min)</strong>{" "}
+              <strong className="text-ink">Layer 2 · Working model</strong>{" "}
               — an interactive widget the user manipulates, interleaved with
               short prose and an &quot;in your life&quot; callout that links
               the abstract to a real decision.
             </li>
             <li>
-              <strong className="text-ink">Layer 3 · Full picture (~25 min)</strong>{" "}
+              <strong className="text-ink">Layer 3 · Full picture</strong>{" "}
               — historical context, debates, primary sources, edge cases. The
               kind of treatment that respects the reader.
             </li>
           </ul>
           <p className="text-sm text-ink-3 leading-relaxed pt-2">
-            Each layer is complete on its own. A reader can stop at any of the
-            three without feeling pushed.
+            The layer switch shows a study-time estimate for the current lesson.
+            Each layer is complete on its own.
           </p>
         </section>
 

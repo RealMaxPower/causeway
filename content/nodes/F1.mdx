@@ -1,16 +1,12 @@
-import { L1, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { STAGE_NAMES } from "@/components/widgets/crisis-scrubber/data";
 
 export const meta = {
   heroClaim: {
     lbl: "The pattern",
-    text: "Crises follow a recognisable five-phase script: build-up, trigger, panic, contagion, intervention. The names change every cycle; the structure doesn't.",
-    sub: "Recognisable in real time if you know what to watch for — even when every commentator is calling this one different.",
+    text: "A crisis replay separates the build-up of risk from the first break, the loss of funding, and the wider response.",
+    sub: "Use the six stages to compare episodes whose timing and causes differ.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "How long the build-up usually runs", val: "5–10 yrs", sub: "Years of quiet credit growth before the trigger — per Kindleberger's case studies and Borio's BIS work." },
-    { lbl: "Typical drop in the leveraged asset, peak to trough", val: "40–80%", sub: "1929 equities, 2008 US housing, 2000 dot-coms — order of magnitude, not a guarantee." },
-  ],
   relatedNodes: ["F2", "F3", "F4"],
 };
 
@@ -18,26 +14,25 @@ export const L1Body = (
   <L1 title="The thirty-second answer">
     <L1Pocket>
       <p>
-        Every financial crisis runs the same script. Years of quiet
-        borrowing build up. Something specific finally breaks the spell.
-        Then a few panicked weeks, a few panicked months, and a rescue
-        large enough to stop the bleeding.
+        When borrowers depend on renewing short-term loans, even a local loss
+        can make lenders pull back. Forced sales can lower prices, spreading
+        losses to other borrowers and lenders.
       </p>
       <p>
-        If you&apos;re hearing <em>&ldquo;this time is different&rdquo;</em>,
-        you&apos;re in Phase 1. If you&apos;re hearing <em>&ldquo;no one
-        could have seen this coming&rdquo;</em>, you&apos;re in Phase 3.
+        The six-stage guide helps you distinguish the first break from the spread
+        that follows. In a real episode those stages can overlap.
       </p>
     </L1Pocket>
     <Comparator
-      title="The crisis script · five phases"
+      title="Read a crisis in six stages"
       rows={[
-        { lbl: "1 · Build-up", v: "years", tone: "neutral" },
-        { lbl: "2 · Trigger", v: "a moment", tone: "neutral" },
-        { lbl: "3 · Panic", v: "weeks", tone: "bad" },
-        { lbl: "4 · Contagion", v: "months", tone: "bad" },
-        { lbl: "5 · Intervention", v: "decisive, when large enough", tone: "good" },
-      ]}
+        "borrowing rises",
+        "safety is taken for granted",
+        "a loss exposes the risk",
+        "borrowers lose funding",
+        "stress reaches other markets",
+        "authorities or lenders act",
+      ].map((signal, i) => ({ lbl: `${i + 1} · ${STAGE_NAMES[i]}`, v: signal }))}
     />
   </L1>
 );
@@ -45,42 +40,56 @@ export const L1Body = (
 export const L2Body = (
   <L2 title="The script, phase by phase">
     <L2Grid>
-      <L2Step num="01" title="Build-up">
+      <L2Step num="01" title={STAGE_NAMES[0]}>
         <p>
           Years of quiet credit expansion. Asset prices rising. Conservative lending
           standards eroding because the loans keep performing. Pension funds chasing
           yield into instruments they don&apos;t fully understand.
         </p>
       </L2Step>
-      <L2Step num="02" title="Trigger">
+      <L2Step num="02" title={STAGE_NAMES[1]}>
+        <p>
+          A run of good outcomes makes higher debt and looser lending standards
+          seem safe. Look for low risk premiums alongside rising dependence on
+          loans that must be renewed often.
+        </p>
+      </L2Step>
+      <L2Step num="03" title={STAGE_NAMES[2]}>
         <p>
           A specific event punctures the assumption underwriting the whole
           structure. The trigger is rarely the cause; it&apos;s the moment the cause
           becomes undeniable.
         </p>
       </L2Step>
-      <L2Step num="03" title="Panic">
+      <L2Step num="04" title={STAGE_NAMES[3]}>
         <p>
           Funding markets seize. Selling pressure overwhelms specific players;
           their failure raises questions about everyone else.
         </p>
       </L2Step>
-      <L2Step num="04" title="Contagion + intervention">
+      <L2Step num="05" title={STAGE_NAMES[4]}>
         <p>
-          The state and central bank step in — usually too late and too small at
-          first, then large enough. The terms set in this phase shape the next
-          decade of regulation and politics.
+          Forced sales reduce the value of collateral other borrowers use to secure
+          their loans. Lenders demand more collateral or stop lending, carrying the
+          stress beyond the original market.
+        </p>
+      </L2Step>
+      <L2Step num="06" title={STAGE_NAMES[5]}>
+        <p>
+          A central bank can lend against collateral to restore funding. Governments
+          can backstop deposits or recapitalize failing institutions. The appropriate
+          response depends on whether borrowers need time to pay or lack the assets
+          to cover their debts.
         </p>
       </L2Step>
       <Callout
-        title="The phases are recognisable in real time; calling them is harder."
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
+        title="Follow funding into the replay"
+        link={{ to: "/nodes/F2?l=2", text: "F2 · Replay 2008" }}
       >
         <p>
-          If you&apos;ve heard &quot;this time is different,&quot; you are likely
-          in Phase 1. If you&apos;ve heard &quot;no one could have seen this coming,&quot;
-          you are in Phase 3. The reflexes that get you through one cycle are not
-          the same as the ones that get you through the next.
+          Identify the first loss and then find evidence that lenders pulled back
+          from other markets. The two signals help distinguish a local failure
+          from broader contagion.
         </p>
       </Callout>
     </L2Grid>
@@ -97,6 +106,7 @@ export const L3Body = (
             "reinhart-rogoff-this-time-different-2009",
             "tooze-crashed-2018",
             "kindleberger-aliber-manias-panics-crashes-2015",
+            "fcic-financial-crisis-report-2011",
           ]}
         />
       }
@@ -105,8 +115,18 @@ export const L3Body = (
       <p>
         Kindleberger&apos;s <em>Manias, Panics, and Crashes</em> systematized the
         script in 1978. Minsky provided the mechanism — the financial-instability
-        hypothesis. 2008 was the largest test; 2020&apos;s COVID financial
-        dislocation followed the same template at compressed speed.
+        hypothesis. The six stages here organize the evidence from those ideas.
+        They leave room for overlapping runs and policy responses.
+      </p>
+
+      <h3>How mortgage losses reached short-term funding in 2008</h3>
+      <p>
+        In September 2008, Lehman Brothers failed. A large money-market fund that
+        held Lehman debt lost value, and investors withdrew from other funds as
+        well. Many of those funds financed companies through short-term loans.
+        The spread to other borrowers is the contagion this framework helps you
+        trace. Interventions began before that spread and expanded as funding
+        markets seized. <Cite id="fcic-financial-crisis-report-2011" label="Crisis inquiry report" />
       </p>
 
       <Debate question="Is the crisis pattern predictable or post-hoc?">
@@ -125,20 +145,21 @@ export const L3Body = (
       </Debate>
 
       <Check
-        question="Per Track F's six-stage template, what's the difference between the 'trigger' and the 'panic' phases?"
+        assessmentKey="crisis-trigger-v1"
+        question="A leveraged firm fails and its short-term lenders stop funding similar firms. Which part is the trigger and which part is the panic?"
         options={[
           {
-            label: "The trigger is the political event (war, election); the panic is the financial reaction.",
-            explain: "Triggers can be financial — Bear Stearns, Lehman, BNP Paribas were not political events. The trigger/panic distinction is about scope, not domain."
+            label: "The trigger comes when authorities intervene, and the panic is the debate that follows.",
+            explain: "Here the failure first exposes the fragility, and the loss of funding creates the run. An intervention addresses the stress."
           },
           {
-            label: "The trigger is the initial failure that exposes the underlying fragility; the panic is the run that follows as everyone realises the fragility is widespread.",
+            label: "The firm's failure is the trigger. The lenders' rush to withdraw funding is the panic.",
             correct: true,
-            explain: "Right. Trigger = the specific event that ends the complacency phase. Panic = the broader run as participants reprice the system, not just the triggering instrument. BNP Paribas in 2007 was the trigger; the LIBOR-OIS blowout in 2008 was the panic."
+            explain: "The trigger reveals an existing weakness. The panic makes that weakness costly as lenders withdraw and borrowers struggle to refinance."
           },
           {
-            label: "The trigger is short-term; the panic is the multi-quarter contagion that spreads to other countries.",
-            explain: "Contagion is its own (fifth) stage in the template — distinct from panic. Panic is concentrated; contagion is the spread that follows."
+            label: "The two are distinguished by how many weeks each lasts.",
+            explain: "The distinction is the mechanism. An event exposes the risk, then lenders pull back. Contagion describes how that stress reaches other markets."
           }
         ]}
         seeAlso={{ href: "/nodes/F1?l=2", label: "the six-stage template in L2" }}

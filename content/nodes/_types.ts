@@ -1,6 +1,6 @@
 /** Per-node MDX metadata. Each content/nodes/<id>.mdx exports `meta` of this shape. */
 
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
 export interface HeroStat {
   /** Eyebrow label above the value. */
@@ -31,6 +31,8 @@ export interface L1VisRow {
 }
 
 export interface NodeMeta {
+  /** Most recent editorial review of time-sensitive evidence. */
+  reviewedOn?: string;
   /** Quantitative anchor facts shown in the right rail. 0–3 entries.
    * Each `sub` ideally carries an explicit source attribution. */
   heroStats?: HeroStat[];
@@ -63,10 +65,7 @@ export interface NodeMeta {
 /** A loaded MDX node module's shape. */
 export interface NodeContentModule {
   meta?: NodeMeta;
-  /** Optional rendered L1 body. */
-  L1Body?: ReactNode;
-  /** Optional rendered L2 body. */
-  L2Body?: ReactNode;
-  /** Optional rendered L3 body. */
-  L3Body?: ReactNode;
+  L1Body?: ReactElement<{ time?: string }>;
+  L2Body?: ReactElement<{ time?: string }>;
+  L3Body?: ReactElement<{ time?: string }>;
 }

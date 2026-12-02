@@ -11,8 +11,7 @@ interface CrisisScrubberProps {
 
 /**
  * Crisis-scrubber widget (F1/F2 hero). Six-stage template applied to
- * three reference episodes (2008 GFC, 1997 Asian Crisis, 1929 Great
- * Depression). The user clicks through stages and reads three columns:
+ * the reference episodes. The user clicks through stages and reads three columns:
  * what's visible to a normal observer, what's happening underneath, and
  * a metric strip with the current stage marked along each metric's path.
  *
@@ -33,7 +32,7 @@ export function CrisisScrubber({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.matches("input, textarea")) return;
-      if (e.key === "ArrowRight") setStage((s) => Math.min(5, s + 1));
+      if (e.key === "ArrowRight") setStage((s) => Math.min(STAGE_NAMES.length - 1, s + 1));
       if (e.key === "ArrowLeft") setStage((s) => Math.max(0, s - 1));
     };
     window.addEventListener("keydown", handler);
@@ -44,7 +43,7 @@ export function CrisisScrubber({
     <div className={styles.widget}>
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          Six-stage template · scrub three episodes
+          Six stages · {EPISODES.length} episodes
         </div>
         <div className={styles.episodeBtns}>
           {EPISODES.map((ep) => (

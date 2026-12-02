@@ -132,7 +132,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Verify every /nodes/<id>, Cite id, and Sources.ids resolves
+      - name: Validate lesson metadata, assessments, and references
         run: pnpm check:links
 
   check-sources:

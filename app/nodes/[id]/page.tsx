@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cloneElement } from "react";
 import { notFound } from "next/navigation";
 import { Topbar } from "@/components/chrome/Topbar";
 import { SideNav } from "@/components/chrome/SideNav";
@@ -8,7 +9,7 @@ import { LayerSwitch } from "@/components/chrome/LayerSwitch";
 import { NodeHero } from "@/components/chrome/NodeHero";
 import { Tutor } from "@/components/tutor/Tutor";
 import { findNode, allNodeIds } from "@/lib/tracks";
-import { parseLayer } from "@/lib/layer";
+import { formatStudyTime, parseLayer } from "@/lib/layer";
 import { loadNodeContent } from "@/content/nodes/loader";
 import { ProgressTracker } from "@/components/progress/ProgressTracker";
 import { RelatedNodes } from "@/components/chrome/RelatedNodes";
@@ -105,7 +106,7 @@ export default async function NodePage({ params, searchParams }: PageProps) {
       />
       <Topbar
         leftAddon={<MobileNav currentNodeId={node.id} />}
-        right={<LayerSwitch layer={layer} />}
+        right={<LayerSwitch layer={layer} nodeId={node.id} layerSeconds={node.layerSeconds} />}
       />
 
       <div className="flex-1 flex">
@@ -118,7 +119,7 @@ export default async function NodePage({ params, searchParams }: PageProps) {
             nodeTitle={node.title}
             trackLetter={track.letter}
             trackShort={track.name}
-            time={node.time}
+            seconds={node.layerSeconds[layer]}
             pocket={node.pocket}
           />
           <RelatedNodes currentId={id} />
@@ -140,7 +141,7 @@ interface MdxOrFallbackProps {
   nodeTitle: string;
   trackLetter: string;
   trackShort: string;
-  time: string;
+  seconds: number;
   pocket: string;
 }
 
@@ -150,7 +151,7 @@ async function MdxOrFallback({
   nodeTitle,
   trackLetter,
   trackShort,
-  time,
+  seconds,
   pocket,
 }: MdxOrFallbackProps) {
   const mod = await loadNodeContent(id);
@@ -171,7 +172,7 @@ async function MdxOrFallback({
         trackLetter={trackLetter}
         trackShort={trackShort}
         nodeId={id}
-        time={time}
+        reviewedOn={meta?.reviewedOn}
         title={nodeTitle}
         deck={meta?.deck}
         heroStats={meta?.heroStats}
@@ -181,7 +182,7 @@ async function MdxOrFallback({
       />
 
       {body ? (
-        body
+        cloneElement(body, { time: `~ ${formatStudyTime(seconds)}` })
       ) : layer === 1 ? (
         <p
           className="text-xl text-ink leading-relaxed"

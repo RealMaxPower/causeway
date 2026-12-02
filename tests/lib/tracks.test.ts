@@ -99,10 +99,15 @@ describe("tracks module", () => {
       }
     });
 
-    it("every node has a time estimate", () => {
+    it("every node has a duration for each layer and both objectives", () => {
       for (const id of allNodeIds()) {
         const node = findNode(id)!.node;
-        expect(node.time).toMatch(/\d+\s*min/);
+        expect(Object.keys(node.layerSeconds)).toEqual(["1", "2", "3"]);
+        for (const seconds of Object.values(node.layerSeconds)) {
+          expect(Number.isSafeInteger(seconds) && seconds > 0).toBe(true);
+        }
+        expect(node.learningObjective.trim()).not.toBe("");
+        expect(node.interactionObjective.trim()).not.toBe("");
       }
     });
   });

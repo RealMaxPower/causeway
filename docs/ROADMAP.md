@@ -1,9 +1,8 @@
 # Roadmap
 
-Causeway is an explorable-economics platform: every concept in three layers — a
-30-second pocket answer, a 5-minute working model you drive, and a 20-minute
-deep dive with sources — taught through models you manipulate rather than
-diagrams you read. The eight tracks and 44 nodes that exist today are all
+Causeway teaches economics through a pocket answer, a working model, and a
+deeper treatment with sources. Each lesson estimates its time by layer.
+The eight tracks and 44 nodes that exist today are all
 three-layer complete. The work from here is depth, polish, and the
 cross-cutting tools that turn understanding into decisions.
 

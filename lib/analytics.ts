@@ -11,6 +11,7 @@
  */
 
 import { track as vercelTrack } from "@vercel/analytics";
+import { learningPayload, type LearningEvent } from "@/lib/learning";
 
 type Props = Record<string, string | number | boolean>;
 
@@ -18,4 +19,9 @@ type Props = Record<string, string | number | boolean>;
 export function track(event: string, props?: Props): void {
   if (typeof window === "undefined") return;
   vercelTrack(event, props);
+}
+
+export function trackLearning(event: LearningEvent): void {
+  const payload = learningPayload(event);
+  if (payload) track(event.name, payload);
 }

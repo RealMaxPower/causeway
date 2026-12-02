@@ -1,10 +1,14 @@
 import { getSource } from "@/lib/sources";
+import { formatEvidenceDate, isEvidenceDate } from "@/lib/learning";
+import styles from "./layers.module.css";
 
 interface CiteProps {
   /** Source id from `lib/sources.ts`. */
   id: string;
-  /** Optional display override; defaults to "Who · Title (Year)". */
+  /** Short display label. Defaults to the source's author and year. */
   label?: string;
+  /** Date of the claim's evidence in YYYY-MM-DD form. */
+  asOf?: string;
 }
 
 /**
@@ -12,7 +16,7 @@ interface CiteProps {
  * superscript link. If the id is unknown, renders a visible warning span
  * so missing citations are caught during review rather than going silent.
  */
-export function Cite({ id, label }: CiteProps) {
+export function Cite({ id, label, asOf }: CiteProps) {
   const src = getSource(id);
   if (!src) {
     return (
@@ -26,16 +30,16 @@ export function Cite({ id, label }: CiteProps) {
   }
   const display = label ?? `${src.who} (${src.year})`;
   return (
-    <sup style={{ fontSize: "0.72em", lineHeight: 1 }}>
+    <span className={styles.cite}>
       <a
         href={src.url}
         target="_blank"
         rel="noopener noreferrer"
         title={`${src.who} — ${src.title} (${src.year})`}
-        style={{ color: "var(--gold-deep)", textDecoration: "none" }}
       >
         [{display}]
       </a>
-    </sup>
+      {isEvidenceDate(asOf) && <> as of <time dateTime={asOf}>{formatEvidenceDate(asOf)}</time></>}
+    </span>
   );
 }
