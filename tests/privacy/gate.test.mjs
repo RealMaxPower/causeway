@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { evaluateSnapshot } from '../../scripts/sensitive-data/gate.mjs';
-import { parsePolicy, hash, requireStagedControls, controlIdentity } from '../../scripts/sensitive-data/policy.mjs';
+import { parsePolicy, hash, requireStagedControls, controlIdentity, loadPolicy, POLICY_DIRECTORY, POLICY_PATH } from '../../scripts/sensitive-data/policy.mjs';
 
 const empty = () => ({ version: 2, exceptions: [], artifacts: [] });
 const cleanGitEnv = (source = process.env) => ({
@@ -99,6 +99,33 @@ test('the complete policy text remains detector input', async () => {
   });
   assert.equal(scanned, true);
   assert.equal(result.passed, false);
+});
+
+test('supplements preserve exact reviews and fail closed on unexpected files', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cw-policy-supplements-'));
+  const directory = join(root, POLICY_DIRECTORY);
+  const input = record();
+  const candidate = finding(input);
+  const entry = {
+    detector: candidate.detector, rule: candidate.rule, pathSha256: hash(input.path),
+    sha256: input.sha256, fingerprint: candidate.fingerprint, disposition: 'synthetic-fixture',
+  };
+  try {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(root, POLICY_PATH), JSON.stringify({ ...empty(), exceptions: [entry] }));
+    const second = { ...entry, fingerprint: hash('another reviewed match') };
+    const supplemental = join(directory, 'lesson-review.json');
+    writeFileSync(supplemental, JSON.stringify({ ...empty(), exceptions: [second] }));
+    assert.deepEqual(loadPolicy(root).exceptions, [entry, second]);
+
+    writeFileSync(supplemental, JSON.stringify({ ...empty(), owner: 'unsupported' }));
+    assert.throws(() => loadPolicy(root), /Invalid sensitive-data policy structure/);
+    rmSync(supplemental);
+    symlinkSync(join(root, POLICY_PATH), supplemental);
+    assert.throws(() => loadPolicy(root), /Invalid supplemental sensitive-data policy file/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('staged controls must match active controls and any mutation changes identity', () => {

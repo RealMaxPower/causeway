@@ -13,21 +13,19 @@ test.describe("Comprehension checks", () => {
   }) => {
     await page.goto("/nodes/A1?l=3");
     const check = page.getByRole("group", {
-      name: /Which best describes the historical origin of money/i,
+      name: /A tablet records a silver loan/i,
     });
     await expect(check).toBeVisible();
 
     await check
       .getByRole("radio", {
-        name: /Credit and debt accounting came first/i,
+        name: /The tablet documents credit in that community/i,
       })
       .check();
     await check.getByRole("button", { name: /check answer/i }).click();
 
     await expect(check.getByText(/^Correct\.$/)).toBeVisible();
-    await expect(
-      check.getByText(/Temple ledgers in Mesopotamia/i).first(),
-    ).toBeVisible();
+    await expect(check.getByRole("status")).toContainText("The dates establish an order");
     await expect(check.getByRole("button", { name: /try again/i })).toBeVisible();
   });
 
@@ -36,30 +34,30 @@ test.describe("Comprehension checks", () => {
   }) => {
     await page.goto("/nodes/A1?l=3");
     const check = page.getByRole("group", {
-      name: /Which best describes the historical origin of money/i,
+      name: /A tablet records a silver loan/i,
     });
     await check
-      .getByRole("radio", { name: /Barter economies/i })
+      .getByRole("radio", { name: /must have used only credit/i })
       .check();
     await check.getByRole("button", { name: /check answer/i }).click();
 
     await expect(check.getByText(/^Not quite\.$/)).toBeVisible();
     await expect(
-      check.getByText(/No archaeologist has ever found a pure-barter society/i),
+      check.getByText(/The tablet records one kind of transaction/i),
     ).toBeVisible();
     // The see-also link should appear when the answer was wrong.
     await expect(
-      check.getByRole("link", { name: /Re-read the credit-first story in L2/i }),
+      check.getByRole("link", { name: /Re-read the evidence comparison in L2/i }),
     ).toBeVisible();
   });
 
   test("A1 L3 · 'Try again' resets the check", async ({ page }) => {
     await page.goto("/nodes/A1?l=3");
     const check = page.getByRole("group", {
-      name: /Which best describes the historical origin of money/i,
+      name: /A tablet records a silver loan/i,
     });
     await check
-      .getByRole("radio", { name: /Gold and silver/i })
+      .getByRole("radio", { name: /Coinage everywhere/i })
       .check();
     await check.getByRole("button", { name: /check answer/i }).click();
     await expect(check.getByText(/^Not quite\.$/)).toBeVisible();
@@ -75,13 +73,13 @@ test.describe("Comprehension checks", () => {
   }) => {
     await page.goto("/nodes/A3?l=3");
     const check = page.getByRole("group", {
-      name: /A bank issues a \$200,000 mortgage/i,
+      name: /A borrower who still holds the deposit/i,
     });
     await expect(check).toBeVisible();
 
     await check
       .getByRole("radio", {
-        name: /It rises by \$200,000/i,
+        name: /loan asset and the customer's deposit each fall by \$200/i,
       })
       .check();
     await check.getByRole("button", { name: /check answer/i }).click();

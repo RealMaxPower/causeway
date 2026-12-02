@@ -7,9 +7,8 @@ experience. All 44 existing nodes and all 15 identified interaction gaps are
 included. The count is a review boundary, not a reason to combine oversized
 changes; split a PR if its independent changes cannot be reviewed together.
 
-Status: PRs 1–6, the privacy-runtime follow-up, and the development dependency
-fix shipped through PR #31 in release `0fb2423`. PR 7 covers tutor reliability,
-privacy, and spending controls.
+PRs 1–8 have shipped. PR 9 is the first curriculum rollout and covers all six
+Money lessons.
 The required PII and secret scans apply immediately, including to these plan
 files before any commit. Obtain the user's explicit approval of the concrete
 diff and redacted scan summary before every repository commit or GitHub
@@ -72,6 +71,11 @@ Public bibliography, author attribution, and intentionally synthetic examples
 need narrowly reviewed exceptions. Each exception identifies the detector,
 specific location or fingerprint, and rationale. No blanket exclusions for
 content, tests, documentation, or environment examples are acceptable.
+
+Keep reviewed fingerprints in the base policy or a bounded JSON file under
+`scripts/sensitive-data/policy.d/`. Each file uses the same exact-match
+schema, is part of the staged control snapshot, and stays within the
+scanner's per-file limit.
 
 Reports contain only safe rule identifiers, locations, fingerprints, and
 dispositions. Redact match text and surrounding context; do not print secrets,
@@ -259,7 +263,7 @@ certainty. Reuse shared primitives without introducing another content registry.
 
 | PR | Curriculum scope | Interaction gaps to close | Completion checklist |
 | --- | --- | --- | --- |
-| 9 | Money | A1 | [ ] A1; [ ] A2; [ ] A3; [ ] A4; [ ] A5; [ ] A6 |
+| 9 | Money | A1 | [x] A1; [x] A2; [x] A3; [x] A4; [x] A5; [x] A6 |
 | 10 | Markets | B3, B4 | [ ] B1; [ ] B2; [ ] B3; [ ] B4 |
 | 11 | Macroeconomy | C3 | [ ] C1; [ ] C2; [ ] C3; [ ] C4; [ ] C5 |
 | 12 | Trade and capital | D3, D5 | [ ] D1; [ ] D2; [ ] D3; [ ] D4; [ ] D5 |

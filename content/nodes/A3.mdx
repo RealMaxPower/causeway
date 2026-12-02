@@ -1,31 +1,29 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, SideRail, KeyTerm, L3, L3Grid, Timeline, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, SideRail, KeyTerm, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { BankSandbox } from "@/components/widgets/bank-sandbox";
 import { LoanMiniVis } from "@/components/widgets/loan-mini-vis";
 
 export const meta = {
-  deck: "A modern commercial bank does not lend out savers' deposits. It writes a loan and a matching deposit into existence in the same keystroke. Most of the money in the economy was made this way. Drive the books yourself, then decide what you think.",
+  reviewedOn: "2026-12-02",
+  deck: "A commercial bank that credits a new loan to a customer's account records a loan asset and a matching deposit. Follow what happens when the customer repays, withdraws cash, or defaults.",
   heroStatsLabel: "By the numbers",
   heroStats: [
-    { lbl: "Money created by banks, not government", val: "~ 92%", sub: "Share of US M2 (broad money supply); FRED, 2025 monthly avg." },
-    { lbl: "Cash banks must park at the Fed", val: "0.0%", sub: "US reserve requirement, since March 2020 · Federal Reserve." },
-    { lbl: "Bank's own money cushion (minimum)", val: "4.5% + buffers", sub: "Basel III Common-Equity Tier 1; the constraint that actually binds." },
+    { lbl: "U.S. required reserve ratio", val: "0%", sub: "Federal Reserve, effective March 26, 2020." },
   ],
-  relatedNodes: ["A4", "C5", "F2"],
+  relatedNodes: ["A4", "C5", "H1"],
 };
 
 export const L1Body = (
-  <L1 title="The thirty-second answer">
+  <L1 title="A loan creates a matching deposit">
     <div>
       <L1QA question="What is this?">
-        When a commercial bank issues a loan, it does not lend out someone
-        else&apos;s savings. It writes a number into <em>two</em> ledgers at once
-        — and that act <em>creates new money</em>.
+        When a bank credits a new loan to a customer&apos;s account, the customer
+        has a deposit to spend and a debt to repay. The bank records what it is
+        owed as an asset and what it owes the customer as a liability.
       </L1QA>
       <L1QA question="Why should I care?">
-        Most of the money in the modern economy is bank-created, not
-        government-printed. Whether it expands or contracts is what mortgage
-        rates, asset prices, and your job market are tracking — even when no
-        headline mentions it.
+        Deposits expand when banks make loans and shrink when borrowers repay
+        principal from their deposits. Banks still need funding and cash to
+        settle payments, and they bear the risk that loans go bad.
       </L1QA>
     </div>
     <LoanMiniVis />
@@ -34,111 +32,72 @@ export const L1Body = (
 
 export const L2Body = (
   <L2 title="Drive the bank yourself">
-    <L2Grid
-      rail={
-        <SideRail title="Key terms">
-          <KeyTerm term="Reserves">
-            Bank&apos;s account at the central bank. The only thing other
-            banks accept for settlement.
-          </KeyTerm>
-          <KeyTerm term="Deposit">
-            What the bank owes a customer. From the bank&apos;s view, a
-            liability — not its money.
-          </KeyTerm>
-          <KeyTerm term="Money supply">
-            The broad total — coins, notes, plus deposits at commercial
-            banks. Bank-created money is the bulk of it.
-          </KeyTerm>
-          <KeyTerm term="Reserve ratio">
-            Reserves as a share of deposits. A buffer against withdrawals,
-            not a binding lending limit in modern systems.
-          </KeyTerm>
-          <KeyTerm term="Equity">
-            The bank&apos;s own capital. Absorbs loan losses before
-            depositors do.
-          </KeyTerm>
-        </SideRail>
-      }
-    >
-      <L2Step num="01" title="The setup">
-        <p>
-          Below is a real (if simplified) commercial bank. On the left:{" "}
-          <strong>assets</strong> — what the bank owns or is owed. On the
-          right: <strong>liabilities + equity</strong> — what the bank owes.
-          The two sides must always balance.
-        </p>
-        <p>
-          Right now the bank has $200 in reserves at the central bank, an
-          existing $1,000 loan book, deposits of $1,000 from existing
-          customers, and $200 in equity. <em>Tidy.</em>
+    <L2Grid rail={
+      <SideRail title="Key terms">
+        <KeyTerm term="Reserves">
+          A bank&apos;s balance at the central bank. Banks can transfer reserves
+          to settle payments with each other.
+        </KeyTerm>
+        <KeyTerm term="Equity">
+          The difference between what the bank owns and what it owes.
+          A write-off reduces equity in this model.
+        </KeyTerm>
+        <KeyTerm term="Principal">
+          The amount borrowed that is still owed. Interest is the price of
+          borrowing and sits outside this exercise.
+        </KeyTerm>
+      </SideRail>
+    }>
+      <L2Step num="01" title="Read the two sides">
+        <p className="lede">
+          The starting bank has $200 in reserves and $1,000 in loans on one side.
+          It has $1,000 in customer deposits and $200 in equity on the other.
+          Assets equal liabilities plus equity.
         </p>
       </L2Step>
-
-      <L2Step num="02" title="Issue a loan to Alice">
+      <L2Step num="02" title="Issue the default $500 loan">
         <p>
-          Click <strong>Issue loan → Alice</strong>. Watch what does{" "}
-          <em>not</em> happen: the reserves don&apos;t move. No money is
-          taken from anywhere else. Two new lines appear simultaneously — a
-          loan asset (Alice owes the bank) and a deposit liability (the bank
-          owes Alice). The money supply just grew.
-        </p>
-        <p>
-          This is the entire mechanism. There is no vault to draw from, no
-          saver who is now $500 lighter. The bank typed two numbers,
-          balanced its books, and the economy has more money than it did a
-          moment ago.
+          Predict which rows move, then choose <strong>Issue loan → Alice</strong>.
+          A $500 loan and a $500 deposit appear together. The reserve balance at
+          the point of origination stays at $200. Try repayment from the deposit
+          and watch the loan and deposit fall together.
+          <Cite id="boe-money-creation-2014" />
         </p>
       </L2Step>
-
-      <L2Step num="03" title="So what stops them?">
-        <p>If banks can conjure money, why aren&apos;t they infinite? Three constraints:</p>
+      <L2Step num="03" title="Compare cash and losses">
         <p>
-          <strong>Reserves.</strong> When Alice spends her new deposit, the
-          recipient&apos;s bank wants real reserves. Try the{" "}
-          <em>withdraw cash</em> button — reserves drain. Run a bank dry and
-          it has to borrow from another bank or from the central bank, at a
-          price.
+          Reset and issue the loan again. If Alice requests $500 in cash, the
+          model pays only the $200 of reserves available. The deposit counter
+          goes down because that portion becomes cash outside the bank. A
+          payment to someone at a different bank would instead send reserves
+          to the recipient&apos;s bank.
         </p>
         <p>
-          <strong>Equity.</strong> Loans go bad. Try <em>defaults</em> — the
-          loan vanishes from assets but the deposit it created is still owed
-          to someone. The shortfall hits equity. Enough defaults and the
-          bank is insolvent.
-        </p>
-        <p>
-          <strong>Profitable demand.</strong> A loan is only made if the
-          bank thinks it&apos;ll be repaid with interest. Recessions,
-          falling collateral, or rising rates kill that calculation; new
-          lending stalls; money supply contracts even with rates near zero.
+          Reset and try a default after issuing the loan. The loan is written
+          off and equity falls. The deposit stays in place. These transactions
+          isolate principal, a cash withdrawal, and a full write-off. The
+          sandbox omits interest, loan-loss allowances, collateral, and outside
+          funding.
         </p>
       </L2Step>
-
-      <L2Step num="04" title="The central bank's lever">
+      <L2Step num="04" title="What can limit a real loan?">
         <p>
-          The central bank doesn&apos;t print most of &quot;money.&quot; It
-          sets the <em>price</em> of reserves — the policy rate — and the
-          system of rules and buffers banks must hold against their lending.
-          Cheaper reserves and looser rules → more bank lending → more
-          bank-created money. The opposite squeezes it.
-        </p>
-        <p>
-          This is why rate decisions cascade. The Fed isn&apos;t pushing
-          money out; it&apos;s adjusting the cost of the input every
-          commercial bank uses to make money.
+          Banks assess whether the borrower can repay and whether the loan covers
+          funding and risk costs. They need resources to settle payments and
+          capital to absorb losses. A zero required reserve ratio leaves those
+          conditions in place. <Cite id="fed-reserve-requirements" asOf="2026-12-02" />
         </p>
       </L2Step>
-
       <Callout
-        title="Your savings rate is not the country's lending capacity."
+        title="Watch lending standards as well as rates."
         link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
       >
         <p>
-          When you read &quot;Americans aren&apos;t saving enough so banks
-          can&apos;t lend,&quot; be skeptical. Banks aren&apos;t
-          reserve-constrained the way the metaphor implies; they&apos;re{" "}
-          <em>capital-constrained</em> and <em>demand-constrained</em>. The
-          variable to watch for whether credit is loosening or tightening is
-          bank lending standards (the SLOOS survey) — not deposit growth.
+          A lower policy rate can make borrowing cheaper. Banks can also
+          tighten the income, collateral, or other requirements for getting
+          a loan. Compare reported standards and demand in the Fed&apos;s loan
+          officer survey before drawing a conclusion from deposit growth.
+          <Cite id="fed-loan-officer-survey" label="Loan officer survey" />
         </p>
       </Callout>
     </L2Grid>
@@ -148,182 +107,72 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="Where it came from, what's contested, where to read more">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "boe-money-creation-2014",
-            "mehrling-new-lombard-street-2011",
-            "pistor-code-of-capital-2019",
-            "fed-reserve-requirements",
-            "bis-bank-capital-shocks-2018",
-            "imf-chicago-plan-revisited-2012",
-            "fred-totbkcr",
-            "fred-totresns",
-          ]}
-          entries={[
-            { who: "Werner, R.", title: "A lost century in economics: Three theories of banking and the conclusive evidence", year: "2016" },
-          ]}
-        />
-      }
-    >
-      <h3>A short history of the loan-creates-deposit insight</h3>
+  <L3 title="Origination, settlement, and repayment">
+    <L3Grid sources={
+      <Sources ids={[
+        "boe-money-creation-2014",
+        "fed-reserve-requirements",
+        "fed-loan-officer-survey",
+        "imf-chicago-plan-revisited-2012",
+      ]} />
+    }>
+      <h3>Follow a $500 payment through two banks</h3>
       <p>
-        For most of the twentieth century, introductory textbooks taught a
-        tidy story: people deposit money in banks, banks lend a fraction of
-        those deposits out, the central bank multiplies the base. It is
-        intuitive. It is also, at the level the modern banking system
-        actually operates, wrong.
+        Bank A credits $500 to a borrower. At that instant its new loan
+        asset and deposit liability are both $500. The borrower then pays
+        a supplier who keeps an account at Bank B. In this simplified
+        settlement, Bank A cuts its deposit liability and transfers $500
+        of reserves to Bank B. Bank B credits the supplier&apos;s deposit
+        with $500. The loan stays at Bank A and the deposit is now at Bank B.
+        <Cite id="boe-money-creation-2014" label="Bank of England balance sheets" />
       </p>
       <p>
-        The &quot;money multiplier&quot; story persists because it is simple
-        and because, for a long time, reserve requirements were binding enough
-        that the description was a useful approximation. Once central banks
-        moved to setting an interest rate target rather than a reserve
-        quantity — which is most of the developed world after the late 1980s
-        — the description stopped describing.
+        Assume Bank A has already secured the required liquidity. Reserve
+        balances shift between the banks and the original new deposit still
+        exists at the system level. A $200 principal repayment from a deposit
+        later reduces both outstanding loans and deposits by $200, holding
+        other transactions fixed. In real settlement, banks can net many
+        payments and borrow short-term funds. The cost, credit risk, and
+        capital requirements affect which loans they offer.
       </p>
 
-      <Timeline
-        entries={[
-          {
-            year: "1797",
-            event:
-              "Henry Thornton, watching the Bank of England suspend convertibility, writes the first credible account of how bank credit creates purchasing power independent of metal.",
-          },
-          {
-            year: "1844",
-            event:
-              "UK Bank Charter Act tries to constrain note issuance to gold. Fails to constrain bank deposits, which were not yet recognised as money. Deposits keep growing anyway.",
-          },
-          {
-            year: "1930s",
-            event:
-              "Wicksell, Hawtrey, and later Keynes formalise the idea that bank credit, not the monetary base, is the operative variable for the cycle.",
-          },
-          {
-            year: "1971",
-            event:
-              "Final break with gold convertibility. The whole monetary system is now explicitly bank-credit based.",
-          },
-          {
-            year: "2014",
-            event: (
-              <>
-                The Bank of England publishes <em>Money creation in the modern economy</em>
-                {" "}— a quarterly bulletin that explicitly contradicts the textbook
-                multiplier and describes the loan-creates-deposit mechanic in plain
-                English.
-              </>
-            ),
-          },
-          {
-            year: "2020",
-            event:
-              "In the COVID response, the Federal Reserve drops the reserve requirement to zero — making concrete what was already true: reserves are not the binding constraint on bank lending.",
-          },
-        ]}
-      />
-
-      <h3>What&apos;s actually contested</h3>
-      <p>
-        Almost no working central banker disputes the mechanic above. Where
-        economists genuinely disagree is on what it implies — and what to do
-        about it.
-      </p>
-
-      <Debate question="If banks can create money, what should constrain them?">
-        <DebateSide side="mainstream" who="● Mainstream">
+      <Debate question="Should payment deposits and lending sit together?">
+        <DebateSide side="mainstream" who="Deposits and lending in the same bank">
           <p>
-            Capital requirements (Basel III/IV), liquidity rules, supervisory
-            stress tests, and an inflation-targeting central bank with a
-            credibly counter-cyclical rate policy. Imperfect, but the system
-            is more resilient post-2008 than at any prior point.
+            The Bank of England describes a system where banks extend credit
+            and provide payments, subject to profitability, regulation, and
+            monetary policy. The flexibility of lending comes with liquidity
+            and credit risks that bank supervision has to address.
+            <Cite id="boe-money-creation-2014" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Heterodox">
+        <DebateSide side="heterodox" who="The Chicago Plan proposal">
           <p>
-            The constraints are pro-cyclical: capital looks abundant in
-            booms and scarce in busts. Some (Kotlikoff, Cochrane, the
-            &quot;narrow banking&quot; camp) argue deposits should be backed
-            1:1 by reserves and lending separated entirely. Others (Werner,
-            MMT-adjacent) argue credit allocation, not just price, should be
-            steered.
+            Benes and Kumhof model a system where payment deposits are fully
+            backed with government money and lending has separate funding.
+            Their conclusions depend on the assumed transition, borrower
+            behavior, and sources of credit outside those deposits.
+            <Cite id="imf-chicago-plan-revisited-2012" />
           </p>
         </DebateSide>
       </Debate>
 
-      <h3>Why the textbook story is so sticky</h3>
-      <p>
-        If the loan-creates-deposit mechanic is well-understood at central
-        banks, why is the multiplier still in textbooks? Three reasons.
-        First, it is genuinely simpler to explain. Second, in the era of
-        binding reserve requirements (US pre-1990s, much of EM still) it was
-        a defensible approximation. Third — and this matters — the policy
-        debate becomes politically harder once you accept that money
-        creation is a private decision made by commercial banks responding
-        to <em>perceived profitable demand</em>. That reframes a lot of
-        arguments.
-      </p>
-
-      <blockquote>
-        &quot;Whenever a bank makes a loan, it simultaneously creates a
-        matching deposit in the borrower&apos;s bank account, thereby
-        creating new money.&quot;
-        <cite>Bank of England · Quarterly Bulletin · Q1 2014</cite>
-      </blockquote>
-
-      <h3>Edge cases the simple story hides</h3>
-      <p>
-        <strong>Interbank settlement.</strong> When Alice spends her new
-        deposit at a vendor banked elsewhere, the issuing bank loses
-        reserves to the receiving bank. Aggregated across the system, no
-        reserves are lost — but for any single bank, profligate lending
-        without a deposit base draws down reserves and gets expensive fast.
-      </p>
-      <p>
-        <strong>Shadow banking.</strong> Money-market funds, repo,
-        securitisation. These create <em>money-like</em> claims outside the
-        bank balance sheet. The 2008 crisis was, mechanically, a run on
-        shadow money — instruments treated as deposits by their holders
-        without any of the regulatory scaffolding.
-      </p>
-      <p>
-        <strong>Reserve abundance.</strong> Post-QE, US banks hold vastly
-        more reserves than any reserve requirement would demand. The policy
-        rate now works through the rate the Fed pays on reserves, not
-        through reserve scarcity. The plumbing has changed; the textbook
-        hasn&apos;t caught up.
-      </p>
-
-      <h3>If you want to go further</h3>
-      <p>
-        The right next moves depend on appetite. For mechanism: the BoE 2014
-        paper is short and authoritative. For history: Mehrling&apos;s{" "}
-        <em>The New Lombard Street</em>. For political-economy stakes:
-        Pistor&apos;s <em>The Code of Capital</em>. For a contrarian angle:
-        Werner&apos;s empirical work on credit allocation.
-      </p>
-
       <Check
-        question="A bank issues a $200,000 mortgage. What happens to the money supply, mechanically?"
+        assessmentKey="loan-principal-transfer-v1"
+        question="A borrower who still holds the deposit from a $500 loan uses $200 of it to repay principal at the same bank. What changes at repayment?"
         options={[
           {
-            label: "It rises by $200,000 — the bank credits a new deposit into the borrower's account.",
+            label: "The loan asset and the customer's deposit each fall by $200.",
             correct: true,
-            explain:
-              "The bank doesn't transfer money from a saver — it writes a new deposit into existence. Money supply (M1/M2) rises by the loan amount the moment the bank books the loan.",
+            explain: "The bank reduces what the customer owes and what the bank owes the customer. No interbank settlement is needed.",
           },
           {
-            label: "It stays the same — the bank lent out an existing depositor's funds.",
-            explain:
-              "This is the textbook intermediation story, and it's wrong as mechanism. The BoE 2014 paper says so explicitly. Banks don't need a prior deposit to lend.",
+            label: "Reserves fall by $200, and the customer's deposit remains the same.",
+            explain: "The deposit funds the repayment at the same bank. Reserve transfers are relevant when another bank is involved.",
           },
           {
-            label: "It falls by $200,000 — money is destroyed when loans are issued.",
-            explain:
-              "Money is destroyed when loans are *repaid*, not when they're issued. The deposit credited at origination is new money; the principal repayment unwrites it.",
+            label: "The bank takes a $200 equity loss and leaves the deposit in place.",
+            explain: "A write-off without payment reduces equity. A principal payment from a deposit reduces the loan and deposit together.",
           },
         ]}
         seeAlso={{ href: "/nodes/A3?l=2", label: "the sandbox in L2" }}

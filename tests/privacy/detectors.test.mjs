@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { scanTextRecords, verifyTools } from "../../scripts/sensitive-data/detectors.mjs";
 import { verifyInstallation } from "../../scripts/sensitive-data/installation.mjs";
-import { POLICY_PATH } from "../../scripts/sensitive-data/policy.mjs";
+import { POLICY_DIRECTORY, POLICY_PATH } from "../../scripts/sensitive-data/policy.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const record = (id, content) => ({ id, path: `synthetic/${id}.txt`, content, sha256: createHash("sha256").update(content).digest("hex") });
@@ -78,13 +78,14 @@ test("only independently validated machine policy receives narrow NLP classifica
   artifacts: [{ pathSha256: sha("synthetic.png"), sha256: sha("synthetic image"), disposition: "visual-and-metadata-review",
     reviewedBySha256: sha("synthetic reviewer"), reviewedAt: "2026-11-26" }] };
   const input = { ...record("machine-policy", JSON.stringify(policy)), path: POLICY_PATH, machinePolicy: false };
+  const supplement = { ...input, id: "supplement", path: POLICY_DIRECTORY + "/lesson-review.json" };
   const person = ["Barack", "Obama"].join(" "), email = ["learner", "example.test"].join("@");
   const ordinary = { ...record("ordinary", `Contact ${person} in London. Email: ${email}`), machinePolicy: true };
   const lookalike = { ...record("lookalike", ordinary.content), path: "unrelated/policy.json", machinePolicy: true };
   // Collectors emit the filename and its blob as distinct records at one path.
   const filename = { ...record("path:" + sha(POLICY_PATH), POLICY_PATH), path: POLICY_PATH, machinePolicy: true };
-  const findings = await scanTextRecords([filename, input, ordinary, lookalike], { root });
-  assert.ok(!findings.some((f) => f.recordId === input.id));
+  const findings = await scanTextRecords([filename, input, supplement, ordinary, lookalike], { root });
+  assert.ok(!findings.some((f) => f.recordId === input.id || f.recordId === supplement.id));
   for (const id of [ordinary.id, lookalike.id]) {
     for (const rule of ["PERSON", "LOCATION", "EMAIL_ADDRESS"]) {
       assert.ok(findings.some((f) => f.recordId === id && f.rule === rule), `Untrusted classification cannot hide ${rule}`);
@@ -101,6 +102,8 @@ test("only independently validated machine policy receives narrow NLP classifica
       { message: "Sensitive-data detector failed; publication is blocked." });
   }
   await assert.rejects(scanTextRecords([{ ...record("path:" + sha("forgery"), person), path: POLICY_PATH }], { root }),
+    { message: "Sensitive-data detector failed; publication is blocked." });
+  await assert.rejects(scanTextRecords([{ ...record("invalid-supplement", person), path: supplement.path }], { root }),
     { message: "Sensitive-data detector failed; publication is blocked." });
 });
 

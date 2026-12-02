@@ -36,9 +36,9 @@ const TONE_COLOR: Record<BasketComponent["tone"], string> = {
  */
 export function InflationTracker() {
   const [amount, setAmount] = useState(10_000);
-  const [rate, setRate] = useState(2.5);
+  const [rate, setRate] = useState(REGIMES[0].rate);
   const [years, setYears] = useState(20);
-  const [regimeName, setRegimeName] = useState<string>("Fed target");
+  const [regimeName, setRegimeName] = useState(REGIMES[0].name);
 
   const amountId = useId();
   const rateId = useId();
@@ -63,11 +63,10 @@ export function InflationTracker() {
 
   // Chart geometry: log-scale on extreme regimes so the path doesn't go vertical.
   const useLog = rate > 30;
-  const maxVal = useLog
-    ? Math.log10(Math.max(finalPoint.nominalNeeded, amount * 2))
-    : Math.max(finalPoint.nominalNeeded, amount * 2);
-  const minVal = useLog ? Math.log10(amount / 2) : 0;
-  const transform = (v: number) => (useLog ? Math.log10(Math.max(v, 1)) : v);
+  const maximum = Math.max(finalPoint.nominalNeeded, finalPoint.realValue, amount * 2);
+  const maxVal = useLog ? Math.log10(maximum) : maximum;
+  const minVal = useLog ? Math.log10(finalPoint.realValue) : 0;
+  const transform = (v: number) => (useLog ? Math.log10(v) : v);
 
   const xFor = (yr: number) =>
     PAD_L + (yr / Math.max(years, 1)) * (W - PAD_L - PAD_R);
@@ -125,8 +124,9 @@ export function InflationTracker() {
               inputMode="numeric"
               min={1}
               max={100_000_000}
+              step={1}
               value={amount}
-              onChange={(e) => setAmount(Math.max(1, parseFloat(e.target.value) || 0))}
+              onChange={(e) => setAmount(Math.min(100_000_000, Math.max(1, parseFloat(e.target.value) || 0)))}
               className={styles.amountInput}
             />
           </div>
@@ -141,10 +141,11 @@ export function InflationTracker() {
             <input
               id={rateId}
               type="range"
-              min={0}
+              min={-10}
               max={50}
               step={0.1}
               value={Math.min(rate, 50)}
+              aria-valuetext={rate > 50 ? `${rate}% preset. Adjust to choose a rate from −10% to 50%.` : `${rate}%`}
               onChange={(e) => setRateManual(parseFloat(e.target.value))}
               className={styles.range}
             />
@@ -241,7 +242,7 @@ export function InflationTracker() {
 
         <div className={styles.summary}>
           <div className={styles.metric}>
-            <div className={styles.metricEyebrow}>In {years} yr you&apos;ll need</div>
+            <div className={styles.metricEyebrow}>Basket cost in {years} yr</div>
             <div className={`${styles.metricValue} ${styles.metricValueNominal}`}>
               {formatMoney(finalPoint.nominalNeeded)}
             </div>
@@ -261,10 +262,12 @@ export function InflationTracker() {
           <div className={styles.metric}>
             <div className={styles.metricEyebrow}>Half-life of purchasing power</div>
             <div className={`${styles.metricValue} ${styles.metricValueHalf}`}>
-              {Number.isFinite(half) ? `${half.toFixed(1)} yr` : "∞"}
+              {Number.isFinite(half) ? `${half.toFixed(1)} yr` : "—"}
             </div>
             <div className={styles.metricSub}>
-              At this rate, your dollar buys half as much after this many years.
+              {Number.isFinite(half)
+                ? "At this rate, cash buys half as much after this many years."
+                : "The same cash retains or gains buying power at this rate."}
             </div>
           </div>
         </div>
@@ -272,13 +275,12 @@ export function InflationTracker() {
 
       <div className={styles.baskets}>
         <div className={styles.basketsHead}>
-          Same horizon at category-specific historical rates · what {formatMoney(amount)} grows into
+          Basket cost at illustrative category rates · starting from {formatMoney(amount)}
         </div>
         {BASKETS.map((b) => {
           const cost = futureCost(amount, b.realRate, years);
-          // Bar width: ±100% relative to headline CPI (2.5%)
-          const headlineCost = futureCost(amount, 2.5, years);
-          const ratio = cost / headlineCost;
+          const referenceCost = futureCost(amount, BASKETS[0].realRate, years);
+          const ratio = cost / referenceCost;
           const offset = ratio > 1 ? 0 : (1 - ratio) * 50;
           const width = ratio > 1 ? Math.min((ratio - 1) * 50, 50) : (ratio < 1 ? (1 - ratio) * 50 : 0);
           const dir = ratio > 1 ? "right" : "left";

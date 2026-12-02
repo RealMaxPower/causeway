@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 import { isKnownRule } from './rules.mjs';
 
 export const POLICY_PATH = 'scripts/sensitive-data/policy.json';
+export const POLICY_DIRECTORY = 'scripts/sensitive-data/policy.d';
 export const hash = (value) => createHash('sha256').update(value).digest('hex');
 const digest = /^[a-f0-9]{64}$/;
 const dispositions = new Set(['public-reference', 'technical-syntax', 'synthetic-fixture']);
@@ -57,8 +58,30 @@ export function validatePolicy(policy) {
   return policy;
 }
 
+export function isPolicyPath(path) {
+  const prefix = POLICY_DIRECTORY + '/';
+  return path === POLICY_PATH ||
+    (path.startsWith(prefix) && /^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(path.slice(prefix.length)));
+}
+
 export function loadPolicy(root) {
-  return parsePolicy(readFileSync(join(root, POLICY_PATH), 'utf8'));
+  const policy = parsePolicy(readFileSync(join(root, POLICY_PATH), 'utf8'));
+  const directory = join(root, POLICY_DIRECTORY);
+  const stat = lstatSync(directory, { throwIfNoEntry: false });
+  if (!stat) return policy;
+  if (!stat.isDirectory()) throw new Error('Invalid sensitive-data policy directory.');
+
+  for (const name of readdirSync(directory).sort()) {
+    const path = POLICY_DIRECTORY + '/' + name;
+    const file = join(root, path);
+    if (!isPolicyPath(path) || !lstatSync(file).isFile()) {
+      throw new Error('Invalid supplemental sensitive-data policy file.');
+    }
+    const supplement = parsePolicy(readFileSync(file, 'utf8'));
+    policy.exceptions.push(...supplement.exceptions);
+    policy.artifacts.push(...supplement.artifacts);
+  }
+  return policy;
 }
 
 export function controlFiles(root) {

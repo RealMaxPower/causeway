@@ -78,6 +78,12 @@ describe("inflation-tracker model", () => {
       expect(path[10].realValue).toBeLessThan(path[0].realValue);
     });
 
+    it("falling prices lower cost and increase cash purchasing power", () => {
+      const [, after] = pathFor(100, -2, 1);
+      expect(after.nominalNeeded).toBe(98);
+      expect(after.realValue).toBeCloseTo(102.04);
+    });
+
     it("y0 is identity", () => {
       const path = pathFor(100, 5, 10);
       expect(path[0].nominalNeeded).toBe(100);
@@ -86,17 +92,17 @@ describe("inflation-tracker model", () => {
   });
 
   describe("REGIMES", () => {
-    it("includes six named regimes covering the historical range", () => {
+    it("includes six scenarios covering falling and rising prices", () => {
       expect(REGIMES).toHaveLength(6);
       const names = REGIMES.map((r) => r.name);
       expect(names).toContain("Fed target");
-      expect(names).toContain("2022 spike");
-      expect(names).toContain("Argentine 2023");
+      expect(names).toContain("Rapid inflation");
+      expect(REGIMES.find((regime) => regime.name === "Falling prices")?.rate).toBeLessThan(0);
     });
 
-    it("Weimar 1923 has by far the highest rate", () => {
+    it("the extreme scenario has the highest assumed rate", () => {
       const sorted = [...REGIMES].sort((a, b) => b.rate - a.rate);
-      expect(sorted[0].name).toMatch(/Weimar/);
+      expect(sorted[0].name).toBe("Extreme inflation");
     });
   });
 
@@ -109,12 +115,12 @@ describe("inflation-tracker model", () => {
       }
     });
 
-    it("the canonical headline CPI is in the list", () => {
-      expect(BASKETS.some((b) => b.name === "Headline CPI")).toBe(true);
+    it("the overall basket is the reference category", () => {
+      expect(BASKETS[0].name).toBe("Overall basket");
     });
 
-    it("housing/healthcare/tuition all exceed headline CPI (BLS reality)", () => {
-      const headline = BASKETS.find((b) => b.name === "Headline CPI")!.realRate;
+    it("the selected higher-cost category scenarios exceed the overall basket rate", () => {
+      const headline = BASKETS[0].realRate;
       const rent = BASKETS.find((b) => b.name.includes("Rent"))!.realRate;
       const med = BASKETS.find((b) => b.name === "Medical care")!.realRate;
       const tuition = BASKETS.find((b) => b.name === "College tuition")!.realRate;

@@ -1,14 +1,8 @@
 /**
  * Three jobs of money (A2).
  *
- * The trilemma made manipulable: pick a monetary substrate (or dial the three
- * underlying properties by hand) and watch how it scores on money's three
- * jobs — medium of exchange, unit of account, store of value. The teaching
- * point is that pushing one property up usually pulls another job down: no
- * money aces all three at once.
- *
- * The scores are a deliberately simple, monotonic model — the bands (strong /
- * workable / strained / broken) carry the lesson, not false-precision numbers.
+ * Explore how assumed acceptance, inflation, and volatility affect the
+ * payment, pricing, and saving bands. The scoring rules are illustrative.
  *
  * Pure compute. No DOM, no I/O.
  */
@@ -19,7 +13,7 @@ export type Band = "strong" | "workable" | "strained" | "broken";
 export interface Inputs {
   /** Annual inflation (%). Deflation is negative. */
   inflation: number;
-  /** Short-run volatility of purchasing power (%). Gold ~15, crypto ~70, fiat ~2. */
+  /** Assumed short-run volatility of purchasing power (%). */
   volatility: number;
   /** How widely accepted & convenient for everyday payment (0–100). */
   acceptance: number;
@@ -50,39 +44,37 @@ export interface Preset {
 }
 
 /**
- * Five substrates, each a different corner of the trilemma. Numbers are
- * representative readings, not precise measurements — the point is the shape
- * of the trade-off, not the decimals.
+ * Five illustrative profiles. Their input values are scenario assumptions.
  */
 export const PRESETS: Preset[] = [
   {
     id: "fiat",
     name: "Modern fiat",
-    blurb: "A well-run fiat currency: spends everywhere, prices stay legible, and it loses value only slowly. The everyday winner — but a mediocre long-run store of value.",
+    blurb: "A widely accepted currency with modest inflation. Try reducing acceptance while keeping the price assumptions fixed.",
     inputs: { inflation: 2.5, volatility: 2, acceptance: 95 },
   },
   {
     id: "gold",
-    name: "Gold standard",
-    blurb: "Scarce and durable: a strong store of value, but clumsy to spend at the grocery store and prone to deflationary swings.",
+    name: "Physical gold",
+    blurb: "This profile assumes low acceptance at checkout and changes in what gold can buy.",
     inputs: { inflation: 0, volatility: 15, acceptance: 25 },
   },
   {
     id: "bitcoin",
     name: "Bitcoin",
-    blurb: "Fixed supply, but wild price swings. The volatility breaks it as everyday money and strains it as a store of value — closer to a speculative asset than money today.",
+    blurb: "This profile pairs limited acceptance with large swings in purchasing power. Supply rules leave those risks open.",
     inputs: { inflation: 0, volatility: 70, acceptance: 20 },
   },
   {
     id: "stablecoin",
     name: "USD stablecoin",
-    blurb: "Digital and pegged to the dollar: a legible unit of account and a dollar-grade store of value, with acceptance that's growing but not yet universal.",
+    blurb: "This profile assumes the token holds its dollar peg. Fees, redemption limits, and issuer risk sit outside the scores.",
     inputs: { inflation: 2.5, volatility: 1, acceptance: 62 },
   },
   {
     id: "hyperinflation",
-    name: "Hyperinflation",
-    blurb: "Inflation pinned at the chart's max (real episodes ran thousands of percent). Every job breaks at once: prices are meaningless, savings evaporate, and people flee to other money.",
+    name: "Rapid inflation",
+    blurb: "This profile combines fast price increases and low acceptance. Try changing just one of those assumptions.",
     inputs: { inflation: 25, volatility: 70, acceptance: 30 },
   },
 ];
@@ -108,7 +100,7 @@ function readMoe(i: Inputs): JobRead {
     : b === "workable" ? "Usable, but not universally accepted."
     : b === "strained" ? "Accepted in pockets; awkward for daily payment."
     : "Rejected or impractical as everyday money.";
-  return { key: "moe", label: "Medium of exchange", prefers: "convenience", score, band: b, verdict };
+  return { key: "moe", label: "Medium of exchange", prefers: "acceptance", score, band: b, verdict };
 }
 
 /** Unit of account: a stable measuring stick. Best near ~2% inflation; punished by deviation and volatility. */
@@ -132,7 +124,7 @@ function readSov(i: Inputs): JobRead {
     : b === "workable" ? "Erodes slowly; fine for a few years, not a lifetime."
     : b === "strained" ? "Loses real value fast, or swings too much to trust."
     : "Savings evaporate — useless for storing wealth.";
-  return { key: "sov", label: "Store of value", prefers: "scarcity", score, band: b, verdict };
+  return { key: "sov", label: "Store of value", prefers: "purchasing power", score, band: b, verdict };
 }
 
 export interface Scorecard {
@@ -153,7 +145,7 @@ export function score(inputs: Inputs): Scorecard {
 
   const headline =
     strong.length === 3
-      ? "Rare: does all three jobs well"
+      ? "All three jobs work well"
       : broken.length === 3
         ? "All three jobs broken"
         : `${cap(best.band)} ${best.label.toLowerCase()} · ${worst.band} ${worst.label.toLowerCase()}`;

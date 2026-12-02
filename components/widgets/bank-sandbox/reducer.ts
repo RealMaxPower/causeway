@@ -51,7 +51,7 @@ const INITIAL_EVENT: BankEvent = {
   segments: [
     {
       kind: "text",
-      text: "System initialised. Bank starts with $1,200 in deposits and $200 reserves.",
+      text: "The bank starts with $1,000 in deposits and $200 in reserves.",
     },
   ],
 };
@@ -113,7 +113,7 @@ export function bankReducer(state: BankState, action: BankAction): BankState {
           ...state,
           pulse: {},
           events: pushEvent(state, [
-            { kind: "text", text: `No outstanding loan to ${borrower}.` },
+            { kind: "text", text: "Repayment needs both available deposits and outstanding principal." },
           ]),
         };
       }

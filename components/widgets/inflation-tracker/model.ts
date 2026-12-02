@@ -1,43 +1,38 @@
 /**
  * Inflation impact tracker (A5).
  *
- * Pure-math personal calculator. Given an amount today, a horizon, and
- * an annual inflation rate, compute purchasing power year-by-year.
- * Includes basket-specific breakouts so the reader can see how the
- * official CPI hides category-level variation (rent and healthcare rose
- * much faster than headline CPI over the past 20 years).
+ * Given an amount, a horizon, and an assumed annual change in prices,
+ * compute purchasing power year by year. Category examples use separate
+ * illustrative rates so learners can compare spending patterns.
  */
 
 export interface Regime {
   name: string;
-  rate: number;        // headline annual %
-  label: string;       // short period descriptor
+  rate: number;        // assumed annual %
+  label: string;       // short scenario description
   note: string;        // one-line explanation
 }
 
 export const REGIMES: Regime[] = [
-  { name: "Fed target",          rate: 2.0,  label: "policy goal",         note: "What the Fed aims for. The post-1995 average sat near here." },
-  { name: "2014–2019 average",   rate: 1.7,  label: "post-GFC era",        note: "Below-target inflation despite massive QE — exactly the surprise of the decade." },
-  { name: "2022 spike",          rate: 8.0,  label: "post-COVID surge",    note: "Headline US CPI peaked at 9.1% in June 2022. Most savings vehicles lost real value rapidly." },
-  { name: "1970s average",       rate: 7.4,  label: "stagflation decade",  note: "1974–1981 averaged 7.4%. Whole cohort of investors learned the wrong lessons from this." },
-  { name: "Argentine 2023",      rate: 211,  label: "hyperinflation",      note: "The dollar value of a Buenos Aires lunch tripled in 12 months. Real wages collapsed." },
-  { name: "Weimar 1923",         rate: 5000, label: "rare collapse",       note: "Daily inflation of ~20% at peak. Cash lost half its value in a week." },
+  { name: "Fed target", rate: 2, label: "policy benchmark", note: "The Fed defines its longer-run goal using overall PCE inflation. This scenario holds prices rising at 2% a year." },
+  { name: "Steady prices", rate: 0, label: "example", note: "With unchanged prices, the same amount buys the same basket." },
+  { name: "Falling prices", rate: -2, label: "example", note: "The basket costs less each year. The model holds income, interest, and debt payments outside the calculation." },
+  { name: "Rapid inflation", rate: 8, label: "example", note: "Compare the cost of the basket with the 2% scenario at the same horizon." },
+  { name: "Very high inflation", rate: 211, label: "stress example", note: "This constant-rate scenario illustrates fast erosion of cash purchasing power." },
+  { name: "Extreme inflation", rate: 5000, label: "stress example", note: "Use a short horizon to explore the mechanics under an extreme assumed rate." },
 ];
 
 export interface BasketComponent {
   name: string;
-  /** Annualised real-CPI category change over a long sample, percent. */
+  /** Assumed annual category price change, in percent. */
   realRate: number;
   /** Color tone for the visualisation. */
   tone: "red" | "blue" | "green" | "gold";
 }
 
-/**
- * Approximate annualised category inflation rates (BLS CPI subindices,
- * 2000–2024). The whole point is that "inflation is 3%" hides 4-6× spread.
- */
+/** Illustrative category rates compared against an overall basket. */
 export const BASKETS: BasketComponent[] = [
-  { name: "Headline CPI",       realRate: 2.5, tone: "gold"  },
+  { name: "Overall basket",     realRate: 2.5, tone: "gold"  },
   { name: "Rent of primary residence", realRate: 3.4, tone: "red"   },
   { name: "Medical care",       realRate: 3.5, tone: "red"   },
   { name: "College tuition",    realRate: 5.7, tone: "red"   },

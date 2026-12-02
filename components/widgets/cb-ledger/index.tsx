@@ -209,14 +209,14 @@ export function CBLedger() {
       <div className={styles.counters}>
         <Counter
           label="Base money"
-          sub="Currency + bank reserves (CB-issued)"
+          sub="Currency in circulation + bank reserves"
           value={fmt(baseMoney)}
           delta={delta.base}
           tone="gold"
         />
         <Counter
           label="Broad money"
-          sub="Currency in circulation + deposits"
+          sub="Public cash + deposits in this model"
           value={fmt(broadMoney)}
           delta={delta.broad}
           tone="blue"

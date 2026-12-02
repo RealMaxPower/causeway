@@ -41,7 +41,7 @@ test.describe("Causeway golden path", () => {
     // L1 (default): pocket content with the bank-creates-money insight
     await page.goto("/nodes/A3");
     await expect(page.getByRole("heading", { name: /how banks/i })).toBeVisible();
-    await expect(page.getByText(/loan and a matching deposit/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "A loan creates a matching deposit" })).toBeVisible();
 
     // L2: bank-sandbox widget renders
     await page.goto("/nodes/A3?l=2");
@@ -50,7 +50,7 @@ test.describe("Causeway golden path", () => {
 
     // L3: history + debate + sources
     await page.goto("/nodes/A3?l=3");
-    await expect(page.getByText(/loan-creates-deposit insight/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Follow a $500 payment through two banks" })).toBeVisible();
     await expect(page.getByText(/Bank of England/i).first()).toBeVisible();
   });
 

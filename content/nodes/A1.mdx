@@ -1,133 +1,161 @@
-import { L1, L1Pocket, Scene, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1Pocket, Scene, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { MoneyEvidence } from "@/components/widgets/money-evidence";
 
 export const meta = {
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Societies that ran on barter", val: "0", sub: "Per the archaeological record; see Graeber 2011, Innes 1913." },
-    { lbl: "Oldest written debt records", val: "~ 5,000 yr", sub: "Mesopotamian temple ledgers, ~3000 BCE onward." },
-    { lbl: "First metal coins", val: "~ 700 BCE", sub: "Lydian electrum, conventional dating." },
-  ],
+  reviewedOn: "2026-12-02",
+  heroClaim: {
+    lbl: "The question",
+    text: "Money helps people make payments, compare prices, and keep track of what they owe. The historical evidence tells several stories about how people did those jobs.",
+  },
+  relatedNodes: ["A2", "A3", "H2"],
 };
 
 export const L1Body = (
-  <L1 title="The thirty-second answer">
+  <L1 title="Why people need money">
     <L1Pocket>
       <p>
-        The first "money" wasn't a coin — it was a debt entry on a Mesopotamian
-        clay tablet, three thousand years before anyone struck a coin.
-        <em> Barter never happened.</em>
+        Money gives people a shared way to price things, settle exchanges, and
+        keep track of payments due later. People have done those jobs with
+        records of credit, commodities, and coins.
       </p>
       <p>
-        If you start from barter, today's dollar is an IOU for gold. If you start
-        from the tally, the dollar is an IOU for everything else — and that split
-        shapes every monetary argument you'll ever hear.
+        Direct swaps happen. Early grain accounts and silver loan records
+        also show people keeping accounts long before the earliest known
+        coins. The order varies with the evidence and the place.
       </p>
     </L1Pocket>
     <Scene
       src="/visuals/a1-tablet-coin.svg"
-      alt="A clay tablet covered in cuneiform marks on the left; a small gold coin on the right; a dashed arrow between them spans roughly 2,300 years."
-      caption="Temple ledger, ~3000 BCE. Coin, ~700 BCE. Money was an accounting unit for millennia before it was a thing."
+      alt="An illustration of a clay tablet dated around 3000 BCE and a coin dated around 700 BCE."
+      caption="Early accounting and early coinage left different kinds of evidence. The dates shown are approximate."
     />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The accounting unit came first">
+  <L2 title="What can the evidence tell us?">
     <L2Grid>
-      <L2Step num="01" title="The Smith story is a fable">
+      <L2Step num="01" title="Start with an exchange">
         <p className="lede">
-          Adam Smith opens the <em>Wealth of Nations</em> with a tale of villagers
-          awkwardly trading arrows for fish until someone invents money. There is no
-          archaeological or ethnographic record of any human society that actually ran
-          on this. <strong>None.</strong>
+          A direct trade works when each person wants what the other offers.
+          Economists call that a <em>double coincidence of wants</em>. Adam Smith
+          used this problem to explain why traders might begin accepting a
+          commodity they could pass on later. That explains an advantage of a
+          widely accepted payment medium. <Cite id="smith-wealth-of-nations-1776" label="Smith, Book I" />
         </p>
       </L2Step>
-      <L2Step num="02" title="What the record actually shows">
+      <L2Step num="02" title="Now allow payment later">
         <p>
-          Temple and palace economies kept ledgers of obligations — so many bushels owed
-          by so-and-so to the granary, so many days of labor owed to the king. Money
-          emerged as the unit of those ledgers, not as a clever upgrade to barter.
+          If someone supplies grain today and receives grain after harvest,
+          the agreement can state how much is due and when. A shared unit
+          helps the parties measure the obligation. A record helps them check
+          whether it has been settled.
+        </p>
+        <p>
+          A surviving tablet from Kanesh, a trading settlement in what is now
+          Türkiye, records the discharge of a silver loan around the twentieth
+          to nineteenth century BCE. <Cite id="met-silver-loan-tablet" label="Silver loan tablet" />
         </p>
       </L2Step>
-      <L2Step num="03" title="Why the premise matters">
+      <L2Step num="03" title="Compare what each example supports">
         <p>
-          If you start from barter, money is fundamentally a <em>thing</em> — a token,
-          a coin, ideally backed by something scarce. If you start from credit, money is
-          fundamentally an <em>accounting unit</em>, and the substrate (gold, paper, database
-          entry) is incidental. Almost every monetary debate inherits one or the other premise.
+          Start with the silver loan tablet below. Before switching to
+          <strong> Direct swap</strong> or <strong>Early electrum coins</strong>,
+          predict one thing each example can establish about payment. Read
+          what remains open in each case. The direct swap is hypothetical.
+          The two artifacts come from different places and periods.
         </p>
       </L2Step>
       <Callout
-        title="Ask which premise an argument assumes."
-        link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}
+        title="Ask what you can spend and what you are owed."
+        link={{ to: "/nodes/H2", text: "H2 · Saving in this regime" }}
       >
         <p>
-          When someone insists money &quot;should&quot; be backed by gold, ask why. The
-          answer almost always assumes the barter origin story. Once that story is gone,
-          the argument has to be made on different ground.
+          When comparing cash, a gift card, or a bank balance, check who
+          accepts it and who must honor it. A balance can be useful for
+          measuring what you are owed even when you have to transfer or
+          redeem it before you can pay someone else.
         </p>
       </Callout>
     </L2Grid>
+
+    <MoneyEvidence />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
+  <L3 title="From records to claims">
     <L3Grid
       sources={
-        <Sources
-          ids={[
-            "graeber-debt-2011",
-            "hudson-forgive-them-their-debts-2018",
-            "innes-what-is-money-1913",
-            "knapp-state-theory-money-1905",
-          ]}
-        />
+        <Sources ids={[
+          "met-grain-account-tablet",
+          "met-silver-loan-tablet",
+          "met-lydian-coins",
+          "smith-wealth-of-nations-1776",
+          "humphrey-barter-1985",
+          "innes-what-is-money-1913",
+        ]} />
       }
     >
-      <h3>How the credit-first view was rediscovered</h3>
+      <h3>Read two tablets and a pair of coins</h3>
       <p>
-        Graeber&apos;s <em>Debt: The First 5,000 Years</em> consolidated the
-        anthropological case in 2011. Earlier, Innes (1913) and Knapp (1905) made
-        the credit-theory argument; Keynes endorsed it; the mainstream then forgot
-        it for sixty years. The debate now is mostly settled empirically; the
-        textbook accounts have been slow to catch up.
+        A Sumerian tablet dated around 3100–2900 BCE tracks distributions of
+        barley and emmer, a kind of wheat. The tablet shows accounting for
+        quantities of goods. The Kanesh tablet has a different job. It
+        records that a silver debt was paid and the claim was discharged.
+        Reading them together shows why an account of goods and a record of
+        credit answer different questions. <Cite id="met-grain-account-tablet" label="Grain account" />{" "}
+        <Cite id="met-silver-loan-tablet" label="Loan discharge" />
+      </p>
+      <p>
+        Two Lydian coins from the late seventh century BCE were found at
+        a sanctuary on Samos. They are made from electrum, a gold and
+        silver alloy, and bear a recognizable lion&apos;s-paw design. A mark
+        can help people recognize a coin. The location of these finds
+        leaves open which payments the coins originally served.
+        <Cite id="met-lydian-coins" label="Archaeological record" />
       </p>
 
-      <Debate question="Was money credit-first, or did commodity money come first in some societies?">
-        <DebateSide side="mainstream" who="● Credit-first">
+      <Debate question="Which problem is an origin story trying to explain?">
+        <DebateSide side="mainstream" who="Adam Smith · Exchange">
           <p>
-            Anthropological and archaeological evidence is one-sided. Money is a
-            unit of account before it is a medium of exchange.
+            Smith explains how trade among specialists can make an accepted
+            commodity useful. The mechanism helps explain why a payment
+            medium might spread. Establishing that it actually spread this
+            way requires historical evidence. <Cite id="smith-wealth-of-nations-1776" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Both-and">
+        <DebateSide side="heterodox" who="Credit and anthropology">
           <p>
-            In some societies (especially trade between communities) commodity
-            money emerged first. The two origins coexist; don&apos;t over-correct
-            from barter myth to credit-only.
+            Innes emphasized claims and debts. Humphrey documented barter
+            and challenged the assumption that a whole economy had to pass
+            through a pure barter stage before using money. Actual direct
+            exchange can occur alongside credit and monetary payments.
+            <Cite id="innes-what-is-money-1913" label="Innes" />{" "}
+            <Cite id="humphrey-barter-1985" label="Humphrey" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="Which best describes the historical origin of money, per the anthropological record?"
+        assessmentKey="evidence-v1"
+        question="A tablet records a silver loan and is older than the earliest known coin from a different region. What can you infer?"
         options={[
           {
-            label: "Barter economies that ran into the double-coincidence-of-wants problem invented coins to lubricate trade.",
-            explain: "This is Smith's just-so story. No archaeologist has ever found a pure-barter society. The narrative is appealing but empirically empty."
-          },
-          {
-            label: "Credit and debt accounting came first; coined money emerged much later as a portable form of those obligations.",
+            label: "The tablet documents credit in that community before the dated coin.",
             correct: true,
-            explain: "Temple ledgers in Mesopotamia recorded debts and obligations for centuries before coinage. Money started as a unit of account, not a medium of exchange."
+            explain: "The dates establish an order for these surviving examples. The tablet also records a claim measured in silver.",
           },
           {
-            label: "Gold and silver have always been money because their intrinsic properties (durability, divisibility) make them natural choices.",
-            explain: "Metals became money for many societies, but they did so AFTER the credit infrastructure existed to value them. The metal isn't intrinsic — it's a convenience layered on top of accounting."
-          }
+            label: "Everyone in the tablet's region must have used only credit to make payments.",
+            explain: "The tablet records one kind of transaction. It leaves everyday payment habits and direct exchange open.",
+          },
+          {
+            label: "Coinage everywhere must have developed from the same kind of loan record.",
+            explain: "Separate dates in different places leave the causal link open. You would need evidence that connects the practices.",
+          },
         ]}
-        seeAlso={{ href: "/nodes/A1?l=2", label: "the credit-first story in L2" }}
+        seeAlso={{ href: "/nodes/A1?l=2", label: "the evidence comparison in L2" }}
       />
     </L3Grid>
   </L3>

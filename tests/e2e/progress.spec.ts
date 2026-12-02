@@ -23,7 +23,7 @@ test.describe("Continue reading", () => {
         .toHaveAttribute("aria-pressed", "true");
       if (visited === 3) {
         await page.reload();
-        await expect(page.getByText(/loan-creates-deposit insight/i)).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Follow a $500 payment through two banks" })).toBeVisible();
       }
     });
   }
