@@ -1,88 +1,75 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { ThreeJobs } from "@/components/widgets/three-jobs";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
-    lbl: "The trilemma",
-    text: "Money does three jobs at once: medium of exchange, unit of account, store of value. No currency does all three well.",
-    sub: "Cash spends well; gold stores well; you can't have both.",
+    lbl: "Three jobs",
+    text: "The unit on the price tag, the thing accepted at checkout, and the way you save can be the same currency or different instruments.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Hyperinflation episodes since 1796", val: "56+", sub: "Hanke & Krus 2013, world hyperinflation table." },
-  ],
+  relatedNodes: ["A1", "A5", "H2"],
 };
 
 export const L1Body = (
-  <L1 title="The thirty-second answer">
+  <L1 title="Price, pay, save">
     <div>
       <L1QA question="What is this?">
-        Money is three jobs in one object: medium of exchange, unit of account, store of value.
-        The same dollar bill is doing all three; most monetary debates are really debates about
-        which job the system should optimise for.
+        Money is a <em>unit of account</em> when you quote a price, a{" "}
+        <em>medium of exchange</em> when someone accepts it as payment,
+        and a <em>store of value</em> when you carry buying power into the future.
       </L1QA>
       <L1QA question="Why should I care?">
-        When the headlines say there&apos;s a &quot;money problem,&quot; the useful next question
-        is <em>which job is failing</em>. Inflation breaks the unit of account; deflationary debt
-        traps break the medium of exchange; long-term distrust breaks the store of value. Each
-        calls for a different cure.
+        A currency can be widely accepted today while losing purchasing power
+        over time. Compare what you need to pay now, how contracts are priced,
+        and what you want the balance to buy later.
       </L1QA>
     </div>
     <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        The three jobs · what each prefers
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Medium of exchange</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>convenience</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Unit of account</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>stability</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Store of value</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>scarcity</dd>
+      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
+        <dt>Price</dt><dd style={{ margin: 0 }}>A shop quotes a $12 price.</dd>
+        <dt>Pay</dt><dd style={{ margin: 0 }}>It accepts a $12 bank-account payment.</dd>
+        <dt>Save</dt><dd style={{ margin: 0 }}>You keep $12 to spend next week.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Three jobs, three constituencies">
+  <L2 title="What changes when a job gets harder?">
     <L2Grid>
-      <L2Step num="01" title="The three jobs">
+      <L2Step num="01" title="Follow the transaction">
         <p className="lede">
-          Most monetary debates are really debates about which of the three jobs the
-          system should optimise.
-        </p>
-        <p>
-          A medium of exchange wants to be widely accepted, divisible, and convenient.
-          A unit of account wants to be stable so contracts written today are
-          meaningful tomorrow. A store of value wants to hold purchasing power across
-          decades.
+          The dollar price tells you what you owe. Cash, a card, or a bank
+          transfer can settle that price if the seller accepts it. How much
+          a saved dollar buys next year depends on prices then.
         </p>
       </L2Step>
-      <L2Step num="02" title="The jobs trade off">
+      <L2Step num="02" title="Change acceptance on its own">
         <p>
-          A currency that&apos;s wonderfully convenient (cash) is a poor long-term
-          store of value. A perfect store of value (gold) is awkward to spend at the
-          grocery store. A stable unit of account requires a credible issuer — which
-          is why monetary credibility is the entire game.
+          Select <strong>Modern fiat</strong> below. Keep inflation and
+          purchasing-power volatility fixed, and lower acceptance. Predict
+          which of the three bands moves first. The model can give a means
+          of payment a lower score while leaving its price unit and savings
+          scores unchanged.
         </p>
       </L2Step>
-      <L2Step num="03" title="Diagnose by which job is failing">
+      <L2Step num="03" title="Try a faster price increase">
         <p>
-          When someone says &quot;we have a money problem,&quot; the useful question
-          is <strong>which job is failing</strong>. Inflation breaks the unit of
-          account; deflationary debt traps break the medium of exchange; long-term
-          distrust breaks the store of value. Each calls for a different cure.
+          Reload the preset and raise inflation at the same acceptance.
+          Compare buying power and the stability of prices over time. The
+          presets and scoring bands are teaching assumptions. The model
+          leaves out fees, interest, redemption rules, and the risk that a
+          payment provider fails.
         </p>
       </L2Step>
       <Callout
-        title="The argument you're having is rarely about money in general."
+        title="Compare payment convenience and purchasing power separately."
         link={{ to: "/nodes/H2", text: "H2 · Saving in this regime" }}
       >
         <p>
-          When you complain about prices, you&apos;re complaining about the unit of
-          account. When you complain about saving, you&apos;re complaining about the
-          store of value. They&apos;re not the same problem.
+          A balance you need for next week&apos;s bills has a different job
+          from one you plan to spend in a year. Check when you can use it,
+          what it costs to redeem, and how its buying power could change.
         </p>
       </Callout>
     </L2Grid>
@@ -92,65 +79,67 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "mehrling-money-interest-public-interest-1997",
-            "graeber-debt-5000-years-2011",
-            "bis-money-digital-age-2017",
-          ]}
-          entries={[
-            { who: "Goodhart", title: "The Two Concepts of Money", year: "1998" },
-          ]}
-        />
-      }
-    >
-      <h3>The substrate keeps changing</h3>
+  <L3 title="When pricing and payment split">
+    <L3Grid sources={
+      <Sources ids={["fed-money-and-payments-2022", "imf-zimbabwe-consultation-2009", "bis-money-digital-age-2017"]} />
+    }>
+      <h3>Zimbabwe&apos;s multicurrency transition</h3>
       <p>
-        Money has been shells, salt, cattle, silver, gold, paper claims on gold,
-        paper claims on nothing. Each transition was contested at the time and
-        obvious in retrospect. The historical pattern is that the three jobs
-        eventually want to live in different objects — and that no political
-        system tolerates that for long.
+        In early 2009 Zimbabwe formally permitted transactions in several
+        foreign currencies after widespread use of those currencies during
+        hyperinflation. The rand served as a reference currency under the
+        new system. A merchant could compare prices in one unit while
+        settling a transaction in another, using the applicable exchange
+        rate. The IMF account documents that transition in one country
+        during a specific crisis. <Cite id="imf-zimbabwe-consultation-2009" />
+      </p>
+      <p>
+        In a smaller example, imagine a $100 bill due next month. The bill
+        stays at $100, and sellers still accept dollars. If the price of
+        your usual basket goes up by 5%, holding $100 buys about 95% of the
+        old basket. Assume the cash earns zero interest and the items stay
+        the same. The caption on the bill, its payment options, and the
+        buying power of the cash are three different observations.
       </p>
 
-      <Debate question="Should money be tied to a scarce thing, or judged by whether it does the jobs?">
-        <DebateSide side="mainstream" who="● Functional view">
+      <Debate question="What should count as progress in digital money?">
+        <DebateSide side="mainstream" who="Payment convenience">
           <p>
-            The jobs matter, the substrate doesn&apos;t. A well-managed fiat
-            currency outperforms gold across all three over any modern sample.
-            Discipline lives in institutions, not metals.
+            A payment design can improve one job by making transfers faster
+            or easier. The Federal Reserve&apos;s discussion of digital money
+            includes payment convenience and access as potential benefits.
+            <Cite id="fed-money-and-payments-2022" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Hard-money view">
+        <DebateSide side="institutional" who="Trust and access">
           <p>
-            Only a fixed-supply object (gold, bitcoin) can serve all three jobs
-            without political abuse. The cost — periodic deflation — is worth
-            the discipline.
+            The same design also raises questions about access, private
+            intermediaries, and trust in the claim. Which risk matters most
+            depends on whether people need the instrument for a purchase,
+            accounting, or savings. <Cite id="bis-money-digital-age-2017" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="What does Causeway mean by 'three jobs of money'?"
+        assessmentKey="separate-money-jobs-v1"
+        question="A seller still quotes a $100 bill and accepts dollar payments. The price of your usual basket rises 5%. Which job changed for the cash you saved?"
         options={[
           {
-            label: "Money is three different uses bundled into one object — medium of exchange, unit of account, store of value — and most monetary debates are arguments about which job to optimise for.",
+            label: "Its ability to store purchasing power fell. The pricing unit and acceptance in this example stayed the same.",
             correct: true,
-            explain: "Right. The same dollar bill is doing all three at once; the political fights are about whether to prioritise stable purchasing power, settlement convenience, or store-of-value integrity when they conflict."
+            explain: "Your $100 still measures and settles the bill. It now buys about 95% as much of the basket.",
           },
           {
-            label: "Money is issued by three parties: governments, commercial banks, and shadow-banking institutions.",
-            explain: "That's a fact about issuance (covered in A3 and A4), but it isn't the 'three jobs' framing."
+            label: "The unit of account switched because prices increased.",
+            explain: "The bill is still measured in dollars. The amount a dollar buys is the part that changed.",
           },
           {
-            label: "Modern money derives value from three sources: trust, scarcity, and legal-tender status.",
-            explain: "Plausible-sounding but wrong framing. 'Three jobs' is about what money does, not what makes it valuable."
-          }
+            label: "The cash stopped working as a medium of exchange.",
+            explain: "The seller still accepts dollars. Acceptance and buying power can move separately.",
+          },
         ]}
-        seeAlso={{ href: "/nodes/A2?l=2", label: "the three-jobs breakdown in L2" }}
+        seeAlso={{ href: "/nodes/A2?l=2", label: "the three-job comparison in L2" }}
       />
     </L3Grid>
   </L3>

@@ -44,8 +44,7 @@ export function ThreeJobs() {
     <div className={styles.widget}>
       <div className={styles.head}>
         <span className={styles.headTitle}>
-          Three jobs of money · pick a substrate or dial it yourself
-          <span className={styles.tryPill}>Try the controls</span>
+          Compare the three jobs of money
         </span>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
@@ -142,12 +141,9 @@ export function ThreeJobs() {
       </div>
 
       <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
         <span>
-          A teaching model, not a measurement. The bands carry the lesson: drag
-          any slider and watch a gain in one job cost you another. That trade-off
-          is the whole reason monetary debates never end — they&apos;re really
-          arguments about which job to optimise for.
+          The scores use illustrative assumptions. Change one input at a time
+          to see which jobs respond and which stay the same.
         </span>
       </div>
     </div>

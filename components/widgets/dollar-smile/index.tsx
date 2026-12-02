@@ -11,9 +11,11 @@ import {
 
 const W = 540;
 const H = 280;
+const SCORE_MIN = 80;
+const SCORE_MAX = 150;
 
 function projectY(v: number): number {
-  return H - 40 - ((v - 88) / 30) * (H - 60);
+  return H - 40 - ((v - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)) * (H - 60);
 }
 
 function projectX(r: number): number {
@@ -23,11 +25,7 @@ function projectX(r: number): number {
 function curveAt(growthOffset: number): [number, number][] {
   const pts: [number, number][] = [];
   for (let r = 0; r <= 10; r += 0.5) {
-    const v =
-      95 +
-      growthOffset * 4 +
-      Math.pow(r, 1.4) * 1.5 +
-      (growthOffset === 0 && r < 3 ? -3 : 0);
+    const v = smileFor(growthOffset, r);
     pts.push([projectX(r), projectY(v)]);
   }
   return pts;
@@ -35,9 +33,8 @@ function curveAt(growthOffset: number): [number, number][] {
 
 /**
  * Dollar-smile widget. Two inputs (US growth differential, global risk-off)
- * compute the implied DXY on the smile curve. Six historical regime presets
- * snap to documented moments (1995 tech boom, 2008 GFC flight, 2020 COVID,
- * 2022 Fed exceptionalism, etc.).
+ * produce an illustrative pressure score. Presets use assumptions inspired
+ * by historical episodes.
  *
  * Pure state. The visual scales via viewBox.
  */
@@ -45,14 +42,14 @@ export function DollarSmile() {
   const [growth, setGrowth] = useState(1.5);
   const [risk, setRisk] = useState(4);
 
-  const dxy = smileFor(growth, risk);
+  const pressure = smileFor(growth, risk);
 
   const curveBaseline = curveAt(0);
   const curveStrong = curveAt(2);
   const curveWeak = curveAt(-2);
 
   const dotX = projectX(risk);
-  const dotY = projectY(dxy);
+  const dotY = projectY(pressure);
 
   const growthId = useId();
   const riskId = useId();
@@ -61,7 +58,7 @@ export function DollarSmile() {
     <div className={styles.widget}>
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          The dollar smile · place a moment in history on the curve
+          The dollar smile
         </div>
         <div className={styles.presets}>
           {REGIME_PRESETS.map((r) => (
@@ -109,7 +106,7 @@ export function DollarSmile() {
           <div className={styles.controlGroup}>
             <div className={styles.controlLabelRow}>
               <label htmlFor={riskId} className={styles.controlLabel}>
-                Global risk-off intensity
+                Global financial stress
               </label>
               <span className={styles.controlValueRisk}>{risk.toFixed(1)}/10</span>
             </div>
@@ -130,9 +127,9 @@ export function DollarSmile() {
         </div>
 
         <div className={styles.chart}>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Dollar smile chart">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Illustrative dollar pressure score ${pressure.toFixed(1)}`}>
             {/* y-axis grid */}
-            {[88, 95, 105, 115].map((v) => (
+            {[SCORE_MIN, 95, 110, 125, 140, SCORE_MAX].map((v) => (
               <g key={v}>
                 <line
                   x1="50"
@@ -185,7 +182,7 @@ export function DollarSmile() {
               fontFamily="var(--cw-mono)"
               fill="var(--ink-2)"
             >
-              Global risk-off intensity
+              Global financial stress
             </text>
             <text
               x="14"
@@ -196,7 +193,7 @@ export function DollarSmile() {
               fill="var(--ink-2)"
               transform={`rotate(-90 14 ${H / 2})`}
             >
-              DXY
+              Pressure score
             </text>
 
             {/* Three smile curves */}
@@ -290,10 +287,10 @@ export function DollarSmile() {
 
         <div className={styles.summary}>
           <div>
-            <div className={styles.summaryEyebrow}>Implied DXY</div>
-            <div className={styles.summaryValue}>{dxy.toFixed(1)}</div>
+            <div className={styles.summaryEyebrow}>Dollar pressure score</div>
+            <div className={styles.summaryValue}>{pressure.toFixed(1)}</div>
             <div className={styles.summarySub}>
-              Baseline 100. 1995 = 84. 2022 peak = 114.
+              Higher values indicate more upward pressure in this scenario.
             </div>
           </div>
 
@@ -303,15 +300,14 @@ export function DollarSmile() {
           </div>
 
           <div className={`${styles.summarySection} ${styles.summaryParagraph}`}>
-            Two opposite states produce the same dollar move.{" "}
-            <strong>It&apos;s not paradox</strong> — the dollar is both a growth
-            asset (when US wins) and a safe asset (when nobody else does).
+            Strong relative U.S. growth and high global financial stress
+            can each increase the score. Try changing one input on its own.
           </div>
         </div>
       </div>
 
       <div className={styles.foot}>
-        The dollar smiles. <em>It frowns at no one in particular and bites everyone in turn.</em>
+        The model uses assumed inputs and illustrates a direction of pressure.
       </div>
     </div>
   );

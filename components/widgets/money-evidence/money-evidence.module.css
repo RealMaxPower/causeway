@@ -1,0 +1,83 @@
+.widget {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--ink);
+}
+
+.widget h3 {
+  margin: 0 0 16px;
+  font: 600 1.25rem var(--cw-serif);
+}
+
+.controls {
+  border: 0;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.controls legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--gold-deep);
+  background: var(--paper);
+}
+
+.option input {
+  accent-color: var(--gold-deep);
+}
+
+.reading {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+
+.reading p {
+  color: var(--ink-2);
+  margin: 0 0 12px;
+}
+
+.reading dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.reading dt {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.reading dd {
+  margin: 0;
+}
+
+@media (max-width: 679px) {
+  .reading dl {
+    grid-template-columns: 1fr;
+  }
+}

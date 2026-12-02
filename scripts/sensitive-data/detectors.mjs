@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { verifyInstallation } from "./installation.mjs";
-import { parsePolicy, POLICY_PATH } from "./policy.mjs";
+import { isPolicyPath, parsePolicy } from "./policy.mjs";
 import { classifyGitMachineFields } from "./machine-fields.mjs";
 import { isKnownRule } from "./rules.mjs";
 import { DetectorFailure, createDetectorScope, executeDetector, emitDetectorDiagnostic, emitDetectorTiming } from "./process.mjs";
@@ -157,8 +157,8 @@ export async function scanTextRecords(records, { root } = {}) {
       // Derive this classification ourselves; never forward caller-supplied flags.
       // The closed schema contains only known enums, digests, and review dates.
       return records.map(({ id, path: filePath, content, sha256 }) => {
-        const filenameMetadata = id.startsWith("path:") && content === POLICY_PATH && sha256 === hash(POLICY_PATH);
-        const machinePolicy = filePath === POLICY_PATH && !filenameMetadata;
+        const filenameMetadata = id.startsWith("path:") && content === filePath && sha256 === hash(filePath);
+        const machinePolicy = isPolicyPath(filePath) && !filenameMetadata;
         if (machinePolicy) parsePolicy(content);
         return { id, path: filePath, content, sha256, machinePolicy,
           ...classifyGitMachineFields({ id, path: filePath, content }) };
