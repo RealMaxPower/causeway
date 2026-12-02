@@ -55,8 +55,8 @@ Out of scope:
 Causeway is a content site with one server action: forwarding short questions
 to Anthropic. The realistic risks are:
 
-1. **Secret exfiltration.** Anthropic and Redis credentials and the optional
-   rate-limit and cron secrets belong only on the server.
+1. **Secret exfiltration.** Keep the Anthropic and Redis credentials, the
+   rate-limit and cron secrets, and the keepalive check-in URL on the server.
 2. **Cost abuse of the tutor endpoint.** An attacker scripting `/api/tutor`
    could run up an Anthropic bill.
 3. **Prompt injection of the tutor.** A crafted question could try to override
@@ -166,6 +166,12 @@ deployment of Causeway should:
 - Monitor the app's `[tutor.cost]` and `[tutor]` events for budget settlement
   issues and provider errors. Keep any older rate-limit analytics in mind when
   setting retention for the Redis database.
+- Set `CRON_SECRET` for the daily Redis keepalive. The route checks authorization
+  before it writes and reads the `keepalive:v1` timestamp in one transaction.
+  The timestamp expires after 45 days. To alert on failed or missed runs, set the
+  server-only `KEEPALIVE_CHECKIN_URL` for Production and configure a matching
+  monitor schedule and alert rule. The check-in reports `ok` or `error`.
+  [Sentry cron monitor setup](https://docs.sentry.io/product/monitors-and-alerts/monitors/crons/getting-started/http/)
 
 ## Secrets and configuration
 
