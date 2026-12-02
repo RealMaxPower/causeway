@@ -20,6 +20,9 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   GitHub Actions runners upgraded to the Node 24 runtime.
 
 ### Fixed
+- After an inactivity archive, the Upstash keepalive now writes and reads one
+  expiring key in a transaction. Hosted runs require `CRON_SECRET`. An optional
+  Sentry cron monitor can alert on a failed or missed run.
 - Documentation accuracy sweep across README, `/about`, `/regime`, `/lab`, and
   the contributor docs (node count, framework versions, CI gate descriptions,
   stale "Phase 3" framing, deep-links to widget layers).

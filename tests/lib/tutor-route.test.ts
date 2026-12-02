@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as keepalive } from "@/app/api/cron/keepalive/route";
 import { POST } from "@/app/api/tutor/route";
 
 const question = "What changes when a bank makes a loan?";
@@ -46,7 +45,6 @@ beforeEach(() => {
     KV_REST_API_URL: "",
     KV_REST_API_TOKEN: "",
     VERCEL: "",
-    CRON_SECRET: "",
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -243,12 +241,4 @@ describe("POST /api/tutor", () => {
     expect(console.warn).toHaveBeenCalledWith("[tutor]", "budget_settlement_unconfirmed");
     expect(provider).toHaveBeenCalledTimes(1);
   });
-});
-
-it("reports keepalive Redis failures without logging provider details", async () => {
-  redis.mockRejectedValueOnce(new Error("Fixture ping detail"));
-  const response = await keepalive(new Request("https://causeway.example/api/cron/keepalive"));
-  expect(response.status).toBe(503);
-  expect(await response.json()).toEqual({ ok: false, error: "ping_failed" });
-  expect(console.error).toHaveBeenCalledWith("keepalive: Redis ping unavailable");
 });
