@@ -20,14 +20,14 @@
  * Without CRON_SECRET (local dev) a missing client is a soft skip.
  */
 
-import { redisFromEnv } from "@/lib/redis";
+import { hasRedisSettings, redisFromEnv } from "@/lib/redis";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   // Reject public callers when a cron secret is configured. Vercel attaches
   // this header automatically on scheduled invocations.
-  const secret = process.env.CRON_SECRET;
+  const secret = process.env.CRON_SECRET?.trim();
   if (secret) {
     const auth = req.headers.get("authorization");
     if (auth !== `Bearer ${secret}`) {
@@ -35,23 +35,20 @@ export async function GET(req: Request) {
     }
   }
 
-  const redis = redisFromEnv();
-  if (!redis) {
-    // An environment with CRON_SECRET set is expected to have Redis attached,
-    // so a null client there is a real misconfiguration — surface it. Local
-    // dev / previews without the store stay a soft skip.
-    if (secret) {
-      console.error("keepalive: Redis not configured despite CRON_SECRET being set");
-      return Response.json({ ok: false, error: "redis_not_configured" }, { status: 503 });
-    }
-    return Response.json({ ok: true, skipped: "upstash_not_configured" });
-  }
-
   try {
+    const redis = redisFromEnv();
+    if (!redis) {
+      if (secret || hasRedisSettings()) {
+        console.error("keepalive: incomplete Redis configuration");
+        return Response.json({ ok: false, error: "redis_not_configured" }, { status: 503 });
+      }
+      return Response.json({ ok: true, skipped: "upstash_not_configured" });
+    }
     const result = await redis.ping();
+    if (result !== "PONG") throw new Error("Unexpected Redis ping result.");
     return Response.json({ ok: true, result });
-  } catch (err) {
-    console.error("upstash keepalive ping failed", err);
+  } catch {
+    console.error("keepalive: Redis ping unavailable");
     return Response.json({ ok: false, error: "ping_failed" }, { status: 503 });
   }
 }

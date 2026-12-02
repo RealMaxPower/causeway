@@ -66,14 +66,21 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
-All 44 nodes, widgets, and the lab run without API keys. Without `FRED_API_KEY`, the `/regime` dashboard uses clearly labelled bundled illustrations; a key enables requests for FRED observations. `ANTHROPIC_API_KEY` enables the optional in-app AI tutor.
+All 44 nodes, widgets, and the lab run without API keys. The `/regime` dashboard
+uses bundled illustrations by default. Set `FRED_API_KEY` to fetch FRED observations.
+
+For the optional tutor, set `ANTHROPIC_API_KEY` and a complete Redis HTTPS REST
+credential pair. With `pnpm dev` on your own machine, you can set
+`TUTOR_BUDGET_MODE=memory` to try the tutor without Redis. That budget applies
+to one process and resets when it restarts. See the configuration and failure
+behavior in [the security policy](SECURITY.md#tutor-budget).
 
 ## Stack
 
 - **Frontend:** Next.js 16 App Router · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui
 - **Content:** MDX, one file per concept node
 - **Widgets:** Client components · Motion · D3 · Visx
-- **AI tutor:** Anthropic SDK (Claude Haiku 4.5) via `/api/tutor` route handler with rate limiting (Upstash Redis) + daily-budget kill switch
+- **AI tutor:** Claude Haiku 4.5 by default via `/api/tutor`, with Redis request limits and a shared daily budget
 - **Live data:** FRED (server-side fetch on `/regime`, cached 6h); the wider source registry cites BIS / IMF / OECD / BLS / BEA / NBER / etc. via canonical URLs in `lib/sources.ts`
 - **Testing:** Vitest · Playwright
 
@@ -92,7 +99,7 @@ components/
   ui/             shadcn primitives
 content/nodes/    MDX, one file per concept node (44)
 lib/              tracks.ts, sources.ts (179 canonical citations),
-                  regime-store, regime-scenarios, url-encoding, tutor/cost
+                  regime-store, regime-scenarios, url-encoding, tutor/
 scripts/          build-search-corpus.mjs, check-sources.mjs, check-internal-links.mjs
 styles/           tokens.css (CSS variables consumed by Tailwind)
 public/           Fonts, static brand assets (per-node OG images are generated

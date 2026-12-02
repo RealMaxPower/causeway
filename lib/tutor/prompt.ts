@@ -8,19 +8,13 @@
  * this affect me?" version of a question.
  */
 
-import { findNode, TRACKS } from "@/lib/tracks";
+import { TRACKS, type ConceptNode, type Track } from "@/lib/tracks";
 
 const TRACK_H_INDEX = TRACKS.H.nodes
   .map((n) => `  - H[${n.id.toUpperCase()}]: ${n.title}`)
   .join("\n");
 
-export function buildSystemPrompt(nodeId: string): string {
-  const found = findNode(nodeId);
-  if (!found) {
-    return "You are Causeway's tutor — a plain-spoken economics teacher. Style: concise, intellectually honest, ~3-5 sentences max.";
-  }
-
-  const { node, track } = found;
+export function buildSystemPrompt({ node, track }: { node: ConceptNode; track: Track }): string {
   const scope = `${node.id} · ${node.title}`;
   const trackCtx = `Track ${track.letter} · ${track.short || track.title}.`;
 

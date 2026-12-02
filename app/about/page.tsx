@@ -138,14 +138,11 @@ export default function AboutPage() {
           <h2 className="text-2xl">Tutor mode</h2>
           <p className="text-base text-ink-2 leading-relaxed">
             Every node has an &quot;Ask the tutor&quot; floating button.
-            Questions are answered by Anthropic Haiku scoped to the current
-            node, with a daily cost-budget kill switch so the bill stays
-            bounded. The system prompt is{" "}
-            <a href="/docs/brief" className="text-gold-deep">
-              intellectually honest by design
-            </a>
-            : short answers, named source organisations, &quot;this is
-            contested&quot; when it is.
+            Anthropic answers questions using the current lesson for context.
+            Request limits and a shared daily budget keep the tutor available
+            to more learners. The tutor aims for short answers, names sources,
+            and flags contested claims. See{" "}
+            <Link href="/about/usage" className="text-gold-deep">how the tutor handles your data</Link>.
           </p>
         </section>
 

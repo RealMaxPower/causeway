@@ -12,8 +12,8 @@ export const metadata = {
 /**
  * Aggregate site signals — what the platform reports about itself.
  *
- * No personal data is read. Per-user progress lives in localStorage on the
- * user's device. Vercel Analytics captures aggregate page views and custom
+ * Per-user progress lives in localStorage on the user's device.
+ * Vercel Analytics captures aggregate page views and custom
  * event counts when enabled in the Vercel project; off-Vercel deploys are
  * unrecorded.
  *
@@ -74,9 +74,8 @@ export default function UsagePage() {
             className="text-base text-ink-2 leading-relaxed mt-4 max-w-2xl"
             style={{ fontFamily: "var(--cw-serif)" }}
           >
-            A summary of the platform-level numbers — content shipped, widgets
-            live, axes wired, things contested. No personal data is read on
-            this page. Progress is stored on your own device only.
+            A summary of the lessons, widgets, and analytics on Causeway.
+            Reading progress stays in your browser.
           </p>
         </header>
 
@@ -92,15 +91,15 @@ export default function UsagePage() {
             What we report aggregate
           </h2>
           <p className="text-base text-ink-2 leading-relaxed mb-4">
-            When <code style={{ fontFamily: "var(--cw-mono)" }}>PLAUSIBLE_DOMAIN</code>{" "}
-            is set, the site fires aggregate events (no IPs, no cookies):
+            When cookieless Vercel Analytics is enabled, Causeway sends page
+            views and events with details such as the lesson or widget used.
           </p>
           <ul className="space-y-2 text-sm">
             {[
               { ev: "search_open", what: "Search palette opened (Cmd-K, /, or trigger button)." },
               { ev: "search_navigate", what: "Result picked from search — surfaces which nodes are findable vs. discoverable." },
               { ev: "tutor_open", what: "Tutor FAB opened — node-scoped, so we see which nodes prompt questions." },
-              { ev: "tutor_ask", what: "Question submitted to the tutor (length only — not the question text)." },
+              { ev: "tutor_ask", what: "Tutor question submitted from a lesson." },
               { ev: "playbook_shared", what: "User generated a share-link for their playbook." },
               { ev: "playbook_printed", what: "User printed the playbook." },
               { ev: "playbook_emailed", what: "User exported the playbook as a self-addressed email." },
@@ -124,17 +123,27 @@ export default function UsagePage() {
 
         <section className="mb-12">
           <h2 className="text-2xl mb-4" style={{ fontFamily: "var(--cw-serif)" }}>
-            What we don&apos;t track
+            Tutor and privacy
           </h2>
+          <p className="text-base text-ink-2 leading-relaxed mb-4">
+            When you ask the tutor, Causeway sends your question and the lesson
+            context to Anthropic for an answer. Leave out personal information.
+            Causeway keeps the conversation in the open page and excludes it
+            from application logs and analytics.
+          </p>
+          <p className="text-base text-ink-2 leading-relaxed mb-4">
+            On Vercel, the tutor uses the client IP address provided by the host
+            to enforce request limits. Upstash Redis receives a keyed digest and
+            request counts with an expiry of about two days at most. The app
+            keeps the raw address out of its Redis keys and logs. Vercel
+            processes IP addresses as part of serving requests.
+          </p>
           <ul className="space-y-2 text-base text-ink-2 leading-relaxed list-disc list-inside">
-            <li>The text of your tutor questions or your playbook notes.</li>
-            <li>Your IP address or any device fingerprint.</li>
             <li>
-              Per-user reading progress on the server. Visited-node markers and
-              the &ldquo;continue&rdquo; card are stored only in your browser&apos;s
-              localStorage and never leave the device.
+              Your reading progress and saved Playbook live in your browser.
+              Sharing or exporting a Playbook can include the notes you entered.
             </li>
-            <li>Any third-party analytics beyond Vercel Analytics (which is cookieless).</li>
+            <li>Tutor cost records contain the model and the cost calculated from token usage.</li>
           </ul>
         </section>
 

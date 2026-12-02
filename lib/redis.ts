@@ -1,36 +1,45 @@
+import "server-only";
 import { Redis } from "@upstash/redis";
 
-/**
- * Resolve Upstash Redis REST credentials from the environment, accepting both
- * naming schemes.
- *
- * `Redis.fromEnv()` only reads UPSTASH_REDIS_REST_{URL,TOKEN}, but the Upstash
- * Vercel Marketplace integration injects the same credentials as
- * KV_REST_API_{URL,TOKEN} instead (a leftover of the Vercel KV branding). A DB
- * wired up through that integration therefore has working credentials that
- * `fromEnv()` never sees — silently disabling every Redis-gated feature. We
- * prefer the explicit UPSTASH_* names and fall back to the KV_* ones so the
- * client works either way.
- *
- * Returns null when neither pair is fully present (local dev, previews without
- * the store attached).
- */
+const credentialPairs = [
+  ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+  ["KV_REST_API_URL", "KV_REST_API_TOKEN"],
+] as const;
+
+/** Prefer a complete explicit pair, then the Vercel Marketplace pair. */
 export function resolveRedisCreds(
   env: Record<string, string | undefined> = process.env,
 ): { url: string; token: string } | null {
-  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return { url, token };
+  for (const [urlName, tokenName] of credentialPairs) {
+    const url = env[urlName]?.trim();
+    const token = env[tokenName]?.trim();
+    if (url && token) return { url, token };
+  }
+  return null;
 }
 
-/**
- * Build an Upstash Redis REST client from whichever env vars are configured,
- * or null when the store isn't attached. See {@link resolveRedisCreds}.
- */
+export function hasRedisSettings(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return credentialPairs.some((pair) => pair.some((name) => Boolean(env[name]?.trim())));
+}
+
+/** Throws for an invalid endpoint. Callers handle this without logging its value. */
 export function redisFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): Redis | null {
   const creds = resolveRedisCreds(env);
-  return creds ? new Redis(creds) : null;
+  if (!creds) return null;
+  const url = new URL(creds.url);
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
+    throw new Error("Invalid Redis REST endpoint.");
+  }
+  return new Redis({
+    ...creds,
+    signal: () => AbortSignal.timeout(2_000),
+    // A response can be lost after a write commits. Do not repeat the command.
+    retry: { retries: 0 },
+    enableAutoPipelining: false,
+    enableTelemetry: false,
+  });
 }

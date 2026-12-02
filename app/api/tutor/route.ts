@@ -1,156 +1,159 @@
-/**
- * Tutor backend. POST a question + nodeId, get a short Anthropic answer.
- * The system prompt is scoped to the node so the tutor stays relevant.
- *
- * Errors:
- * - 400 invalid body / missing API key
- * - 429 daily budget exceeded (kill switch)
- * - 503 upstream Anthropic failure
- *
- * v1 cost-tracks every call to stdout as a structured JSON line so the
- * "instrument from day one" rule from brief §12 is satisfied without
- * needing a database.
- */
-
 import { Anthropic } from "@anthropic-ai/sdk";
-import { Ratelimit } from "@upstash/ratelimit";
 import { z } from "zod";
-import { redisFromEnv } from "@/lib/redis";
+import { hasRedisSettings, redisFromEnv } from "@/lib/redis";
+import { findNode } from "@/lib/tracks";
+import { createMemoryTutorBudget, redisTutorBudget, type TutorBudget } from "@/lib/tutor/budget";
+import {
+  DEFAULT_TUTOR_MODEL,
+  TUTOR_OUTPUT_TOKENS,
+  estimateCostMicros,
+  meteredCostMicros,
+  parseBudgetMicros,
+  tutorPricing,
+} from "@/lib/tutor/cost";
 import { buildSystemPrompt } from "@/lib/tutor/prompt";
-import { recordTutorCall, isWithinDailyBudget } from "@/lib/tutor/cost";
+import { checkTutorRateLimit } from "@/lib/tutor/rate-limit";
 
 export const runtime = "nodejs";
 
 const Body = z.object({
-  nodeId: z.string().regex(/^[A-Ha-h][0-9]{1,3}$/, "nodeId must match /[A-H][0-9]{1,3}/"),
-  question: z.string().min(1).max(2000),
+  nodeId: z.string().regex(/^[A-Ha-h][0-9]{1,3}$/),
+  question: z.string().max(2_000).trim().min(1),
 });
 
-// Same-origin guard: stops a third-party site from invoking the tutor
-// from a victim's browser to drain the Anthropic budget. Opt-in via
-// TUTOR_ALLOWED_ORIGINS (comma-separated). If unset, no Origin check
-// runs so local dev and curl from outside the browser still work.
-const allowedOrigins = (process.env.TUTOR_ALLOWED_ORIGINS ?? "")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
+const memoryBudget = createMemoryTutorBudget();
+const INFERENCE_TIMEOUT_MS = 15_000;
 
-// Per-IP rate limit backed by Upstash Redis. Two sliding windows: a tight
-// per-minute cap blocks bursts and a per-day cap blocks slow drains. Both
-// must pass; either tripping returns 429 with Retry-After. Disabled when
-// the Redis credentials are missing so local dev and unconfigured previews
-// still work — the in-memory daily budget remains as defense in depth in
-// that case. Accepts both UPSTASH_* and KV_* env names (see lib/redis).
-const redis = redisFromEnv();
-
-const minuteLimiter = redis
-  ? new Ratelimit({
-      redis,
-      limiter: Ratelimit.slidingWindow(10, "1 m"),
-      prefix: "tutor:m",
-      analytics: true,
-    })
-  : null;
-
-const dayLimiter = redis
-  ? new Ratelimit({
-      redis,
-      limiter: Ratelimit.slidingWindow(200, "1 d"),
-      prefix: "tutor:d",
-      analytics: true,
-    })
-  : null;
-
-function clientIp(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  return req.headers.get("x-real-ip") ?? "unknown";
+function tooManyRequests(body: object, resetAt: number): Response {
+  const seconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1_000));
+  return Response.json(body, { status: 429, headers: { "Retry-After": String(seconds) } });
 }
 
-function rateLimitResponse(scope: "minute" | "day", resetMs: number): Response {
-  const retryAfter = Math.max(1, Math.ceil((resetMs - Date.now()) / 1000));
-  return Response.json(
-    { error: "rate_limited", scope },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } },
-  );
+function unavailable(event: string, error = "tutor_unavailable"): Response {
+  console.warn("[tutor]", event);
+  return Response.json({ error }, { status: 503 });
+}
+
+async function settle(
+  budget: TutorBudget,
+  reservation: Parameters<TutorBudget["settle"]>[0],
+  charge: number,
+) {
+  try {
+    if (await budget.settle(reservation, charge)) return;
+  } catch {
+    // A lost reply may mean the update committed. The reservation is still
+    // charged at its estimate if the update did not commit.
+  }
+  console.warn("[tutor]", "budget_settlement_unconfirmed");
 }
 
 export async function POST(req: Request) {
-  // Origin allowlist (when configured). Missing Origin header is
-  // allowed because non-browser clients (curl, server-to-server) omit
-  // it — and a malicious browser-driven request always carries one.
-  if (allowedOrigins.length > 0) {
-    const origin = req.headers.get("origin");
-    if (origin && !allowedOrigins.includes(origin)) {
-      return Response.json({ error: "forbidden_origin" }, { status: 403 });
-    }
+  const origin = req.headers.get("origin");
+  const allowedOrigins = (process.env.TUTOR_ALLOWED_ORIGINS ?? "")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  if (origin && allowedOrigins.length && !allowedOrigins.includes(origin)) {
+    return Response.json({ error: "forbidden_origin" }, { status: 403 });
   }
 
-  // Per-IP rate limit (when Upstash is configured).
-  if (minuteLimiter && dayLimiter) {
-    const ip = clientIp(req);
-    const minute = await minuteLimiter.limit(ip);
-    if (!minute.success) return rateLimitResponse("minute", minute.reset);
-    const day = await dayLimiter.limit(ip);
-    if (!day.success) return rateLimitResponse("day", day.reset);
-  }
-
-  // Parse and validate body
-  let parsed;
+  let body: unknown;
   try {
-    parsed = Body.safeParse(await req.json());
+    body = await req.json();
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
-  if (!parsed.success) {
-    return Response.json(
-      { error: "invalid_body", issues: parsed.error.issues },
-      { status: 400 },
-    );
+  const parsed = Body.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "invalid_body" }, { status: 400 });
+  const found = findNode(parsed.data.nodeId.toUpperCase());
+  if (!found) return Response.json({ error: "unknown_node" }, { status: 400 });
+
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  const model = process.env.TUTOR_MODEL?.trim() || DEFAULT_TUTOR_MODEL;
+  const pricing = tutorPricing(model);
+  const cap = parseBudgetMicros(process.env.TUTOR_DAILY_BUDGET_USD);
+  if (!apiKey || !pricing || cap === null) {
+    return unavailable("invalid_model_or_budget_configuration", "tutor_misconfigured");
   }
 
-  const { nodeId, question } = parsed.data;
-  const upperNodeId = nodeId.toUpperCase();
-
-  // Daily budget kill switch
-  if (!(await isWithinDailyBudget())) {
-    return Response.json({ error: "daily_budget_exceeded" }, { status: 429 });
-  }
-
-  // Config
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    console.error("[tutor] ANTHROPIC_API_KEY is not set");
-    return Response.json({ error: "tutor_misconfigured" }, { status: 503 });
-  }
-  const model = process.env.TUTOR_MODEL ?? "claude-haiku-4-5";
-
-  const client = new Anthropic({ apiKey });
-
+  const system = buildSystemPrompt(found);
+  const { question } = parsed.data;
+  const estimate = estimateCostMicros(pricing, system, question);
+  let budget: TutorBudget;
+  let admission: Awaited<ReturnType<TutorBudget["reserve"]>>;
   try {
-    const res = await client.messages.create({
-      model,
-      max_tokens: 400,
-      system: buildSystemPrompt(upperNodeId),
-      messages: [{ role: "user", content: question }],
-    });
-
-    const text = res.content
-      .filter((b): b is Anthropic.TextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("");
-
-    await recordTutorCall({
-      nodeId: upperNodeId,
-      model,
-      inputTokens: res.usage.input_tokens,
-      outputTokens: res.usage.output_tokens,
-    });
-
-    return Response.json({ text });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[tutor] upstream error:", msg);
-    return Response.json({ error: "tutor_unavailable" }, { status: 503 });
+    const redis = redisFromEnv();
+    if (redis) {
+      const secret = process.env.TUTOR_RATE_LIMIT_SECRET?.trim() || apiKey;
+      const blocked = await checkTutorRateLimit(redis, req, secret);
+      if (blocked) {
+        return tooManyRequests({ error: "rate_limited", scope: blocked.scope }, blocked.resetAt);
+      }
+      budget = redisTutorBudget(redis);
+    } else {
+      const local = process.env.NODE_ENV === "development" && process.env.VERCEL !== "1" &&
+        process.env.TUTOR_BUDGET_MODE === "memory";
+      if (!local || hasRedisSettings()) {
+        return unavailable("missing_redis_configuration", "tutor_misconfigured");
+      }
+      budget = memoryBudget;
+    }
+    admission = await budget.reserve(estimate, cap);
+  } catch {
+    return unavailable("admission_unavailable");
   }
+
+  if (!admission.allowed) {
+    return tooManyRequests({ error: "daily_budget_exceeded" }, admission.resetAt);
+  }
+  const { reservation } = admission;
+  if (req.signal.aborted) {
+    await settle(budget, reservation, 0);
+    return unavailable("request_cancelled_before_inference");
+  }
+
+  let reply: Anthropic.Message;
+  try {
+    // Cover the response body as well as the SDK's time to response headers.
+    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(INFERENCE_TIMEOUT_MS)]);
+    const client = new Anthropic({
+      apiKey,
+      authToken: null,
+      baseURL: "https://api.anthropic.com",
+      maxRetries: 0,
+      timeout: INFERENCE_TIMEOUT_MS,
+      logLevel: "off",
+    });
+    reply = await client.messages.create({
+      model,
+      max_tokens: TUTOR_OUTPUT_TOKENS,
+      service_tier: "standard_only",
+      thinking: { type: "disabled" },
+      system,
+      messages: [{ role: "user", content: question }],
+    }, { signal });
+  } catch (error) {
+    if (error instanceof Anthropic.APIError && [400, 401, 403, 404, 413, 429].includes(error.status ?? 0)) {
+      await settle(budget, reservation, 0);
+      return unavailable("provider_rejected_request");
+    }
+    // With a transport error or timeout we cannot tell if inference ran.
+    // Leave the estimate charged to the admission day.
+    return unavailable("provider_result_unconfirmed");
+  }
+
+  const charge = meteredCostMicros(pricing, reply?.usage);
+  if (charge !== null) {
+    await settle(budget, reservation, charge);
+    console.log("[tutor.cost]", JSON.stringify({ model, costUsd: charge / 1_000_000 }));
+    if (charge > estimate) console.warn("[tutor]", "cost_estimate_exceeded");
+  } else {
+    console.warn("[tutor]", "provider_usage_unconfirmed");
+  }
+
+  const text = (Array.isArray(reply?.content) ? reply.content : [])
+    .filter((block): block is Anthropic.TextBlock => block?.type === "text" && typeof block.text === "string")
+    .map((block) => block.text)
+    .join("");
+  if (!text.trim()) return unavailable("provider_reply_empty");
+  return Response.json({ text });
 }

@@ -7,9 +7,9 @@ experience. All 44 existing nodes and all 15 identified interaction gaps are
 included. The count is a review boundary, not a reason to combine oversized
 changes; split a PR if its independent changes cannot be reviewed together.
 
-Status: PRs 1–5, the privacy-runtime follow-up, and the development dependency
-fix shipped through PR #30 in release `145b774`. PR 6 covers accessible navigation
-and overlays; its merge and production release remain pending.
+Status: PRs 1–6, the privacy-runtime follow-up, and the development dependency
+fix shipped through PR #31 in release `0fb2423`. PR 7 covers tutor reliability,
+privacy, and spending controls.
 The required PII and secret scans apply immediately, including to these plan
 files before any commit. Obtain the user's explicit approval of the concrete
 diff and redacted scan summary before every repository commit or GitHub

@@ -9,6 +9,52 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
+const failureCases = [
+  {
+    name: "burst limit",
+    status: 429,
+    body: { error: "rate_limited", scope: "minute" },
+    message: "You’re asking questions too quickly. Please wait a minute and try again.",
+  },
+  {
+    name: "daily request limit",
+    status: 429,
+    body: { error: "rate_limited", scope: "day" },
+    message: "You’ve reached your daily tutor request limit. Please try again later.",
+  },
+  {
+    name: "shared budget limit",
+    status: 429,
+    body: { error: "daily_budget_exceeded" },
+    message: "The tutor has reached its shared daily budget. Please try again after midnight UTC.",
+  },
+  {
+    name: "unavailable service",
+    status: 503,
+    body: { error: "tutor_unavailable" },
+    message: "The tutor is temporarily unavailable. Please try again later.",
+  },
+] as const;
+
+for (const { name, status, body, message } of failureCases) {
+  test(`the tutor explains a ${name} and lets the learner try again`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.route("**/api/tutor", (route) => route.fulfill({ status, json: body }));
+    await page.goto("/nodes/A3");
+    await page.getByRole("button", { name: "Open tutor", exact: true }).press("Enter");
+    const panel = page.getByRole("dialog", { name: "Causeway tutor", exact: true });
+    await expect(panel.getByText("Questions go to Anthropic. Leave out personal information.")).toBeVisible();
+    const question = panel.getByRole("textbox", { name: "Question for the tutor", exact: true });
+    await question.fill("What changes when a bank makes a loan?");
+    await question.press("Enter");
+    const conversation = panel.getByRole("log", { name: "Tutor conversation" });
+    await expect(conversation.getByText(message, { exact: true })).toBeVisible();
+    await expect(conversation).toHaveAttribute("aria-busy", "false");
+    await expect(question).toBeEditable();
+    await expect(question).toBeFocused();
+  });
+}
+
 test("desktop tutor lets the learner return to the page and restores its trigger on dismissal", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/nodes/A3?l=2");

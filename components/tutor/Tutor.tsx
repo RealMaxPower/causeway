@@ -85,6 +85,21 @@ const SUGGESTIONS = [
 const COMPACT_QUERY = "(max-width: 540px)";
 const isCompact = () => window.matchMedia(COMPACT_QUERY).matches;
 const serverCompact = () => false;
+const UNAVAILABLE = "The tutor is temporarily unavailable. Please try again later.";
+
+function failureMessage(status: number, data: { error?: unknown; scope?: unknown } | null) {
+  if (status !== 429) return UNAVAILABLE;
+  if (data?.error === "daily_budget_exceeded") {
+    return "The tutor has reached its shared daily budget. Please try again after midnight UTC.";
+  }
+  if (data?.error === "rate_limited" && data.scope === "day") {
+    return "You’ve reached your daily tutor request limit. Please try again later.";
+  }
+  if (data?.error === "rate_limited" && data.scope === "minute") {
+    return "You’re asking questions too quickly. Please wait a minute and try again.";
+  }
+  return UNAVAILABLE;
+}
 
 interface Message {
   role: "user" | "bot";
@@ -180,33 +195,25 @@ export function Tutor({ nodeId }: TutorProps) {
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setInput("");
     setBusy(true);
-    track("tutor_ask", { node: nodeId, q_chars: q.length });
+    track("tutor_ask", { node: nodeId });
 
+    let answer = UNAVAILABLE;
     try {
       const res = await fetch("/api/tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nodeId, question: q }),
       });
+      const data: { text?: unknown; error?: unknown; scope?: unknown } | null = await res.json().catch(() => null);
       if (!res.ok) {
-        const offline =
-          res.status === 429
-            ? "(Tutor at daily budget cap — try again tomorrow.)"
-            : "(Tutor offline — I can't reach the model right now. Try again in a moment.)";
-        setMsgs((m) => [...m, { role: "bot", text: offline }]);
-        return;
+        answer = failureMessage(res.status, data);
+      } else if (typeof data?.text === "string" && data.text.trim()) {
+        answer = data.text;
       }
-      const data = (await res.json()) as { text?: string; error?: string };
-      setMsgs((m) => [...m, { role: "bot", text: data.text ?? "" }]);
     } catch {
-      setMsgs((m) => [
-        ...m,
-        {
-          role: "bot",
-          text: "(Tutor offline — I can't reach the model right now. Try again in a moment.)",
-        },
-      ]);
+      // Keep the availability message for network or response failures.
     } finally {
+      setMsgs((m) => [...m, { role: "bot", text: answer }]);
       setBusy(false);
     }
   }
@@ -299,11 +306,13 @@ export function Tutor({ nodeId }: TutorProps) {
               </button>
             ))}
           </div>
+          <p className={styles.privacy}>Questions go to Anthropic. Leave out personal information.</p>
           <div className={styles.input}>
             <input
               ref={inputRef}
               type="text"
               aria-label="Question for the tutor"
+              maxLength={2_000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {

@@ -1,9 +1,8 @@
 # Security Policy
 
-Causeway is an open-source, MIT-licensed interactive learning site. It has no
-user accounts, stores no personal data, and runs a single AI-backed API route.
-This document explains what we consider in-scope, how to report a vulnerability,
-and the security properties the codebase relies on.
+Causeway is an open-source, MIT-licensed interactive learning site with no
+user accounts and one AI-backed API route. This document describes the scope
+of security reports, how to submit them, and the controls the app relies on.
 
 ## Reporting a vulnerability
 
@@ -56,14 +55,14 @@ Out of scope:
 Causeway is a content site with one server action: forwarding short questions
 to Anthropic. The realistic risks are:
 
-1. **Secret exfiltration.** `ANTHROPIC_API_KEY` is the only high-value secret.
-   It must never appear in client bundles, logs, error responses, or commits.
+1. **Secret exfiltration.** Anthropic and Redis credentials and the optional
+   rate-limit and cron secrets belong only on the server.
 2. **Cost abuse of the tutor endpoint.** An attacker scripting `/api/tutor`
    could run up an Anthropic bill.
 3. **Prompt injection of the tutor.** A crafted question could try to override
    the system prompt, exfiltrate it, or coerce the model into off-topic output.
-   Impact is limited because the tutor is stateless, has no tools, and the
-   response is rendered as text.
+   The tutor sends one question at a time, has no tools, and renders replies
+   as Markdown without interpreting raw HTML.
 4. **Supply-chain compromise.** A malicious dependency could exfiltrate the
    API key at build or runtime.
 5. **Content tampering.** MDX content is authored in-repo; the risk is a
@@ -72,18 +71,16 @@ to Anthropic. The realistic risks are:
 
 ## Controls already in the codebase
 
-- **Server-only secrets.** `ANTHROPIC_API_KEY` is read inside the
-  `app/api/tutor/route.ts` server runtime (`export const runtime = "nodejs"`)
-  and is never imported from client components. `lib/tutor/cost.ts` is marked
-  `"server-only"` so a stray client import fails at build time.
-- **Strict input validation.** The tutor route validates the request body with
-  Zod: `nodeId` must match `/^[A-H][0-9]{1,3}$/` and `question` is capped at
-  2000 characters. Malformed bodies return `400` with no echo of internal state.
-- **Daily-budget kill switch.** `isWithinDailyBudget()` short-circuits the
-  endpoint with `429 daily_budget_exceeded` once `TUTOR_DAILY_BUDGET_USD` is
-  spent. Backed by a per-instance in-memory counter plus the JSONL log when
-  one is configured — the counter resets on cold start, so this is defense
-  in depth and not a substitute for edge rate limiting.
+- **Server-only secrets.** The tutor runs in the Node.js route handler.
+  The Redis and tutor accounting modules use `server-only` to block
+  accidental client imports.
+- **Input validation.** The tutor accepts existing lesson IDs and nonblank
+  questions of up to 2,000 characters. Invalid requests stop before Redis
+  checks or inference.
+- **Request limits.** Redis enforces sliding windows of 10 requests per minute
+  and 200 per day per client digest. A limit returns `429 rate_limited` with
+  a `minute` or `day` scope and a `Retry-After` header. If Redis cannot
+  confirm admission, the tutor returns 503 before calling Anthropic.
 - **Origin allowlist (optional).** Set `TUTOR_ALLOWED_ORIGINS` to a
   comma-separated list of allowed Origin header values; browser requests
   from any other origin are rejected with `403 forbidden_origin`. Requests
@@ -93,13 +90,17 @@ to Anthropic. The realistic risks are:
   `Permissions-Policy`, and HSTS on every response. A full nonce-based CSP
   is left to deployers because the inline theme-bootstrap script in
   `app/layout.tsx` needs per-request nonces.
-- **Scoped system prompt.** `buildSystemPrompt(nodeId)` constrains the tutor
+- **Scoped system prompt.** `buildSystemPrompt` constrains the tutor
   to a single concept node; it does not see prior messages, user identity, or
   any tool surface.
-- **No PII collected.** There are no accounts, cookies set by application code,
-  or analytics that identify users. Vercel Analytics is used in cookieless mode.
-- **Opaque error responses.** Upstream failures return `503 tutor_unavailable`
-  with the underlying error logged server-side only.
+- **Tutor data.** Causeway sends the current question and lesson context to
+  Anthropic. The app leaves questions, replies, raw IP addresses, and upstream
+  error details out of application logs. Vercel supplies the client address
+  used to derive a keyed rate-limit digest. Redis stores the digest and counts
+  in expiring buckets for up to two days plus one second. Upstash limiter
+  analytics are disabled. Requests without a trusted address share one bucket.
+  See the [usage disclosure](app/about/usage/page.tsx) and
+  [Vercel request headers](https://vercel.com/docs/headers/request-headers).
 - **Publication checks.** Local secret and PII scans check staged content,
   commit messages and identities, outgoing history, and publication artifacts.
   Findings and scanner failures block publication. Agents must obtain the
@@ -115,29 +116,62 @@ to Anthropic. The realistic risks are:
   URL checks run on the weekly schedule or manual dispatch and are non-blocking.
   Raw browser traces and scanner findings are not automatically uploaded.
 
+## Tutor budget
+
+Set `TUTOR_DAILY_BUDGET_USD` to a positive decimal USD amount with up to six
+decimal places. The default is $5. An unknown model, invalid budget, or missing
+production credentials makes the tutor unavailable. Redis accepts a complete
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair, or a complete
+`KV_REST_API_URL` and `KV_REST_API_TOKEN` pair from the Vercel integration.
+The explicit Upstash pair takes precedence. `TUTOR_BUDGET_MODE=memory` enables a
+process-local budget only with `pnpm dev` off Vercel and no Redis settings.
+
+Before inference, an atomic Redis operation reserves an estimated charge in
+integer microdollars. It includes one input token per UTF-8 byte plus framing
+headroom, up to 400 output tokens, and a residency surcharge where applicable.
+The price table uses [standard Claude API rates](https://platform.claude.com/docs/en/about-claude/pricing).
+The check counts settled charges and outstanding reservations together across
+instances using the same Redis database. A request that would exceed the cap
+returns `429 daily_budget_exceeded` and `Retry-After` until the next UTC day.
+Token estimates and provider billing can differ. Set a provider spending limit
+for the billing account as well.
+
+Confirmed usage replaces the estimate in the original day's bucket exactly
+once. A confirmed provider rejection releases the reservation. A timeout,
+uncertain response, or interrupted invocation leaves the estimate charged for
+that day. The next UTC day has its own budget, and the old bucket expires five
+minutes after midnight to allow late settlement. Inference uses a 15-second
+timeout with no automatic retry. If accounting fails after an answer arrives,
+the tutor returns the answer and logs a fixed event. The estimate remains
+charged if the update did not commit. Cost telemetry records the model and
+calculated cost in stdout.
+
 ## What we ask deployers to add
 
 These belong to the hosting environment rather than the repo, but a production
 deployment of Causeway should:
 
-- Put the public site behind a CDN/WAF that rate-limits `/api/tutor` per IP
-  (suggested: 10 requests/minute, 200/day). This is the primary defense
-  against cost abuse; the in-app kill switch is defense in depth.
-- Set `TUTOR_DAILY_BUDGET_USD` to a value you are willing to lose to abuse.
+- Apply rate limits at the CDN or WAF to catch excess traffic before it reaches
+  the route. Use one Redis database and consistent budget settings across
+  replicas. Use separate Redis and provider workspaces to isolate preview and
+  production spending.
+- Keep the keyed digest secret consistent across replicas. It defaults to the
+  Anthropic key, or you can set a separate `TUTOR_RATE_LIMIT_SECRET`.
 - Set `TUTOR_ALLOWED_ORIGINS` to the public origin(s) of the deployment so
   cross-site browsers can't drive the tutor endpoint.
 - Add a nonce-based CSP via `proxy.ts` if you need strict CSP; the inline
   theme-bootstrap script in `app/layout.tsx` will need the per-request nonce.
 - Restrict the Anthropic API key to the minimum scopes required and rotate it
   on a schedule (suggested: every 90 days).
-- Send server logs to a destination that retains the `[tutor.cost]` and
-  `[tutor]` lines for at least 30 days, so abuse can be reconstructed.
+- Monitor the app's `[tutor.cost]` and `[tutor]` events for budget settlement
+  issues and provider errors. Keep any older rate-limit analytics in mind when
+  setting retention for the Redis database.
 
 ## Secrets and configuration
 
-Secrets live only in environment variables; see `.env.example` for the full
-list. The repository's `.gitignore` excludes `.env`, `.env.local`, and
-`data/tutor-cost.jsonl`. If you believe a secret has been committed:
+Secrets live in environment variables. See `.env.example` for the full list.
+The repository ignores `.env`, `.env.local`, and legacy local cost logs
+under `data/`. If you believe a secret has been committed:
 
 1. Treat it as compromised and rotate immediately at the provider.
 2. Remove it from history (`git filter-repo` or BFG) and force-push.
