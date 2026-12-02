@@ -3,40 +3,38 @@ import { Topbar } from "@/components/chrome/Topbar";
 import { Footer } from "@/components/chrome/Footer";
 import { MobileNav } from "@/components/chrome/MobileNav";
 import { ContinueCard } from "@/components/progress/ContinueCard";
-import { TRACKS, TRACK_ORDER, TOTAL_NODES } from "@/lib/tracks";
+import { findNode, TRACKS, TRACK_ORDER, TOTAL_NODES } from "@/lib/tracks";
+import { formatStudyTime, totalLayerSeconds, totalStudySeconds } from "@/lib/layer";
 
 interface DefaultStep {
   href: string;
   eyebrow: string;
   title: string;
-  time: string;
-  star?: boolean;
+  seconds?: number;
 }
 
-/**
- * The curated first-time-learner sequence. Goes vocabulary → mechanism →
- * leverage → episode → output. ~ 1h 50m total. Inherited from the v0
- * prototype's home page and updated for the current node set.
- */
+function lessonStep(id: string, title?: string): DefaultStep {
+  const found = findNode(id);
+  if (!found) throw new Error(`Unknown lesson in default path: ${id}`);
+  return {
+    href: `/nodes/${id}`,
+    eyebrow: `${id} · ${found.track.short}`,
+    title: title ?? found.node.title,
+    seconds: totalLayerSeconds(found.node.layerSeconds),
+  };
+}
+
 const DEFAULT_PATH: DefaultStep[] = [
-  { href: "/nodes/A3", eyebrow: "A3 · Money", title: "How banks create money", time: "25 min", star: true },
-  { href: "/nodes/C5", eyebrow: "C5 · Macro", title: "Rates as the price of time", time: "20 min" },
-  { href: "/regime", eyebrow: "H1 · Leverage", title: "Read the regime now", time: "15 min" },
-  { href: "/nodes/F2", eyebrow: "F2 · Crises", title: "Replay the 2008 GFC", time: "30 min" },
-  { href: "/playbook", eyebrow: "◇ Output", title: "Build your playbook", time: "15 min" },
+  lessonStep("A3"),
+  lessonStep("C5"),
+  { href: "/regime", eyebrow: "Regime dashboard", title: "Read the regime now" },
+  lessonStep("F2", "Replay the 2008 crisis"),
+  { href: "/playbook", eyebrow: "Playbook", title: "Build your playbook" },
 ];
 
 export default function Home() {
-  const totalMinutes = TRACK_ORDER.reduce(
-    (sum, l) =>
-      sum + TRACKS[l].nodes.reduce((s, n) => s + parseInt(n.time, 10), 0),
-    0,
-  );
-  const readyCount = TRACK_ORDER.reduce(
-    (sum, l) =>
-      sum + TRACKS[l].nodes.filter((n) => n.status === "ready").length,
-    0,
-  );
+  const ready = TRACK_ORDER.flatMap((letter) => TRACKS[letter].nodes.filter((node) => node.status === "ready"));
+  const pathSeconds = DEFAULT_PATH.reduce((total, step) => total + (step.seconds ?? 0), 0);
 
   return (
     <>
@@ -78,11 +76,9 @@ export default function Home() {
               className="text-lg text-ink-2 leading-relaxed max-w-2xl"
               style={{ fontFamily: "var(--cw-serif)" }}
             >
-              Every concept comes in three layers — a thirty-second answer, a
-              five-minute working model you can manipulate, and a twenty-minute
-              deep dive with sources. Every concept ends with the only question
-              that matters:{" "}
-              <em>so what does this change about a decision you actually make?</em>
+              Every concept comes in three layers. Start with the pocket answer,
+              explore the working model, or read the full picture with sources.
+              Each lesson connects the idea to a decision you can examine.
             </p>
           </div>
 
@@ -93,8 +89,8 @@ export default function Home() {
             <Stat label="Concept nodes" value={String(TOTAL_NODES)}>
               Each in three layers — pocket, working, full.
             </Stat>
-            <Stat label="Ready · total minutes" value={`${readyCount} · ${totalMinutes}`}>
-              Built depth-first; new nodes ship complete.
+            <Stat label="Estimated study time" value={formatStudyTime(totalStudySeconds(ready))}>
+              All layers of the available lessons.
             </Stat>
           </aside>
         </section>
@@ -115,7 +111,7 @@ export default function Home() {
               className="text-[11px] text-ink-3"
               style={{ fontFamily: "var(--cw-mono)", letterSpacing: "0.08em" }}
             >
-              ~ 1h 50m total
+              About {formatStudyTime(pathSeconds)} of lessons, plus the tools
             </span>
           </div>
           <p
@@ -140,7 +136,6 @@ export default function Home() {
                     <span>
                       {String(i + 1).padStart(2, "0")} · {step.eyebrow}
                     </span>
-                    {step.star && <span className="text-gold-deep">★</span>}
                   </div>
                   <h3
                     className="text-base mb-2 leading-snug"
@@ -148,15 +143,15 @@ export default function Home() {
                   >
                     {step.title}
                   </h3>
-                  <div
+                  {step.seconds !== undefined && <div
                     className="text-[10px] uppercase text-ink-3 mt-3 pt-2 border-t border-rule"
                     style={{ fontFamily: "var(--cw-mono)", letterSpacing: "0.08em" }}
                   >
-                    {step.time}
+                    About {formatStudyTime(step.seconds)}
                     {i === 0 && (
                       <span className="text-gold-deep ml-2">start here</span>
                     )}
-                  </div>
+                  </div>}
                 </Link>
               </li>
             ))}

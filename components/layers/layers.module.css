@@ -523,6 +523,16 @@
   line-height: 1.4;
   margin: 2px 0;
 }
+.srcTitle a,
+.cite a {
+  color: var(--gold-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+.cite {
+  font-size: 0.8em;
+  color: var(--ink-3);
+}
 .srcYear {
   font-family: var(--cw-mono);
   font-size: 10.5px;

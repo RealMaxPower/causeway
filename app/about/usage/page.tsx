@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Topbar, Crumb } from "@/components/chrome/Topbar";
 import { Footer } from "@/components/chrome/Footer";
 import { TRACK_ORDER, TRACKS, TOTAL_NODES } from "@/lib/tracks";
+import { formatStudyTime, totalStudySeconds } from "@/lib/layer";
 
 export const metadata = {
   title: "Usage signals · Causeway",
@@ -24,10 +25,7 @@ export const metadata = {
 export default function UsagePage() {
   const widgetCount = 21;
   const widgetNodes = ["A3", "A5", "A6", "C2", "C4", "C5", "D2", "D4", "F2", "G1", "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8"];
-  const minutes = TRACK_ORDER.reduce(
-    (s, l) => s + TRACKS[l].nodes.reduce((m, n) => m + parseInt(n.time, 10), 0),
-    0,
-  );
+  const seconds = totalStudySeconds(TRACK_ORDER.flatMap((letter) => TRACKS[letter].nodes));
   const contested = TRACK_ORDER.flatMap((l) =>
     TRACKS[l].nodes.filter((n) => n.topicContested),
   );
@@ -83,7 +81,7 @@ export default function UsagePage() {
           <Stat label="Concept nodes" value={String(TOTAL_NODES)} sub="All shipped, 3 layers each" />
           <Stat label="Tracks" value={String(TRACK_ORDER.length)} sub="A → H" />
           <Stat label="Bespoke widgets" value={String(widgetCount)} sub={`Live on ${widgetNodes.length} nodes`} />
-          <Stat label="Total reading minutes" value={String(minutes)} sub="If you read every node end-to-end" />
+          <Stat label="Estimated study time" value={formatStudyTime(seconds)} sub="All three layers across the catalog" />
         </section>
 
         <section className="mb-12">
@@ -142,6 +140,10 @@ export default function UsagePage() {
             <li>
               Your reading progress and saved Playbook live in your browser.
               Sharing or exporting a Playbook can include the notes you entered.
+            </li>
+            <li>
+              Learning events contain a lesson ID and the selected layer, or a versioned check ID
+              and whether your first submission on the open check was correct.
             </li>
             <li>Tutor cost records contain the model and the cost calculated from token usage.</li>
           </ul>

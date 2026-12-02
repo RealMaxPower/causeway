@@ -10,6 +10,8 @@
  * not here, so this module stays content-pure.
  */
 
+import type { LayerSeconds } from "./layer";
+
 export type NodeStatus = "ready" | "drafted";
 export type TrackLetter = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H";
 
@@ -17,7 +19,9 @@ export interface ConceptNode {
   id: string;
   title: string;
   pocket: string;
-  time: string;
+  layerSeconds: LayerSeconds;
+  learningObjective: string;
+  interactionObjective: string;
   /** Port state: is the MDX/component shipped (ready) or still pocket-only (drafted)? */
   status: NodeStatus;
   /**
@@ -58,7 +62,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Why money exists",
         pocket:
           "Barter is a myth — there's no archaeological record of a society that ran on it. Debt and credit came first. Money emerged later as a unit for measuring obligations to the temple, the king, and each other. Knowing this changes how you read every monetary debate.",
-        time: "5 min",
+        layerSeconds: { 1: 30, 2: 120, 3: 120 },
+        learningObjective: "Distinguish early credit records from the barter origin story.",
+        interactionObjective: "Compare what the historical examples support about the origins of money.",
         status: "ready",
       },
       {
@@ -66,7 +72,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Three jobs of money",
         pocket:
           "Money is three jobs in one object: medium of exchange, unit of account, store of value. The same dollar bill is doing all three; most monetary debates are really debates about which job the system should optimise for.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 120 },
+        learningObjective: "Distinguish the three jobs money performs.",
+        interactionObjective: "Compare how the same instrument can perform one job well and another poorly.",
         status: "ready",
       },
       {
@@ -74,7 +82,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "How banks create money",
         pocket:
           "When a bank issues a loan, it doesn't lend out a saver's deposit — it writes a new deposit into your account. Money is created by the act of lending and destroyed by the act of repayment.",
-        time: "13 min",
+        layerSeconds: { 1: 30, 2: 360, 3: 300 },
+        learningObjective: "Explain how a loan creates a deposit on a bank balance sheet.",
+        interactionObjective: "Issue and repay a loan in the sandbox and compare both sides of the ledger.",
         status: "ready",
         star: true,
       },
@@ -83,7 +93,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Central banks & the base",
         pocket:
           "Two issuers exist in modern economies: the central bank (currency + bank reserves — the 'monetary base') and commercial banks (deposits, the money you actually spend). Most money is the second kind. This is the single most surprising fact in monetary economics for non-specialists.",
-        time: "11 min",
+        layerSeconds: { 1: 45, 2: 300, 3: 180 },
+        learningObjective: "Distinguish bank deposits from currency and reserves.",
+        interactionObjective: "Compare how a loan, a cash withdrawal, and asset purchases affect the two ledgers.",
         status: "ready",
         star: true,
       },
@@ -92,7 +104,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Inflation & deflation",
         pocket:
           "Inflation isn't 'prices going up' — it's the unit of account losing purchasing power across a basket. Deflation is the same arrow reversed, and is more dangerous than inflation because debt burdens grow against falling nominal income. Two honest economists can disagree about whether either is happening because they're disagreeing about the basket.",
-        time: "10 min",
+        layerSeconds: { 1: 30, 2: 240, 3: 180 },
+        learningObjective: "Distinguish a relative price change from a rise in the general price level.",
+        interactionObjective: "Compare what the basket measures, then try a different inflation path.",
         status: "ready",
       },
       {
@@ -100,7 +114,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Currency & the dollar",
         pocket:
           "The dollar smiles: it rallies when the US does exceptionally well AND when the world does exceptionally badly, only weakening in the boring middle. Every EM crisis since the 1980s is also a strong-dollar event. Knowing which side of the smile you're on predicts most global stress.",
-        time: "12 min",
+        layerSeconds: { 1: 45, 2: 300, 3: 240 },
+        learningObjective: "Explain why the dollar can strengthen in very different environments.",
+        interactionObjective: "Compare historical presets and identify which forces support the dollar in each case.",
         status: "ready",
         star: true,
       },
@@ -121,7 +137,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Supply and demand, properly",
         pocket:
           "Not 'two crossing lines.' Supply and demand are two distributions of willingness — to sell, to buy — meeting at a price that clears the most desperate of each. Re-derive it once and you'll never read a price the same way.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 120 },
+        learningObjective: "Explain how buyer and seller constraints shape the trades that occur.",
+        interactionObjective: "Shift supply or demand and observe how the price and traded quantity respond.",
         status: "ready",
         star: true,
       },
@@ -130,7 +148,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Price as information",
         pocket:
           "A price compresses millions of distributed decisions into one number. That's its magic. It is also why prices fail when distributed decisions are bad — bubbles, panics, and externalities.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 120 },
+        learningObjective: "Explain what prices reveal and which information they can miss.",
+        interactionObjective: "Vary the quality of information and compare the resulting prices.",
         status: "ready",
         star: true,
       },
@@ -139,7 +159,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "When markets fail",
         pocket:
           "Externalities, public goods, asymmetric information, market power. The four canonical failure modes. Real-world failures are usually combinations of all four.",
-        time: "6 min",
+        layerSeconds: { 1: 30, 2: 120, 3: 120 },
+        learningObjective: "Recognize the mechanism behind common market failures.",
+        interactionObjective: "Classify examples by whether costs, information, or market power distort the outcome.",
         status: "ready",
       },
       {
@@ -147,7 +169,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "What clears markets when prices can't",
         pocket:
           "Queues, rationing, relationships, status, regulation. Every economy has some markets and some non-market clearing. Knowing which is which prevents a lot of bad arguments.",
-        time: "6 min",
+        layerSeconds: { 1: 30, 2: 120, 3: 120 },
+        learningObjective: "Explain why institutions allocate some goods through rules.",
+        interactionObjective: "Compare price clearing with rationing and queues in the lesson examples.",
         status: "ready",
       },
     ],
@@ -167,7 +191,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "GDP, properly",
         pocket:
           "GDP measures market activity, sliced three ways — production, expenditure, income — that have to come out equal. It is the agreed-upon scoreboard, not a measure of welfare. Once you see the lenses, every macro debate becomes legible.",
-        time: "5 min",
+        layerSeconds: { 1: 30, 2: 180, 3: 120 },
+        learningObjective: "Distinguish measured output from welfare and unpaid activity.",
+        interactionObjective: "Compare how different activities change the GDP calculation.",
         status: "ready",
         star: true,
       },
@@ -176,7 +202,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "The business cycle",
         pocket:
           "Booms end because they exhaust their own preconditions — too much credit, too tight a labor market, too elevated asset prices. The recession that follows is the system reverting to a sustainable state, painfully.",
-        time: "13 min",
+        layerSeconds: { 1: 60, 2: 360, 3: 300 },
+        learningObjective: "Interpret leading, coincident, and lagging evidence about a cycle.",
+        interactionObjective: "Move through the cycle and compare how different indicator groups lead or lag.",
         status: "ready",
         star: true,
       },
@@ -185,7 +213,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Unemployment, three ways",
         pocket:
           "Frictional, structural, cyclical. Only the third one responds to demand stimulus. Mistaking one for another is how policy makes recessions worse.",
-        time: "6 min",
+        layerSeconds: { 1: 30, 2: 150, 3: 150 },
+        learningObjective: "Distinguish frictional, structural, and cyclical unemployment.",
+        interactionObjective: "Compare the three mechanisms and identify which one responds to weaker demand.",
         status: "ready",
       },
       {
@@ -193,7 +223,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Inflation regimes",
         pocket:
           "Demand-pull, cost-push, expectations-driven, fiscal-dominant. Same headline number, four different causes, four different cures. Knowing which one you're in is the whole game.",
-        time: "10 min",
+        layerSeconds: { 1: 30, 2: 240, 3: 150 },
+        learningObjective: "Distinguish demand-driven inflation from a supply disruption.",
+        interactionObjective: "Test the presets and compare what happens to output and prices.",
         status: "ready",
       },
       {
@@ -201,7 +233,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Rates as the price of time",
         pocket:
           "A central bank changes one number — the policy rate. Treasuries, mortgages, credit, equities, the dollar, jobs, prices all respond — but at different speeds. The 'long and variable lags' are the whole story.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 120 },
+        learningObjective: "Explain why a policy-rate change reaches markets and households at different speeds.",
+        interactionObjective: "Compare how the transmission channels respond to the same rate change.",
         status: "ready",
       },
     ],
@@ -221,7 +255,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Comparative advantage — and the modern critiques",
         pocket:
           "Ricardo's argument is correct under tight assumptions that real economies often violate. The textbook version is right; the policy debates are about whether the assumptions hold.",
-        time: "6 min",
+        layerSeconds: { 1: 30, 2: 180, 3: 120 },
+        learningObjective: "Explain comparative advantage with opportunity cost.",
+        interactionObjective: "Compare specialization outcomes as relative production costs change.",
         status: "ready",
       },
       {
@@ -229,7 +265,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Balance of payments without tears",
         pocket:
           "Every country's external accounts must balance to zero, by accounting identity. Trade deficits are matched by capital surpluses. 'We are running a trade deficit' and 'we are receiving foreign investment' are the same sentence.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 150 },
+        learningObjective: "Relate a current-account balance to saving and investment.",
+        interactionObjective: "Change saving or investment and observe how the identity adjusts.",
         status: "ready",
         star: true,
       },
@@ -238,7 +276,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Supply chains as financial structures",
         pocket:
           "A modern supply chain isn't just goods moving — it's working capital, trade credit, and inventory finance. Disruptions are usually credit events that look like physical events.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 120, 3: 120 },
+        learningObjective: "Explain how financing can interrupt trade independently of transport.",
+        interactionObjective: "Trace how a bank withdrawing trade credit affects the importer and exporter.",
         status: "ready",
       },
       {
@@ -246,7 +286,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Capital flows & sudden stops",
         pocket:
           "Foreign money rushes in for years, then flips. The reversal — the 'sudden stop' — is the canonical script of emerging-market crises since 1994. Recognising the diagnostics (CA deficit, short-term FX debt, reserve cover) is the entire alarm system.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 150 },
+        learningObjective: "Explain why a reversal of capital inflows strains a balance sheet.",
+        interactionObjective: "Compare the response to a sudden stop across different policy settings.",
         status: "ready",
         star: true,
       },
@@ -255,7 +297,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Tariffs and industrial policy",
         pocket:
           "A tariff is a tax on your own consumers paid to defend your own producers. Whether that's smart depends entirely on which producers and over what time horizon — i.e. it is a political choice, not an economic one.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 150, 3: 120 },
+        learningObjective: "Distinguish who pays a tariff at the border from who bears its economic cost.",
+        interactionObjective: "Trace a tariff through importers, sellers, and customers in the examples.",
         status: "ready",
       },
     ],
@@ -275,7 +319,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Fiscal basics",
         pocket:
           "Debt/GDP follows one equation: it grows by r − g, plus the primary deficit. When growth beats interest, debt erodes; when interest beats growth, debt compounds. Three knobs, thirty years, the whole drama of public finance.",
-        time: "7 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 180 },
+        learningObjective: "Explain how growth, interest costs, and fiscal balances affect public debt.",
+        interactionObjective: "Change the assumptions and compare the debt paths.",
         status: "ready",
         star: true,
       },
@@ -284,7 +330,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Central banks compared",
         pocket:
           "The Fed, ECB, BoE, BoJ, PBoC have very different mandates, governance, tools, and audiences. Treating them as equivalent is the most common error in commentary.",
-        time: "7 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 180 },
+        learningObjective: "Explain how mandates shape monetary policy and how market rates reach mortgage offers.",
+        interactionObjective: "Compare the Fed and ECB when inflation and employment send conflicting signals.",
         status: "ready",
       },
       {
@@ -292,7 +340,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "The Bretton Woods siblings",
         pocket:
           "IMF (lender of last resort), World Bank (development finance), BIS (central bankers' central bank), WTO (rules). Built in 1944 for a world that no longer exists; still running it anyway.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 150, 3: 120 },
+        learningObjective: "Distinguish the roles of international economic institutions.",
+        interactionObjective: "Match cases of crisis lending, development finance, and trade disputes to the relevant institution.",
         status: "ready",
       },
       {
@@ -300,7 +350,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Reserve currencies — what makes one",
         pocket:
           "Liquidity, rule of law, deep capital markets, and the willingness of the issuer to run external deficits. Few currencies meet all four. The dollar is the only one that meets all four overwhelmingly.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 150, 3: 120 },
+        learningObjective: "Explain why depth, liquidity, and trust matter to reserve-currency users.",
+        interactionObjective: "Compare which conditions support widespread use of a currency.",
         status: "ready",
       },
       {
@@ -308,7 +360,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Sanctions architecture",
         pocket:
           "Modern sanctions are a feature of dollar-clearing infrastructure. Every cross-border dollar transaction touches a US bank, which makes US sanctions globally enforceable in a way no other country's are.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 150, 3: 150 },
+        learningObjective: "Explain how sanctions travel through correspondent banks and financial claims.",
+        interactionObjective: "Follow a payment through the institutions that can block it.",
         status: "ready",
       },
     ],
@@ -327,8 +381,10 @@ export const TRACKS: Record<TrackLetter, Track> = {
         id: "F1",
         title: "Anatomy of a crisis",
         pocket:
-          "Same template every time: leverage build-up, complacency, trigger, panic, contagion, intervention, blame. The names change; the structure doesn't.",
-        time: "5 min",
+          "Use six stages to trace how fragility builds, a funding run spreads, and authorities respond. The stages can overlap in a real crisis.",
+        layerSeconds: { 1: 45, 2: 180, 3: 150 },
+        learningObjective: "Distinguish a crisis trigger, panic, contagion, and response.",
+        interactionObjective: "Trace a local funding loss through the six stages and locate evidence of contagion.",
         status: "ready",
         star: true,
       },
@@ -337,7 +393,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Replay 2008",
         pocket:
           "Aug 2007 → Mar 2009, month by month. Compare what was visible to a normal observer to what was happening underneath that almost nobody could see.",
-        time: "11 min",
+        layerSeconds: { 1: 45, 2: 360, 3: 180 },
+        learningObjective: "Explain how fragile funding spread losses during the financial crisis.",
+        interactionObjective: "Scrub through crisis stages and compare policy responses in the counterfactual.",
         status: "ready",
         star: true,
       },
@@ -346,7 +404,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Bubble detection",
         pocket:
           "You can't reliably call the top, but you can size leverage, valuation, and credit growth. Bubbles are visible as risk; the timing is the part that's unknowable.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 120 },
+        learningObjective: "Recognize signs of a bubble and explain the limits of timing them.",
+        interactionObjective: "Change the signals and compare their effect on the diagnostic.",
         status: "ready",
       },
       {
@@ -354,7 +414,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Debt cycles, long and short",
         pocket:
           "Short cycles run on credit (5–8y); long cycles run on debt levels (50–75y). The first is what monetary policy responds to. The second is what restructures or inflates eventually, regardless of policy.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 150 },
+        learningObjective: "Distinguish short credit cycles from longer debt adjustment.",
+        interactionObjective: "Compare how leverage and repayment pressures change the path of spending.",
         status: "ready",
       },
     ],
@@ -374,7 +436,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Inequality, properly",
         pocket:
           "Inequality is a shape, not a number. The Lorenz curve sketches the shape — how much of the income the bottom 50% earn, the top 10%, the top 1%. The Gini compresses it into one digit and hides which slice is doing the inequality. Two countries can share a Gini and need opposite policies.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 150 },
+        learningObjective: "Read the distribution of incomes behind a summary inequality measure.",
+        interactionObjective: "Compare two Lorenz curves with similar summary values and different shapes.",
         status: "ready",
         star: true,
       },
@@ -383,7 +447,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Trade policy as a macro variable",
         pocket:
           "Tariffs aren't a step change, they're a band. A 10% MFN is rounding; a 60% MFN is a different regime. Read with reshoring capex and the bipartisan continuity of the toolkit (Section 301, IRA, CHIPS, export controls), trade policy is a durable macro variable — not an episode.",
-        time: "9 min",
+        layerSeconds: { 1: 60, 2: 210, 3: 180 },
+        learningObjective: "Distinguish growth in total trade from changes in its composition.",
+        interactionObjective: "Compare trade levels and composition before interpreting reshoring.",
         status: "ready",
       },
       {
@@ -391,7 +457,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Energy transition as macro shock",
         pocket:
           "A cleaner energy system is also a more capital-intensive one — front-loaded investment, back-loaded payoff. That's an inflation profile, not a deflation profile, regardless of which side you're rooting for.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 120, 3: 120 },
+        learningObjective: "Distinguish short-run investment costs from long-run operating costs.",
+        interactionObjective: "Compare the channels affecting prices at different points in an energy transition.",
         status: "ready",
       },
       {
@@ -399,7 +467,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Demographics is destiny (slowly)",
         pocket:
           "Aging is the slowest-moving variable in macro and the most predictable. It pushes labor up, savings up, real rates down, fiscal stress up. The whole world is getting older; the rates are different.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 120 },
+        learningObjective: "Explain how age structure changes labor supply and fiscal pressures.",
+        interactionObjective: "Compare populations at different ages and identify which pressures shift.",
         status: "ready",
       },
       {
@@ -407,7 +477,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "AI and labor",
         pocket:
           "The honest answer: nobody knows. The dishonest answers come from anyone with a confident number. Track G holds the disagreement up to the light instead of resolving it.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 120, 3: 150 },
+        learningObjective: "Distinguish the effects of task substitution and productivity growth.",
+        interactionObjective: "Compare what different assumptions imply for jobs and wages.",
         status: "ready",
         topicContested: true,
       },
@@ -416,7 +488,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Digital money: CBDCs, stablecoins, the rest",
         pocket:
           "The technical debate is small. The political debate — who can program your money, who can see your transactions, who can confiscate them — is enormous and largely under-discussed.",
-        time: "6 min",
+        layerSeconds: { 1: 45, 2: 120, 3: 150 },
+        learningObjective: "Distinguish payment design choices from decisions about privacy and control.",
+        interactionObjective: "Compare the governance trade-offs across the designs described.",
         status: "ready",
         topicContested: true,
       },
@@ -437,7 +511,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Reading the regime",
         pocket:
           "Read inflation, interest rates, labor, and credit separately: each level, its dated change, and the source's freshness. Evidence coverage describes available observations, not confidence or a turning point.",
-        time: "11 min",
+        layerSeconds: { 1: 60, 2: 240, 3: 240 },
+        learningObjective: "Separate a macro indicator’s level from its recent movement.",
+        interactionObjective: "Change the reference assumptions and test whether the regime reading holds.",
         status: "ready",
         star: true,
       },
@@ -446,7 +522,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Saving in this regime",
         pocket:
           "There is no asset that always wins. Stocks dominate in disinflationary booms; long bonds in disinflationary downturns; gold and commodities in stagflation. Cash never dominates; it survives. The 2022 lesson: 60/40 fails when both halves are wrong for the regime at once.",
-        time: "11 min",
+        layerSeconds: { 1: 60, 2: 300, 3: 180 },
+        learningObjective: "Explain how growth and inflation combine into different regimes.",
+        interactionObjective: "Compare the same asset across the four regimes and examine its exposure.",
         status: "ready",
         star: true,
       },
@@ -455,7 +533,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Housing as a financial decision",
         pocket:
           "Your fixed-rate mortgage is itself an asset. Selling to chase a lower rate elsewhere usually destroys more value than it creates. Refinance windows reopen on a 3–5y cadence.",
-        time: "13 min",
+        layerSeconds: { 1: 60, 2: 390, 3: 210 },
+        learningObjective: "Compare renting and owning on the same financial assumptions.",
+        interactionObjective: "Vary the holding period and financing costs to see when the comparison changes.",
         status: "ready",
         star: true,
       },
@@ -464,7 +544,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Career, by sector cyclicality",
         pocket:
           "Knowledge work, finance, autos, construction, healthcare, public sector — each runs on its own clock. Negotiating leverage is highest just before your sector's hiring cycle turns.",
-        time: "9 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 150 },
+        learningObjective: "Explain why hiring leverage can vary by sector and point in the cycle.",
+        interactionObjective: "Compare the sector signals and identify the assumptions driving the score.",
         status: "ready",
       },
       {
@@ -472,7 +554,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Big-ticket purchases & their financing",
         pocket:
           "List price moves slowly; dealer incentives and financing rates move fast. Watch the second pair, not the first.",
-        time: "9 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 150 },
+        learningObjective: "Distinguish sticker price from incentives and financing costs.",
+        interactionObjective: "Compare purchase timing under different rebates and loan terms.",
         status: "ready",
       },
       {
@@ -480,7 +564,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Currency exposure you didn't know you had",
         pocket:
           "Foreign trips, foreign assets, foreign-denominated income. Hedging is cheap when the dollar is strong; expensive when it's weak. Most people do it backwards.",
-        time: "9 min",
+        layerSeconds: { 1: 45, 2: 180, 3: 150 },
+        learningObjective: "Identify currency exposure from a known future expense.",
+        interactionObjective: "Compare leaving an expense exposed with buying the currency gradually.",
         status: "ready",
       },
       {
@@ -488,7 +574,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Debt, used well",
         pocket:
           "Borrowing against an appreciating asset at a fixed real rate is one of the most powerful tools available to a normal household — and the most overused, on the wrong assets.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 150 },
+        learningObjective: "Explain why the asset, payment schedule, and refinancing terms matter to leverage.",
+        interactionObjective: "Stress-test borrowing assumptions and compare how the debt burden changes.",
         status: "ready",
       },
       {
@@ -496,7 +584,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Portfolio under regime change",
         pocket:
           "Duration is your single biggest portfolio dial. Extending duration into a cuts cycle is the canonical late-cycle move; doing it too early is the canonical mistake. Stagger.",
-        time: "10 min",
+        layerSeconds: { 1: 45, 2: 240, 3: 180 },
+        learningObjective: "Explain how duration changes exposure to interest-rate movements.",
+        interactionObjective: "Compare extending duration immediately with staggering the change.",
         status: "ready",
       },
       {
@@ -504,7 +594,9 @@ export const TRACKS: Record<TrackLetter, Track> = {
         title: "Crypto in a real portfolio",
         pocket:
           "Two honest readings of bitcoin coexist: a tail-risk asset (no cashflow, regulation-killable, 80%-drawdown-prone) and a reserve-asset candidate (fixed supply, network effects, dollar-debasement hedge). Sizing differs by an order of magnitude. The right allocation depends on which reading you believe — and what happens to the portfolio if you're wrong.",
-        time: "13 min",
+        layerSeconds: { 1: 60, 2: 330, 3: 240 },
+        learningObjective: "Compare competing interpretations of bitcoin and their downside assumptions.",
+        interactionObjective: "Vary a hypothetical position and compare how a large drawdown affects the portfolio.",
         status: "ready",
         topicContested: true,
       },

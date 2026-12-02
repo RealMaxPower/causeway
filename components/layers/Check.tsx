@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { track } from "@/lib/analytics";
+import { trackLearning } from "@/lib/analytics";
+import { assessmentId, DEFAULT_ASSESSMENT_KEY } from "@/lib/learning";
 import styles from "./check.module.css";
 
 export interface CheckOption {
@@ -15,6 +16,8 @@ export interface CheckOption {
 }
 
 export interface CheckProps {
+  /** Stable, versioned key within the node. */
+  assessmentKey?: string;
   question: string;
   options: CheckOption[];
   /** Optional pointer back into the brief for re-reading. */
@@ -27,13 +30,14 @@ export interface CheckProps {
  * the per-option explanation. No persistence — each instance is its own
  * little self-test.
  */
-export function Check({ question, options, seeAlso }: CheckProps) {
+export function Check({ assessmentKey = DEFAULT_ASSESSMENT_KEY, question, options, seeAlso }: CheckProps) {
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [analyticsFired, setAnalyticsFired] = useState(false);
   const legendId = useId();
   const groupName = useId();
   const pathname = usePathname();
+  const nodeId = pathname?.match(/^\/nodes\/([A-H][1-9]\d{0,2})\/?$/i)?.[1]?.toUpperCase();
 
   const correctIndex = useMemo(
     () => options.findIndex((o) => o.correct === true),
@@ -44,11 +48,11 @@ export function Check({ question, options, seeAlso }: CheckProps) {
   function reveal() {
     if (picked === null || revealed) return;
     setRevealed(true);
-    if (!analyticsFired) {
-      const match = pathname?.match(/\/nodes\/([A-Za-z0-9]+)/);
-      const nodeId = match ? match[1].toUpperCase() : "unknown";
-      track("check_attempt", {
+    if (!analyticsFired && nodeId) {
+      trackLearning({
+        name: "check_attempt",
         node: nodeId,
+        assessmentKey,
         correct: picked === correctIndex,
       });
       setAnalyticsFired(true);
@@ -61,7 +65,7 @@ export function Check({ question, options, seeAlso }: CheckProps) {
   }
 
   return (
-    <section className={styles.widget} aria-labelledby={legendId}>
+    <section className={styles.widget} aria-labelledby={legendId} id={nodeId ? assessmentId(nodeId, assessmentKey) ?? undefined : undefined}>
       <div className={styles.eyebrow}>Check yourself</div>
       <fieldset className={styles.fieldset}>
         <legend id={legendId} className={styles.question}>

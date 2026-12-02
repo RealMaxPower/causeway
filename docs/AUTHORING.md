@@ -7,7 +7,7 @@ Adding one touches **three files**. Skim, copy from an existing node, ship.
 
 1. Append a `ConceptNode` to `lib/tracks.ts` for the track you're growing.
 2. Create `content/nodes/<id>.mdx` with the four exports.
-3. Run `pnpm build:corpus` and commit the regenerated `lib/search-corpus.generated.ts`.
+3. Run `pnpm check:links` and `pnpm build:corpus`. Include the regenerated `lib/search-corpus.generated.ts` in the reviewed diff.
 
 That's it. Routing, the side-nav listing, search, and the see-also rail all pick up the new node automatically.
 
@@ -21,23 +21,25 @@ That's it. Routing, the side-nav listing, search, and the see-also rail all pick
   id: "H9",
   title: "Crypto in a real portfolio",
   pocket: "Two honest readings of bitcoin coexist… (~ one sentence used as the SSR fallback before MDX loads)",
-  time: "20 min",
+  layerSeconds: { 1: 60, 2: 330, 3: 240 },
+  learningObjective: "Compare two readings of bitcoin and their downside assumptions.",
+  interactionObjective: "Vary a hypothetical position and compare the effect of a drawdown.",
   status: "ready",        // "ready" | "drafted"
   topicContested: true,   // optional · flags genuinely contested literature
   star: false,            // optional · recommended starting point in the track
 },
 ```
 
-The `ConceptNode` interface lives at the top of `lib/tracks.ts`. Required fields: `id`, `title`, `pocket`, `time`, `status`. Optional: `topicContested`, `star`.
+Set each layer's estimate in seconds. Read the prose, try the model or comparison, and allow time for the check. Exclude optional off-page exercises. The lesson, track, catalog, and home cards use these estimates. Describe what the reader should be able to explain and what they should try in the working model.
 
 ---
 
 ## Step 2 · Author `content/nodes/<id>.mdx`
 
-Every MDX node exports four named values. Copy the skeleton from a recently shipped node — **`content/nodes/H7.mdx`** and **`content/nodes/H9.mdx`** are the canonical templates.
+Every ready lesson exports `meta`, `L1Body`, `L2Body`, and `L3Body`. Use the following structure. E2 and F1 show claim citations and versioned checks in real lessons.
 
 ```tsx
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 // import any widget you embed:
 // import { CryptoSizer } from "@/components/widgets/crypto-sizer";
 
@@ -55,6 +57,7 @@ export const meta = {
     // 0–3 entries. Each `sub` should carry a source attribution.
   ],
   relatedNodes: ["H2", "H8", "G5"],   // 2–3 ids · feeds the see-also rail
+  // Set reviewedOn to the date of an editorial review of time-sensitive evidence.
 };
 
 export const L1Body = (
@@ -72,7 +75,7 @@ export const L2Body = (
     <L2Grid>
       <L2Step num="01" title="…">…</L2Step>
       <L2Step num="02" title="…">…</L2Step>
-      {/* …more steps… */}
+      {/* State the assumptions and give the reader one comparison to try. */}
       <Callout title="…" link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}>…</Callout>
     </L2Grid>
     {/* <SomeWidget /> · optional embedded widget — see docs/WIDGETS.md */}
@@ -84,13 +87,14 @@ export const L3Body = (
     <L3Grid sources={
       <Sources ids={["fred-cpiaucsl", "bis-borio-financial-cycle-2014"]} />
     }>
-      <h3>History</h3>
-      <p>…</p>
+      <h3>Evidence and limits</h3>
+      <p>Explain what the evidence supports and when the mechanism may fail. <Cite id="bis-borio-financial-cycle-2014" /></p>
       <Debate question="…">
         <DebateSide side="mainstream" who="● Position">…</DebateSide>
         <DebateSide side="heterodox" who="● Position">…</DebateSide>
       </Debate>
       <Check
+        assessmentKey="scenario-v1"
         question="…"
         options={[
           { label: "…", correct: true, explain: "Why this is right." },
@@ -122,22 +126,22 @@ All imported from `@/components/layers`.
 
 | Component | Props | Used in |
 | --- | --- | --- |
-| `L1` | `title`, `time?`, `children` | L1Body wrapper |
+| `L1` | `title`, `children` | L1Body wrapper |
 | `L1QA` | `question`, `children` | one Q+A pair inside L1 |
-| `L2` | `title`, `time?`, `children` | L2Body wrapper |
+| `L2` | `title`, `children` | L2Body wrapper |
 | `L2Grid` | `children`, `rail?` | two-column prose + optional rail |
 | `L2Step` | `num` ("01"…), `title`, `children` | numbered step |
 | `Callout` | `title`, `label?`, `link?: {to, text}`, `children` | "In your life" emphasis box |
 | `SideRail` | `title`, `children` | sticky rail (use with `KeyTerm`s) |
 | `KeyTerm` | `term`, `children` | glossary entry inside a SideRail |
-| `L3` | `title`, `time?`, `children` | L3Body wrapper |
+| `L3` | `title`, `children` | L3Body wrapper |
 | `L3Grid` | `children`, `sources?` | two-column prose + sources rail |
 | `Timeline` | `entries: { year, event }[]` | year-event timeline |
 | `Debate` | `question`, `label?`, `children` | live-debate box |
 | `DebateSide` | `side: "mainstream" \| "heterodox" \| string`, `who`, `children` | one side of the debate |
 | `Sources` | `entries?: SourceEntry[]`, `ids?: string[]` | L3 sources rail (mix both) |
-| `Cite` | `id` | inline citation resolving to `lib/sources.ts` |
-| `Check` | `question`, `options[]`, `seeAlso?` | end-of-L3 comprehension check |
+| `Cite` | `id`, `label?`, `asOf?` | claim citation resolving to `lib/sources.ts` |
+| `Check` | `question`, `options[]`, `assessmentKey?`, `seeAlso?` | versioned comprehension check |
 
 ---
 
@@ -209,9 +213,24 @@ Two paths.
 <Cite id="mehrling-new-lombard-street-2011" />
 ```
 
-`<Sources>` accepts both `entries` and `ids` and renders the union — mix freely.
+`<Sources>` links registered titles to their canonical URLs. Put `<Cite>` beside the claim it supports. Set `asOf` to an ISO date (`YYYY-MM-DD`) for a dated policy, data point, or other changing claim. Set `meta.reviewedOn` after checking the lesson's current evidence. The two dates can differ.
 
-`pnpm check:sources` HEAD-requests every registered URL and reports broken links. The PR-gating workflow runs it as a non-blocking job; transient publisher outages produce yellow warnings rather than red gates.
+`pnpm check:sources` tries HEAD, then one GET when needed. Each request has an eight-second deadline. The external check runs on a weekly schedule and supports manual dispatch.
+
+## Checks and learning events
+
+Give each scenario one defensible answer. Explain why it follows from the assumptions and why each distractor fails. `pnpm check:links` checks the catalog, MDX exports, date formats, references, objectives, distinct options, and the number of correct answers. Editorial review checks the reasoning.
+
+An existing check without a key uses `check-v1`. A lesson with multiple checks needs distinct keys such as `scenario-v1`. The assessment ID combines the node ID and key, as in `H9:scenario-v1`. Keep the key stable for editorial fixes and increment its version when the scenario or correct reasoning changes.
+
+Learning analytics accept only these fields.
+
+| Event | Fields | When it fires |
+| --- | --- | --- |
+| `layer_change` | `node`, `layer` | A reader chooses a layer |
+| `check_attempt` | `node`, `assessment`, `correct` | First submission on the mounted check |
+
+Keep learner notes, open-ended answers, financial inputs, and share URLs out of learning payloads. These events measure choices and checks. Use the declared interaction objective to design a meaningful model event during curriculum integration.
 
 ---
 
@@ -219,5 +238,5 @@ Two paths.
 
 - **Title in `<L1>`/`<L2>`/`<L3>`** doesn't need to match `tracks.ts` exactly — use a sub-heading that's more specific than the node title. Track-map listings use `tracks.ts`.
 - **`pocket`** is the SSR fallback used before the MDX hydrates. Keep it to one tight sentence.
-- **`time`** is the displayed reading time on the layer header; pick honest minutes (15/20/25/30).
+- **Layer time** comes from `layerSeconds` in the catalog.
 - **Static rendering** — every node is statically generated at build time via `app/nodes/[id]/page.tsx` and `allNodeIds()`. New nodes appear on the next build with no further wiring.

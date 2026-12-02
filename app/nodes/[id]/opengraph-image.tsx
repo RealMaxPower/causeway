@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { allNodeIds, findNode } from "@/lib/tracks";
+import { formatStudyTime, totalLayerSeconds } from "@/lib/layer";
 
 export const alt = "Causeway — concept node";
 export const size = { width: 1200, height: 630 };
@@ -32,7 +33,7 @@ export default async function Image({ params }: Params) {
     ? `Track ${found.track.letter} · ${found.track.name}`
     : "An explorable economy";
   const pocket = found?.node.pocket ?? "";
-  const time = found?.node.time ?? "";
+  const time = found ? formatStudyTime(totalLayerSeconds(found.node.layerSeconds)) : "";
   const displayId = found?.node.id ?? "";
 
   return new ImageResponse(

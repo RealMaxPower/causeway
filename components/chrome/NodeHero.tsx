@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { HeroStat, HeroClaim } from "@/content/nodes/_types";
+import { formatEvidenceDate, isEvidenceDate } from "@/lib/learning";
 
 export interface NodeHeroPrereq {
   id: string;
@@ -10,9 +11,7 @@ interface NodeHeroProps {
   trackLetter: string;
   trackShort: string;
   nodeId: string;
-  /** Reserved for the legacy whole-node duration; no longer rendered in the hero
-   * crumb (LayerSwitch now shows per-layer time, which is the more useful unit). */
-  time: string;
+  reviewedOn?: string;
   title: string;
   /** Optional bolder hero deck below the H1 (e.g. A3's wide hero). */
   deck?: string;
@@ -42,6 +41,7 @@ export function NodeHero({
   heroStatsLabel,
   heroClaim,
   prereq,
+  reviewedOn,
 }: NodeHeroProps) {
   const hasStats = heroStats && heroStats.length > 0;
   const hasClaim = Boolean(heroClaim);
@@ -68,6 +68,9 @@ export function NodeHero({
             <span className="text-gold-deep" aria-hidden>●</span>
             Node {nodeId}
           </span>
+          {isEvidenceDate(reviewedOn) && (
+            <span>Evidence reviewed <time dateTime={reviewedOn}>{formatEvidenceDate(reviewedOn)}</time></span>
+          )}
         </div>
         {prereq && (
           <p

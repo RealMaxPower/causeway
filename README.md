@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Verified commits](https://img.shields.io/badge/commits-signed-2da44e?style=flat-square&logo=github)](https://docs.github.com/en/authentication/managing-commit-signature-verification)
 
-Causeway is an interactive learning environment for global economics. Every concept comes in three layers — a thirty-second pocket answer, a five-minute working model you can manipulate, and a twenty-minute deep dive with sources. Every concept ends with the only question that matters: *so what does this change about a decision you actually make?*
+Causeway is an interactive learning environment for global economics. Every concept has a pocket answer, a working model, and a deeper treatment with sources. The lessons connect economic mechanisms to real decisions.
 
 It's for the economically curious non-economist — anyone who reads the news and wants the machine behind the headlines, taught through models you drive rather than diagrams you read.
 
@@ -22,11 +22,11 @@ It's for the economically curious non-economist — anyone who reads the news an
 
 ## The three-layer scaffold
 
-- **L1 — Pocket** (~30 s). One sentence answer to "what is this?", one sentence on "why care?", one animated visual.
-- **L2 — Working model** (~5 min). An interactive widget the user manipulates, interleaved with short prose and a "what this means for you" callout.
-- **L3 — Full picture** (~25 min). Historical context, debates, primary sources, optional math.
+- **L1 — Pocket.** The short answer and why it matters.
+- **L2 — Working model.** An example or an interactive model that explains the mechanism, with a link to a real decision.
+- **L3 — Full picture.** Historical context, debates, primary sources, and a comprehension check.
 
-A user must be able to stop at any layer without feeling pushed. Each layer is complete on its own.
+Each layer is complete on its own and shows an estimate based on the lesson's content.
 
 ![L2 working model — dragging the policy-rate slider updates every downstream channel live](docs/screenshots/l2-demo.gif)
 

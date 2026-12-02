@@ -5,6 +5,7 @@ import { SideNav } from "@/components/chrome/SideNav";
 import { MobileNav } from "@/components/chrome/MobileNav";
 import { Footer } from "@/components/chrome/Footer";
 import { TRACKS, TRACK_ORDER, type TrackLetter } from "@/lib/tracks";
+import { formatStudyTime, totalLayerSeconds, totalStudySeconds } from "@/lib/layer";
 
 export function generateStaticParams() {
   return TRACK_ORDER.map((letter) => ({ track: letter }));
@@ -26,7 +27,7 @@ export default async function TrackPage({ params }: PageProps) {
   const ready = t.nodes.filter((n) => n.status === "ready").length;
   const total = t.nodes.length;
   const pct = (ready / total) * 100;
-  const totalMin = t.nodes.reduce((s, n) => s + parseInt(n.time, 10), 0);
+  const totalTime = formatStudyTime(totalStudySeconds(t.nodes));
 
   const idx = TRACK_ORDER.indexOf(letter);
   const prev = idx > 0 ? TRACK_ORDER[idx - 1] : null;
@@ -97,7 +98,7 @@ export default async function TrackPage({ params }: PageProps) {
                 <span>Track {letter}</span>
                 <span className="text-gold-deep">●</span>
                 <span>
-                  {total} nodes · {totalMin} min total
+                  {total} nodes · about {totalTime} total
                 </span>
               </div>
               <h1
@@ -193,7 +194,7 @@ export default async function TrackPage({ params }: PageProps) {
                       {node.topicContested && (
                         <span style={{ color: "var(--gold-deep)" }}>◆ contested topic</span>
                       )}
-                      <span className="text-ink-3">{node.time}</span>
+                      <span className="text-ink-3">~ {formatStudyTime(totalLayerSeconds(node.layerSeconds))}</span>
                     </div>
                   </Link>
                 </li>

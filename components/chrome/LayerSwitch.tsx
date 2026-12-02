@@ -3,14 +3,14 @@
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useCallback, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
-import type { LayerNumber } from "@/lib/layer";
-import { track } from "@/lib/analytics";
+import { formatStudyTime, type LayerNumber, type LayerSeconds } from "@/lib/layer";
+import { trackLearning } from "@/lib/analytics";
 import { singleKeyShortcutsEnabled, useSingleKeyShortcuts } from "@/lib/keyboard-shortcuts";
 
 const LAYERS = [
-  { n: 1, label: "Pocket", duration: "30s" },
-  { n: 2, label: "Working model", duration: "5m" },
-  { n: 3, label: "Full picture", duration: "25m" },
+  { n: 1, label: "Pocket", detail: "the gist" },
+  { n: 2, label: "Working model", detail: "the mechanism" },
+  { n: 3, label: "Full picture", detail: "history and debate" },
 ] as const;
 
 const PLAIN_KEY = "cw:plain-mode";
@@ -19,6 +19,8 @@ const PLAIN_BODY_CLASS = "cw-plain";
 interface LayerSwitchProps {
   /** Current layer number, sourced from the parent (URL `?l=N` in practice). */
   layer: LayerNumber;
+  nodeId: string;
+  layerSeconds: LayerSeconds;
 }
 
 /**
@@ -26,7 +28,7 @@ interface LayerSwitchProps {
  * and survives refresh. Unmodified 1/2/3 shortcuts apply only outside editable
  * controls and overlays. These buttons choose reading depth, not tab panels.
  */
-export function LayerSwitch({ layer }: LayerSwitchProps) {
+export function LayerSwitch({ layer, nodeId, layerSeconds }: LayerSwitchProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -39,13 +41,9 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
       const params = new URLSearchParams(searchParams.toString());
       params.set("l", String(n));
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-      // Track depth choice so we can see which layers actually get used.
-      // pathname is /nodes/<id>; carry the id as a prop.
-      const match = pathname.match(/^\/nodes\/([A-Za-z0-9]+)/);
-      const nodeId = match ? match[1].toUpperCase() : "unknown";
-      track("layer_change", { layer: n, node: nodeId });
+      trackLearning({ name: "layer_change", layer: n, node: nodeId });
     },
-    [router, pathname, searchParams],
+    [router, pathname, searchParams, nodeId],
   );
 
   useEffect(() => {
@@ -99,7 +97,7 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
       role="group"
       aria-label="Choose depth"
     >
-      {LAYERS.map(({ n, label, duration }, i) => {
+      {LAYERS.map(({ n, label }, i) => {
         const active = layer === n;
         const isLast = i === LAYERS.length - 1;
         return (
@@ -107,8 +105,8 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
             key={n}
             type="button"
             aria-pressed={active}
-            aria-label={`L${n} · ${label} · ${duration}`}
-            onClick={() => switchTo(n as LayerNumber)}
+            aria-label={`L${n} · ${label} · about ${formatStudyTime(layerSeconds[n])}`}
+            onClick={() => switchTo(n)}
             className={`px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 transition-colors ${
               isLast ? "" : "border-r border-rule"
             } ${
@@ -123,7 +121,7 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
               {label}
             </span>
             <span className={`text-[10px] ${active ? "text-ink-surface-fg/70" : "text-ink-4"}`}>
-              · {duration}
+              · {formatStudyTime(layerSeconds[n], true)}
             </span>
           </button>
         );
@@ -151,9 +149,11 @@ export function LayerSwitch({ layer }: LayerSwitchProps) {
           >
             Pick your depth
           </div>
-          <p className="mb-1"><strong className="text-ink">L1 · Pocket</strong> — 30 seconds, the gist.</p>
-          <p className="mb-1"><strong className="text-ink">L2 · Working model</strong> — 5 minutes, the mechanism.</p>
-          <p className="mb-3"><strong className="text-ink">L3 · Full picture</strong> — 25 minutes, the history and debate.</p>
+          <ul className="mb-3 space-y-1">
+            {LAYERS.map(({ n, label, detail }) => (
+              <li key={n}><strong className="text-ink">L{n} · {label}</strong> · {detail} · about {formatStudyTime(layerSeconds[n])}</li>
+            ))}
+          </ul>
           <div className="border-t border-rule pt-3 mb-3">
             <label className="flex items-start gap-2 cursor-pointer mb-3">
               <input type="checkbox" checked={singleKeys} onChange={(event) => setSingleKeys(event.target.checked)} className="mt-0.5" />

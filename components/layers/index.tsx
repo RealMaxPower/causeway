@@ -13,7 +13,7 @@ export { Term } from "./Term";
 interface LayerHeadProps {
   layer: 1 | 2 | 3;
   title: string;
-  time: string;
+  time?: string;
 }
 
 function LayerHead({ layer, title, time }: LayerHeadProps) {
@@ -24,7 +24,7 @@ function LayerHead({ layer, title, time }: LayerHeadProps) {
         <span className={styles.lno}>Layer {layer} · {labels[layer]}</span>
         <h2>{title}</h2>
       </div>
-      <span className={styles.ltime}>{time}</span>
+      {time && <span className={styles.ltime}>{time}</span>}
     </div>
   );
 }
@@ -38,7 +38,7 @@ interface L1Props {
   children: ReactNode;
 }
 
-export function L1({ title, time = "~ 30s read", children }: L1Props) {
+export function L1({ title, time, children }: L1Props) {
   return (
     <section className={styles.frame}>
       <LayerHead layer={1} title={title} time={time} />
@@ -69,7 +69,7 @@ interface L2Props {
   children: ReactNode;
 }
 
-export function L2({ title, time = "~ 5 min", children }: L2Props) {
+export function L2({ title, time, children }: L2Props) {
   return (
     <section className={styles.frame}>
       <LayerHead layer={2} title={title} time={time} />
@@ -186,7 +186,7 @@ interface L3Props {
   children: ReactNode;
 }
 
-export function L3({ title, time = "~ 25 min", children }: L3Props) {
+export function L3({ title, time, children }: L3Props) {
   return (
     <section className={styles.frame}>
       <LayerHead layer={3} title={title} time={time} />
@@ -299,7 +299,7 @@ interface SourcesProps {
  * the missing entry — mirrors the Cite component's missing-id UX.
  */
 export function Sources({ entries = [], ids = [] }: SourcesProps) {
-  const rows: Array<{ key: string; who: string; title: string; year: string; missing?: boolean }> = [];
+  const rows: Array<SourceEntry & { key: string; url?: string; missing?: boolean }> = [];
 
   for (const e of entries) {
     rows.push({ key: `e:${e.title}`, who: e.who, title: e.title, year: e.year });
@@ -307,7 +307,7 @@ export function Sources({ entries = [], ids = [] }: SourcesProps) {
   for (const id of ids) {
     const s = getSource(id);
     if (s) {
-      rows.push({ key: `r:${id}`, who: s.who, title: s.title, year: s.year });
+      rows.push({ key: `r:${id}`, who: s.who, title: s.title, year: s.year, url: s.url });
     } else {
       rows.push({ key: `m:${id}`, who: "?", title: `[missing source: ${id}]`, year: "—", missing: true });
     }
@@ -323,7 +323,9 @@ export function Sources({ entries = [], ids = [] }: SourcesProps) {
           style={s.missing ? { color: "var(--cw-red)" } : undefined}
         >
           <div className={styles.srcWho}>{s.who}</div>
-          <div className={styles.srcTitle}>{s.title}</div>
+          <div className={styles.srcTitle}>
+            {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}
+          </div>
           <div className={styles.srcYear}>{s.year}</div>
         </div>
       ))}
