@@ -1,95 +1,97 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { PriceDiscovery } from "@/components/widgets/price-discovery";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
     lbl: "The framing",
-    text: "A price is millions of distributed decisions compressed into one number. When the underlying decisions are well-informed, the price is sharp; when they're not, the price is confidently wrong.",
-    sub: "Prices aggregate preferences and local supply honestly. They're bad at externalities and long-tail risks — those decisions never enter the bid.",
+    text: "Prices let buyers and sellers respond to changes they cannot observe directly. To learn what caused a price move, look beyond the price itself.",
+    sub: "Higher prices can reflect a supply disruption, new demand, or changed beliefs about the same good.",
   },
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        A price compresses millions of distributed decisions into one number. That&apos;s
-        its magic. It is also why prices fail when the underlying decisions are bad —
-        bubbles, panics, externalities.
+        A price reflects the offers buyers and sellers make given their
+        options, budgets and information. When tin gets more expensive,
+        a manufacturer has a reason to use less even before learning
+        what made the price rise.
       </L1QA>
       <L1QA question="Why should I care?">
-        Knowing what prices are good at — and what they&apos;re bad at — is the difference
-        between trusting and over-trusting the market signal. Most market failures
-        are misuses of a useful tool.
+        You can respond to a price today and still investigate its cause.
+        A high quote might be temporary. A low quote might conceal a repair
+        bill that the seller already knows about.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        What prices aggregate well · and poorly
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Private preferences (do I want it?)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>well</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Local supply conditions</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>well</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Externalities (effect on others)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>poorly</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Long-tail risk (rare disasters)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>poorly</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="What you can read from a price"
+      rows={[
+        { lbl: "Cost of buying another unit", v: "Compare with your options" },
+        { lbl: "What caused the change", v: "Check supply and demand" },
+        { lbl: "Hidden quality or harm", v: "Look for other evidence" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Prices as compressed knowledge">
+  <L2 title="Which information reaches the price?">
     <L2Grid>
-      <L2Step num="01" title="Hayek's central insight">
+      <L2Step num="01" title="A signal can travel without its cause">
         <p className="lede">
-          A price is millions of distributed decisions compressed into one number.
-          That&apos;s its magic — and the source of every market failure.
+          In 1945, Friedrich Hayek used tin as a thought experiment. A source of
+          tin could go away, or someone could find a valuable new use for it.
+          If the price rises, firms can economize on tin without tracing the
+          change back to its source.
+          {" "}<Cite id="hayek-use-of-knowledge-1945" label="Hayek, section VI" />
         </p>
         <p>
-          Hayek&apos;s 1945 essay made the case: no central planner can possibly
-          know what every household and firm in an economy knows about its own
-          situation. Prices solve this by aggregating those private bits of
-          information into a single signal anyone can act on.
-        </p>
-      </L2Step>
-
-      <L2Step num="02" title="Good information in, good price out">
-        <p>
-          When the underlying decisions are well-informed, prices are wonderful.
-          When they&apos;re systematically wrong — bubbles, panics, propaganda,
-          externalities — prices are wrong by exactly the amount the underlying
-          information is wrong, and <em>confidently so</em>.
+          The same price move is compatible with both stories. Separate
+          evidence about stock, shipments, or buyers can help distinguish
+          them.
         </p>
       </L2Step>
 
-      <L2Step num="03" title="A price is never the truth">
+      <L2Step num="02" title="Build a price from orders">
         <p>
-          <strong>The price is never the truth.</strong> It is the best estimate the
-          system can produce given the information actually being used. If you
-          know the information being used is bad, the price is bad too.
+          A <strong>bid</strong> is what a buyer offers to pay. An
+          <strong> ask</strong> is the price a seller requests. The model
+          sorts the bids high to low and the asks low to high. It matches
+          one unit at a time as long as the next bid covers the next ask.
         </p>
         <p>
-          The mistake is to read a price as an oracle. It&apos;s a poll. Polls
-          aggregate the views of their respondents. When respondents are
-          informed, careful, and varied, the poll is informative. When
-          they&apos;re panicked or under-informed, so is the poll.
+          Start at <strong>Baseline</strong>. Predict how <strong>Higher
+          bids</strong> changes the price with the same sellers. Then go
+          back to the baseline and select <strong>Noisier orders</strong>.
+          Check the traded quantity and how far the result is from the
+          dashed benchmark.
+        </p>
+      </L2Step>
+
+      <L2Step num="03" title="Ask what the orders leave out">
+        <p>
+          The benchmark uses the same model with no random changes to its
+          orders. It is an illustration, and real markets provide no such
+          reference. Random errors can offset one another, while a belief
+          shared by many buyers can move all their bids together.
+        </p>
+        <p>
+          Some information may be known to one side, like a hidden defect.
+          Costs borne by bystanders, like pollution, may be missing from
+          the orders even when both sides know about them.
         </p>
       </L2Step>
 
       <Callout
-        title="Trust prices on repeat-transacted things. Distrust them where information is thin."
-        link={{ to: "/nodes/F3", text: "F3 · Bubble detection" }}
+        title="Find out what a low sticker price includes"
+        link={{ to: "/nodes/H5", text: "H5 · Big-ticket purchases & their financing" }}
       >
         <p>
-          Trust prices on things people transact in repeatedly with full
-          information (groceries, gas). Distrust prices on things with rare
-          events or hidden costs (insurance, complex financial products, anything
-          with externalities). The closer a market is to the second list, the
-          more humility a price deserves.
+          When two used appliances cost different amounts, compare
+          condition, warranty, delivery and likely repairs. Those facts
+          help you decide whether the lower quote means a better deal.
         </p>
       </Callout>
     </L2Grid>
@@ -99,63 +101,64 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "hayek-use-of-knowledge-1945",
-            "fama-efficient-capital-markets-1970",
-            "shiller-irrational-exuberance",
-            "kahneman-thinking-fast-slow-2011",
-          ]}
-        />
-      }
-    >
-      <h3>From Hayek 1945 to behavioral economics</h3>
+  <L3 title="What the order book can tell you">
+    <L3Grid sources={<Sources ids={["hayek-use-of-knowledge-1945", "fama-efficient-capital-markets-1970", "shiller-price-volatility-1980"]} />}>
+      <h3>Why the third order bounds the price</h3>
       <p>
-        The &quot;use of knowledge in society&quot; (Hayek 1945) is the classical
-        statement. Behavioral economics complicated it from the 1970s; the
-        financial crisis of 2008 forced a re-examination. Prices are still the
-        best mechanism we have; we&apos;re more humble about their failure modes.
+        Suppose the bids are $80, $65 and $60, and the asks are $36, $43 and
+        $62. Two units can trade. At $54, all three buyers still want to buy
+        and only two sellers accept. At $63, three sellers are willing to
+        sell and only two buyers accept.
+      </p>
+      <p>
+        A common price between $60 and $62 supports two trades. The model
+        selects the midpoint of that range, $61. An order exactly at the
+        boundary can be accepted up to the number of matches. The exercise
+        assumes one unit per trader, a single round of orders, and one price.
+        Real trading venues can match continuously, and orders can be
+        withdrawn or replaced.
       </p>
 
-      <Debate question="How efficient are prices, really?">
-        <DebateSide side="mainstream" who="● Efficient markets">
+      <Debate question="How much do stock prices tell us about future payments?">
+        <DebateSide side="mainstream" who="Eugene Fama">
           <p>
-            Prices are the best aggregators of available information; you
-            can&apos;t systematically beat them. The strong form (prices reflect
-            all information including private) is wrong; the weak form (prices
-            reflect public information) is durable. Fama.
+            Fama organized tests of whether stock prices reflect different
+            sets of information. The weak form considers past prices.
+            The semi-strong form considers public information. The strong
+            form includes information held privately.
+            {" "}<Cite id="fama-efficient-capital-markets-1970" label="Fama's review" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Behavioral">
+        <DebateSide side="heterodox" who="Robert Shiller">
           <p>
-            Cognitive biases, framing, narratives systematically distort prices.
-            Anomalies are real and persistent. Shiller, Kahneman. Prices reflect
-            available <em>cognition</em>, not available information.
+            Shiller found that stock prices moved more than later dividends
+            could explain in a model with a fixed rate for valuing future
+            payments. Both changing expectations and a changing return
+            investors require can matter when interpreting that result.
+            {" "}<Cite id="shiller-price-volatility-1980" label="Shiller's test" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="Why is the 'price as information' framing useful even when prices are sometimes badly wrong?"
+        assessmentKey="signal-v1"
+        question="A bakery sees the wholesale price of butter rise. It can switch recipes today, but it wants to know whether a supply disruption or new demand caused the increase. What can it infer from the price alone?"
         options={[
           {
-            label: "Because in the long run prices always converge to fundamentals, so the information content is eventually correct.",
-            explain: "Stronger claim than the framing supports. The framing survives even if convergence is slow or partial — it explains why prices coordinate behaviour, not why they're correct."
+            label: "A supply disruption caused it, since buyers' preferences only affect the quantity.",
+            explain: "Stronger demand can also raise the price. Look at changes in supply, demand and the amounts sold."
           },
           {
-            label: "Because a price compresses millions of distributed decisions into one number, which is the only coordination signal that scales across an economy.",
+            label: "The rise will last until the bakery switches recipes.",
+            explain: "How long the rise lasts depends on the forces behind it and on other market participants."
+          },
+          {
+            label: "Butter now costs more at that quote. Either cause is consistent with the change.",
             correct: true,
-            explain: "Right. The framing isn't that prices are correct — it's that they're the only practical mechanism for aggregating diffuse private knowledge. The failure cases (bubbles, externalities) are real but don't replace the mechanism."
-          },
-          {
-            label: "Because a planner with enough data could replicate prices, so they're a kind of decentralised proof-of-concept for central planning.",
-            explain: "Hayek's argument runs the other way: prices work BECAUSE no planner can aggregate the necessary knowledge. The whole point is the impossibility of centralised replication."
+            explain: "The current quote can guide a recipe decision. Identifying the cause requires more evidence."
           }
         ]}
-        seeAlso={{ href: "/nodes/B2?l=2", label: "the price-signal mechanism in L2" }}
+        seeAlso={{ href: "/nodes/B2?l=2", label: "the price-discovery exercise in L2" }}
       />
     </L3Grid>
   </L3>

@@ -17,11 +17,7 @@ const PAD = 48;
 /**
  * Price as information (B2 hero).
  *
- * Set the market conditions — a demand shock, how well-informed the orders
- * are, and how many traders — and watch individual bids and asks aggregate
- * into one clearing price. The lesson: that number is a poll of distributed
- * private knowledge, sharp when the inputs are good and confidently wrong
- * when they aren't.
+ * Compare a price formed from bids and offers with the same model at zero noise.
  */
 export function PriceDiscovery() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
@@ -39,14 +35,16 @@ export function PriceDiscovery() {
 
   function update<K extends keyof Inputs>(key: K, value: Inputs[K]) {
     setInputs((p) => ({ ...p, [key]: value }));
-    setPresetId(""); // dirty
+    setPresetId("");
   }
 
-  const { book, cleanPrice, read } = result;
-  const n = result.traders;
+  const { book, cleanPrice } = result;
+  const { clearingPrice, quantity } = book;
+  const n = book.demand.length;
 
   // Chart scaling.
-  const prices = [...book.demand, ...book.supply, cleanPrice];
+  const prices = [...book.demand, ...book.supply];
+  if (cleanPrice !== null) prices.push(cleanPrice);
   const yMin = Math.min(...prices) - 3;
   const yMax = Math.max(...prices) + 3;
   const xFor = (q: number) => PAD + (q / n) * (W - 2 * PAD);
@@ -62,21 +60,18 @@ export function PriceDiscovery() {
     return d;
   };
 
-  const toneClass = read.tone === "red" ? styles.red : read.tone === "gold" ? styles.gold : styles.green;
-  const priceGap = Math.abs(book.clearingPrice - cleanPrice);
-
   return (
     <div className={styles.widget}>
       <div className={styles.head}>
         <span className={styles.headTitle}>
-          Price discovery · watch one number emerge from many private orders
-          <span className={styles.tryPill}>Try the controls</span>
+          Price discovery from bids and offers
         </span>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button
               key={p.id}
               type="button"
+              aria-pressed={presetId === p.id}
               onClick={() => applyPreset(p.id)}
               className={`${styles.preset} ${presetId === p.id ? styles.presetActive : ""}`}
             >
@@ -115,51 +110,39 @@ export function PriceDiscovery() {
               );
             })}
 
-            {/* clean (informed) price reference */}
-            <line
-              x1={PAD}
-              x2={W - PAD}
-              y1={yFor(cleanPrice)}
-              y2={yFor(cleanPrice)}
-              stroke="var(--ink-3)"
-              strokeDasharray="4 3"
-            />
-            <text x={W - PAD} y={yFor(cleanPrice) - 4} textAnchor="end" fontSize="9.5" fontFamily="var(--cw-mono)" fill="var(--ink-3)">
-              informed price {formatPrice(cleanPrice)}
-            </text>
+            {cleanPrice !== null && (
+              <line
+                x1={PAD}
+                x2={W - PAD}
+                y1={yFor(cleanPrice)}
+                y2={yFor(cleanPrice)}
+                stroke="var(--ink-3)"
+                strokeDasharray="4 3"
+              />
+            )}
 
             {/* supply + demand staircases */}
             <path d={stairs(book.demand)} stroke="var(--cw-green)" strokeWidth="2.25" fill="none" />
             <path d={stairs(book.supply)} stroke="var(--cw-red)" strokeWidth="2.25" fill="none" />
 
             {/* clearing point */}
-            {book.quantity > 0 && (
+            {clearingPrice !== null && (
               <>
                 <line
-                  x1={xFor(book.quantity)}
-                  x2={xFor(book.quantity)}
+                  x1={xFor(quantity)}
+                  x2={xFor(quantity)}
                   y1={H - PAD}
-                  y2={yFor(book.clearingPrice)}
+                  y2={yFor(clearingPrice)}
                   stroke="var(--gold-deep)"
                   strokeDasharray="3 3"
                 />
-                <circle cx={xFor(book.quantity)} cy={yFor(book.clearingPrice)} r="4.5" fill="var(--gold-deep)" />
-                <text
-                  x={xFor(book.quantity) + 7}
-                  y={yFor(book.clearingPrice) + 3}
-                  fontSize="11"
-                  fontFamily="var(--cw-mono)"
-                  fontWeight="500"
-                  fill="var(--gold-deep)"
-                >
-                  {formatPrice(book.clearingPrice)}
-                </text>
+                <circle cx={xFor(quantity)} cy={yFor(clearingPrice)} r="4.5" fill="var(--gold-deep)" />
               </>
             )}
 
             {/* axis labels + curve labels */}
             <text x={W / 2} y={H - 6} textAnchor="middle" fontSize="10.5" fontFamily="var(--cw-mono)" fill="var(--ink-2)">
-              Quantity (orders filled)
+              Quantity (units)
             </text>
             <text x="14" y={H / 2} textAnchor="middle" fontSize="10.5" fontFamily="var(--cw-mono)" fill="var(--ink-2)" transform={`rotate(-90 14 ${H / 2})`}>
               Price
@@ -172,69 +155,66 @@ export function PriceDiscovery() {
             </text>
           </svg>
 
-          <div className={styles.readPanel}>
+          <div className={styles.readPanel} role="status">
             <div className={styles.readHead}>
-              <span className={styles.clearing}>
-                {book.quantity > 0 ? formatPrice(book.clearingPrice) : "no trade"}
-                {book.quantity > 0 && <span className={styles.qty}> · {book.quantity} of {n} orders fill</span>}
-              </span>
-              <span className={`${styles.readChip} ${toneClass}`}>{read.label}</span>
+              {clearingPrice === null ? "No trade" : (
+                <>
+                  <span className={styles.clearing}>Clearing price {formatPrice(clearingPrice)}</span>
+                  <span className={styles.qty}>{quantity} of {n} possible trades fill</span>
+                </>
+              )}
             </div>
-            <div className={styles.readVerdict}>{read.verdict}</div>
-            {priceGap >= 2 && (
-              <div className={styles.gapNote}>
-                That&apos;s {formatPrice(priceGap)} off where a fully-informed market would clear ({formatPrice(cleanPrice)}).
+            {cleanPrice !== null && (
+              <div className={styles.benchmark}>
+                Zero-noise benchmark {formatPrice(cleanPrice)} (dashed line)
               </div>
             )}
-            <div className={styles.emergence}>{result.emergence}</div>
           </div>
         </div>
 
         <div className={styles.controls}>
           <SliderField
-            label="Demand shock"
+            label="Change in each bid"
             value={inputs.demandShift}
             min={-20}
             max={20}
             step={1}
             fmt={(v) => (v > 0 ? `+$${v}` : v < 0 ? `−$${-v}` : "none")}
-            boundLeft="slump"
-            boundRight="hype"
+            boundLeft="lower"
+            boundRight="higher"
             onChange={(v) => update("demandShift", v)}
           />
           <SliderField
-            label="Information quality"
+            label="Order noise"
             value={inputs.infoNoise}
             min={0}
             max={30}
             step={1}
-            fmt={(v) => (v <= 5 ? "clean" : v <= 15 ? "noisy" : "guesswork")}
-            boundLeft="informed"
-            boundRight="rumour"
+            fmt={(v) => `±$${v}`}
+            boundLeft="none"
+            boundRight="more"
             onChange={(v) => update("infoNoise", v)}
           />
           <SliderField
-            label="Market depth"
+            label="Traders per side"
             value={inputs.traders}
             min={4}
             max={40}
             step={1}
-            fmt={(v) => `${v} traders`}
-            boundLeft="thin"
-            boundRight="deep"
+            fmt={(v) => String(v)}
+            boundLeft="fewer"
+            boundRight="more"
             onChange={(v) => update("traders", v)}
           />
         </div>
       </div>
 
       <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
         <span>
-          The clearing price is where the highest bids meet the lowest asks — a
-          single number that aggregates every trader&apos;s private valuation.
-          It&apos;s a poll, not an oracle: drag <em>information quality</em> down
-          and watch a precise-looking price drift away from value, or thin the
-          market and watch it lose all reliability.
+          Each trader requests or offers one unit. The model changes each
+          order by up to the selected noise amount using the same draws each
+          time, with a minimum order price of $0. The dashed line shows where
+          the orders would clear at zero noise.
         </span>
       </div>
     </div>

@@ -11,10 +11,8 @@ const PAD = 48;
 /**
  * Supply and demand, properly (B1 hero).
  *
- * Shift either curve or change its elasticity and watch the equilibrium move
- * and the surplus areas — consumer surplus above the price, producer surplus
- * below it — expand and contract. The inframarginal trades shaded here are
- * where the gains from trade actually live.
+ * Shift a curve or change its slope to compare the new clearing point
+ * and the gains to buyers and sellers.
  */
 export function SupplyDemand() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
@@ -48,14 +46,14 @@ export function SupplyDemand() {
     <div className={styles.widget}>
       <div className={styles.head}>
         <span className={styles.headTitle}>
-          Supply &amp; demand · the surplus is the point
-          <span className={styles.tryPill}>Try the controls</span>
+          Supply, demand and gains from trade
         </span>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button
               key={p.id}
               type="button"
+              aria-pressed={presetId === p.id}
               onClick={() => applyPreset(p.id)}
               className={`${styles.preset} ${presetId === p.id ? styles.presetActive : ""}`}
             >
@@ -125,25 +123,26 @@ export function SupplyDemand() {
             </text>
           </svg>
 
-          <div className={styles.readPanel}>
+          <div className={styles.readPanel} role="status">
+            <div className={styles.clearing}>
+              {r.eqQ > 0
+                ? `Clearing price $${fmt0(r.eqP)} · ${fmt0(r.eqQ)} units traded`
+                : "No positive quantity trades"}
+            </div>
             <div className={styles.surplusRow}>
               <div className={styles.surplusCell}>
                 <span className={styles.surplusLabelCs}>Consumer surplus</span>
-                <span className={styles.surplusVal}>{fmt0(r.cs)}</span>
+                <span className={styles.surplusVal}>${fmt0(r.cs)}</span>
               </div>
               <div className={styles.surplusCell}>
                 <span className={styles.surplusLabelPs}>Producer surplus</span>
-                <span className={styles.surplusVal}>{fmt0(r.ps)}</span>
+                <span className={styles.surplusVal}>${fmt0(r.ps)}</span>
               </div>
               <div className={styles.surplusCell}>
                 <span className={styles.surplusLabelTot}>Total surplus</span>
-                <span className={styles.surplusVal}>{fmt0(r.total)}</span>
+                <span className={styles.surplusVal}>${fmt0(r.total)}</span>
               </div>
             </div>
-            <div className={styles.readHead}>
-              <span className={`${styles.readChip} ${styles.gold}`}>{r.read.label}</span>
-            </div>
-            <div className={styles.readVerdict}>{r.read.verdict}</div>
           </div>
         </div>
 
@@ -154,22 +153,20 @@ export function SupplyDemand() {
           <SliderField label="Supply cost" value={inputs.supplyShift} min={-15} max={30} step={1}
             fmt={(v) => (v > 0 ? `+${v}` : `${v}`)} boundLeft="cheaper" boundRight="costly"
             onChange={(v) => update("supplyShift", v)} />
-          <SliderField label="Demand elasticity" value={inputs.demandSlope} min={0.3} max={3} step={0.1}
-            fmt={(v) => (v <= 0.6 ? "elastic" : v >= 1.8 ? "inelastic" : "mid")} boundLeft="elastic" boundRight="inelastic"
+          <SliderField label="Demand slope" value={inputs.demandSlope} min={0.3} max={3} step={0.1}
+            fmt={(v) => v.toFixed(1)} boundLeft="flatter" boundRight="steeper"
             onChange={(v) => update("demandSlope", v)} />
-          <SliderField label="Supply elasticity" value={inputs.supplySlope} min={0.3} max={3} step={0.1}
-            fmt={(v) => (v <= 0.6 ? "elastic" : v >= 1.8 ? "inelastic" : "mid")} boundLeft="elastic" boundRight="inelastic"
+          <SliderField label="Supply slope" value={inputs.supplySlope} min={0.3} max={3} step={0.1}
+            fmt={(v) => v.toFixed(1)} boundLeft="flatter" boundRight="steeper"
             onChange={(v) => update("supplySlope", v)} />
         </div>
       </div>
 
       <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
         <span>
-          The crossing point is just the marginal trade. The shaded triangles —
-          buyers who&apos;d have paid more, sellers who&apos;d have taken less —
-          are the inframarginal trades where the gains from trade live. Total
-          surplus is what&apos;s at stake when a policy or shock moves a curve.
+          The shaded area above the price shows what buyers save compared with
+          their willingness to pay. The shaded area below it shows what sellers
+          earn above their costs. The results are rounded to whole units.
         </span>
       </div>
     </div>

@@ -1,171 +1,167 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { MarketFailures } from "@/components/widgets/market-failures";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
     lbl: "The framing",
-    text: "Markets fail in four canonical ways: when costs spill onto bystanders, when goods can't be excluded, when buyers and sellers don't know the same things, and when one side has the only chair at the table.",
-    sub: "Real-world failures usually combine several at once — US healthcare hits all four.",
+    text: "A deal can work for the people who make it and still leave avoidable costs for others. Look for the mechanism before choosing a remedy.",
+    sub: "Check who bears the costs, who can use the good, who has the information, and who can walk away.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Canonical market-failure modes", val: "4", sub: "Externalities · public goods · asymmetric information · market power." },
-  ],
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        Externalities, public goods, asymmetric information, market power.
-        Memorise these four; almost every real market failure is a combination.
+        A <strong>market failure</strong> means trading arrangements leave
+        room for a better use of resources. A waste disposal deal, for
+        example, can suit both firms while leaving households to pay for
+        polluted water.
       </L1QA>
       <L1QA question="Why should I care?">
-        Knowing the failure modes by name lets you diagnose <em>why</em> a
-        market isn&apos;t working — instead of either defending it on principle
-        or condemning it on principle. The cure for each is different.
+        The same bad outcome can have different causes. A product test
+        can reveal a hidden defect. It takes a different remedy to address
+        pollution downstream.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        The four failure modes · with examples
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Externalities</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>pollution, vaccines</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Public goods</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>defense, research</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Asymm. information</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>insurance, used cars</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Market power</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>monopoly, network effects</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="Four questions to ask"
+      rows={[
+        { lbl: "Who bears a side effect?", v: "Check for spillovers" },
+        { lbl: "Can nonpayers share the benefit?", v: "Check incentives to fund it" },
+        { lbl: "Who knows the quality?", v: "Check what can be verified" },
+        { lbl: "Can customers switch?", v: "Check for substitutes" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Memorise the four; diagnose the combinations">
+  <L2 title="Find the mechanism">
     <L2Grid>
-      <L2Step num="01" title="Externalities">
+      <L2Step num="01" title="Costs or benefits fall on outsiders">
         <p className="lede">
-          Externalities, public goods, asymmetric information, market power.
-          Memorise these four; almost every real failure is a combination.
-        </p>
-        <p>
-          <strong>Externalities</strong>: actions whose costs or benefits fall
-          on third parties. Pollution is the canonical case; vaccines are the
-          positive version. Markets under-supply benefits and over-supply
-          costs.
+          An <strong>externality</strong> is a cost or benefit affecting
+          someone outside a decision that the decision-maker has little
+          reason to count. A factory can choose cheaper disposal because
+          downstream cleanup comes out of someone else&apos;s budget.
         </p>
       </L2Step>
 
-      <L2Step num="02" title="Public goods">
+      <L2Step num="02" title="People can share the benefit without paying">
         <p>
-          <strong>Public goods</strong>: non-rival, non-excludable. National
-          defense, basic research. Markets under-supply because individual
-          buyers can free-ride — why pay for what you&apos;ll get anyway?
+          A <strong>public good</strong> has two features. It is hard to
+          exclude people from the benefit, and one person receiving the
+          benefit leaves it available to others. Everyone within earshot
+          of a warning siren can hear it at once. Each household may
+          expect others to fund it, so voluntary payments can fall short.
         </p>
       </L2Step>
 
-      <L2Step num="03" title="Asymmetric information">
+      <L2Step num="03" title="One side knows what the other cannot check">
         <p>
-          <strong>Asymmetric information</strong>: one side knows more than
-          the other. Used cars, insurance, healthcare. Adverse selection
-          collapses some markets entirely (Akerlof&apos;s lemons): the
-          informed side withdraws, the uninformed side overpays for the
-          remainder, the informed side withdraws further, and so on.
+          With <strong>asymmetric information</strong>, one side knows
+          something relevant to the deal that the other side cannot
+          verify. In Akerlof&apos;s used-car model, buyers offer a price
+          based on average quality. Owners of better cars can turn it
+          down, which lowers the average quality of the cars buyers see.
+          This change in who trades is <strong>adverse selection</strong>.
+          {" "}<Cite id="akerlof-market-for-lemons-1970" label="Akerlof's used-car model" />
         </p>
       </L2Step>
 
-      <L2Step num="04" title="Market power">
+      <L2Step num="04" title="One side has few alternatives">
         <p>
-          <strong>Market power</strong>: not enough competition. Monopoly is
-          the textbook case; tacit collusion, regulatory capture, and network
-          effects produce the modern versions (where any one firm could be
-          replaced but the structural advantage of being &quot;the platform&quot;
-          is what holds price up).
+          <strong>Market power</strong> is the ability to influence
+          terms because the other side has limited alternatives. A
+          broadband provider can raise prices and keep many customers
+          if switching is difficult and rivals cannot easily enter.
+        </p>
+        <p>
+          Try a case below. Choose the mechanism that best explains the
+          described outcome, then read what evidence or remedy would fit.
+          More than one mechanism can matter in a real market.
         </p>
       </L2Step>
 
       <Callout
-        title="Healthcare combines all four. That's why no country gets it 'right.'"
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
+        title="Check why the lender offered those terms"
+        link={{ to: "/nodes/H7", text: "H7 · Debt, used well" }}
       >
         <p>
-          Healthcare combines all four: externalities (contagion), public
-          good (research), information asymmetry (you vs your doctor vs the
-          insurer), and market power (insurance consolidation). That&apos;s
-          why no country gets it &quot;right&quot; — every fix addresses one
-          mode and ignores the other three.
+          A costly loan can reflect uncertain repayment or limited
+          competition among lenders. Compare similar offers and ask which
+          facts a lender can verify about income and the value of anything
+          backing the loan. The cause matters for which options you have.
         </p>
       </Callout>
     </L2Grid>
+
+    <MarketFailures />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "coase-problem-of-social-cost-1960",
-            "akerlof-market-for-lemons-1970",
-            "pigou-economics-of-welfare-1920",
-            "stiglitz-nobel-lecture-2001",
-          ]}
-        />
-      }
-    >
-      <h3>Old frameworks, still-hard diagnostics</h3>
+  <L3 title="Who pays for a spillover?">
+    <L3Grid sources={<Sources ids={["pigou-economics-of-welfare-1920", "coase-problem-of-social-cost-1960", "akerlof-market-for-lemons-1970"]} />}>
+      <h3>Work the cleanup decision</h3>
       <p>
-        Pigou (1920) for externalities, Samuelson (1954) for public goods,
-        Akerlof (1970) for asymmetric information, antitrust dating to
-        Sherman (1890). The frameworks are old; the diagnostic skill of
-        identifying which combination is at play in any specific case is
-        still hard, and the prescription depends on the diagnosis.
+        Suppose a factory saves $8 per batch by disposing of waste in a
+        river, and nearby households pay $12 per batch for cleanup.
+        Counting both sides, that disposal method costs $4 more than
+        preventing the pollution. A charge of $12 per polluting batch
+        would make the factory prefer the $8 prevention cost if it can
+        choose either method.
+      </p>
+      <p>
+        If the factory can lawfully discharge and the households can
+        negotiate together, they might pay between $8 and $12 per batch
+        for prevention. There is $4 to share before the costs of bargaining
+        and enforcing a deal. Either approach depends on measuring or
+        verifying what the factory does. People can also disagree about
+        what compensation is fair.
       </p>
 
-      <Debate question="Government solves failures, or makes them worse?">
-        <DebateSide side="mainstream" who="● Government solves">
+      <Debate question="Should a spillover be tackled by a charge or by bargaining?">
+        <DebateSide side="mainstream" who="Arthur Pigou">
           <p>
-            Pigovian taxes, public provision, regulation, antitrust.
-            Imperfect but better than the failure. Empirical record on
-            specific interventions (cap-and-trade, vaccine mandates,
-            antitrust enforcement) is mixed-positive.
+            Pigou distinguished private gains from gains or losses to
+            society. A charge tied to the harm can bring a cost that
+            buyers and sellers currently leave out into their decision.
+            {" "}<Cite id="pigou-economics-of-welfare-1920" label="Pigou, Part II" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Markets often solve">
+        <DebateSide side="heterodox" who="Ronald Coase">
           <p>
-            Coase: bargaining can internalise externalities. Government
-            failure may exceed market failure. Be skeptical of any single
-            fix; check the counterfactual.
+            Coase asked how the rights of each party and the costs of
+            making a deal affect the outcome. Bargaining can work when
+            those costs are low. Where many people are affected, compare
+            the costs and results of actual alternatives.
+            {" "}<Cite id="coase-problem-of-social-cost-1960" label="Coase's paper" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="Which of these is NOT one of the four canonical market-failure modes?"
+        assessmentKey="battery-v1"
+        question="Buyers of used laptops cannot see battery health. A reliable independent test becomes cheap and sellers can show the result before purchase. What is most likely to change?"
         options={[
           {
-            label: "Externalities — costs or benefits that fall on parties outside the trade.",
-            explain: "This IS one of the four. Pollution is the classic example."
-          },
-          {
-            label: "Asymmetric information — one side knows more than the other, distorting the trade.",
-            explain: "This IS one of the four. Akerlof's used-car market is the textbook case."
-          },
-          {
-            label: "Inequality — the resulting distribution of gains and losses is uneven.",
+            label: "Buyers can distinguish battery quality and may offer more for a laptop that tests well.",
             correct: true,
-            explain: "Distributional outcomes are a separate concern from the four canonical failure modes (externalities, public goods, asymmetric information, market power). Markets can clear and still produce inequality — that's a political question, not a coordination failure."
+            explain: "The test reduces the information gap that led buyers to discount good and bad laptops together."
           },
           {
-            label: "Market power — one side has enough influence to set prices unilaterally.",
-            explain: "This IS one of the four. Monopolies and monopsonies."
+            label: "Tested sellers must all charge the same price because buyers have the same information.",
+            explain: "The buyers can now see differences in quality. Those differences can support different prices."
+          },
+          {
+            label: "The test works by reimbursing everyone affected by discarded batteries.",
+            explain: "A test informs buyers before they trade. Pollution from disposal would require a remedy directed at that separate cost."
           }
         ]}
-        seeAlso={{ href: "/nodes/B3?l=2", label: "the four failure modes in L2" }}
+        seeAlso={{ href: "/nodes/B3?l=2", label: "the used laptop case in L2" }}
       />
     </L3Grid>
   </L3>

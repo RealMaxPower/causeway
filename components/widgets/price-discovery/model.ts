@@ -1,30 +1,18 @@
 /**
  * Price as information (B2).
  *
- * An order-book price-discovery sim. Buyers carry private valuations and
- * sellers private costs — "distributed decisions" no one else can see. They
- * aggregate into a demand curve (bids, sorted high→low) and a supply curve
- * (asks, sorted low→high); where they cross is the clearing price. The point
- * Hayek made in 1945: that single number emerges from everyone's private
- * knowledge, and no participant knew it in advance.
- *
- * The controls map to B2's thesis:
- *   - demandShift  → a demand shock (news/hype); the price moves, and the move IS the signal.
- *   - infoNoise    → how well-informed the orders are; noisy orders make a "confidently wrong" price.
- *   - traders      → market depth; thin markets discover unreliable prices.
- *
- * Deterministic (fixed PRNG seed) so it's a controlled teaching tool, not a
- * random jitter. Pure compute — no DOM, no I/O.
+ * Match single-unit bids and offers at a common price. A fixed random seed
+ * lets the learner compare the same simulated orders with and without noise.
  */
 
-export const FUNDAMENTAL = 50;
+const BASE_PRICE = 50;
 const HALF_SPREAD = 22; // gives the demand/supply schedules a real slope
 const SEED = 0x9e3779b1;
 
 export interface Inputs {
   /** Demand shock: shifts buyer valuations ($). */
   demandShift: number;
-  /** How noisy/uninformed the orders are (0 = perfectly informed). */
+  /** Maximum dollar deviation from each unperturbed order. */
   infoNoise: number;
   /** Number of buyers = number of sellers (market depth). */
   traders: number;
@@ -42,27 +30,27 @@ export interface Preset {
 export const PRESETS: Preset[] = [
   {
     id: "deep",
-    name: "Deep, informed market",
-    blurb: "Many traders, clean information. The bids and asks pack tightly around value, so the clearing price is a sharp signal you can trust.",
+    name: "Baseline",
+    blurb: "Buyers submit bids and sellers submit asking prices. Compare the resulting price with the same orders before the noise was added.",
     inputs: { demandShift: 0, infoNoise: 3, traders: 28 },
   },
   {
     id: "surge",
-    name: "Demand surge (hype)",
-    blurb: "News lifts every buyer's valuation. Watch the clearing price jump — that movement is the market broadcasting a new collective belief, before any single trader could explain why.",
-    inputs: { demandShift: 18, infoNoise: 5, traders: 24 },
+    name: "Higher bids",
+    blurb: "Every buyer bids $18 more than in the baseline. The same sellers now receive a higher clearing price.",
+    inputs: { demandShift: 18, infoNoise: 3, traders: 28 },
   },
   {
     id: "thin",
-    name: "Thin market",
-    blurb: "Only a handful of orders. One trader moves the price; discovery is unreliable. This is why you distrust prices where transactions are rare.",
-    inputs: { demandShift: 0, infoNoise: 5, traders: 5 },
+    name: "Fewer traders",
+    blurb: "Five buyers and five sellers produce larger steps in the chart. A single order can matter more when there are few other orders to fill.",
+    inputs: { demandShift: 0, infoNoise: 3, traders: 5 },
   },
   {
     id: "noisy",
-    name: "Bad information (panic)",
-    blurb: "Plenty of orders, but they're badly informed — rumour, fear, guesswork. The price still looks precise to the last cent, and it's confidently wrong.",
-    inputs: { demandShift: -6, infoNoise: 26, traders: 22 },
+    name: "Noisier orders",
+    blurb: "Add more noise to the baseline orders. The clearing price can still end up close to the benchmark, and the mix of trades can change.",
+    inputs: { demandShift: 0, infoNoise: 26, traders: 28 },
   },
 ];
 
@@ -83,104 +71,55 @@ export interface OrderBook {
   demand: number[];
   /** Asks, sorted low → high. */
   supply: number[];
-  clearingPrice: number;
+  clearingPrice: number | null;
   /** Units that actually trade. */
   quantity: number;
 }
 
-/** Build the book for a given noise level; noiseScale 0 = perfectly informed. */
+export function matchOrders(bids: readonly number[], asks: readonly number[]): OrderBook {
+  const demand = [...bids].sort((a, b) => b - a);
+  const supply = [...asks].sort((a, b) => a - b);
+  const pairs = Math.min(demand.length, supply.length);
+  let quantity = 0;
+  while (quantity < pairs && demand[quantity] >= supply[quantity]) quantity++;
+
+  if (quantity === 0) return { demand, supply, clearingPrice: null, quantity };
+
+  // Both the last matched orders and the first unmatched orders bound the
+  // common price. Ties at the boundary can be filled up to the matched count.
+  const low = Math.max(supply[quantity - 1], demand[quantity] ?? -Infinity);
+  const high = Math.min(demand[quantity - 1], supply[quantity] ?? Infinity);
+  return { demand, supply, clearingPrice: (low + high) / 2, quantity };
+}
+
 function buildBook(inputs: Inputs, noiseScale: number): OrderBook {
   const n = Math.max(2, Math.round(inputs.traders));
   const rng = mulberry32(SEED);
-  const buyerMean = FUNDAMENTAL + inputs.demandShift;
-  const sellerMean = FUNDAMENTAL;
+  const buyerMean = BASE_PRICE + inputs.demandShift;
+  const sellerMean = BASE_PRICE;
 
   const demand: number[] = [];
   const supply: number[] = [];
   for (let i = 0; i < n; i++) {
-    const t = n === 1 ? 0 : 1 - (2 * i) / (n - 1); // +1 … −1
+    const t = 1 - (2 * i) / (n - 1); // +1 … −1
     const bidNoise = (rng() * 2 - 1) * noiseScale;
     const askNoise = (rng() * 2 - 1) * noiseScale;
-    demand.push(buyerMean + HALF_SPREAD * t + bidNoise);
-    supply.push(sellerMean - HALF_SPREAD * t + askNoise);
+    demand.push(Math.max(0, buyerMean + HALF_SPREAD * t + bidNoise));
+    supply.push(Math.max(0, sellerMean - HALF_SPREAD * t + askNoise));
   }
-  demand.sort((a, b) => b - a); // bids high → low
-  supply.sort((a, b) => a - b); // asks low → high
-
-  // Largest k where the k-th highest bid still meets the k-th lowest ask.
-  let q = 0;
-  for (let k = 0; k < n; k++) {
-    if (demand[k] >= supply[k]) q = k + 1;
-    else break;
-  }
-  const clearingPrice =
-    q === 0
-      ? (demand[0] + supply[0]) / 2
-      : (demand[q - 1] + supply[q - 1]) / 2;
-
-  return { demand, supply, clearingPrice, quantity: q };
-}
-
-export interface Read {
-  tone: "green" | "gold" | "red";
-  label: string;
-  verdict: string;
+  return matchOrders(demand, supply);
 }
 
 export interface Discovery {
   book: OrderBook;
-  /** Clearing price with the same inputs but zero noise — the "informed" reference. */
-  cleanPrice: number;
-  traders: number;
-  read: Read;
-  /** Hayek line: the price emerged from N private decisions. */
-  emergence: string;
+  /** Clearing price for the same inputs at zero noise. */
+  cleanPrice: number | null;
 }
 
 export function discover(inputs: Inputs): Discovery {
   const book = buildBook(inputs, inputs.infoNoise);
   const cleanPrice = buildBook(inputs, 0).clearingPrice;
-  const gap = Math.abs(book.clearingPrice - cleanPrice);
-  const orders = Math.max(2, Math.round(inputs.traders)) * 2;
-
-  let read: Read;
-  if (inputs.traders < 8) {
-    read = {
-      tone: "red",
-      label: "thin / unreliable",
-      verdict:
-        "Too few orders for real discovery — one trader swings the price. Distrust prices where transactions are this rare.",
-    };
-  } else if (inputs.infoNoise > 16 && gap > 4) {
-    read = {
-      tone: "red",
-      label: "confidently wrong",
-      verdict:
-        "The price reads precise to the cent, but the orders feeding it are badly informed. It's wrong by exactly the amount the inputs are wrong.",
-    };
-  } else if (inputs.infoNoise <= 8) {
-    read = {
-      tone: "green",
-      label: "sharp signal",
-      verdict:
-        "Deep market, clean information — the clearing price is a trustworthy estimate of value. Good information in, good price out.",
-    };
-  } else {
-    read = {
-      tone: "gold",
-      label: "usable, with humility",
-      verdict:
-        "A workable read, but the orders carry real noise — treat the last digit as guesswork, not truth.",
-    };
-  }
-
-  return {
-    book,
-    cleanPrice,
-    traders: Math.max(2, Math.round(inputs.traders)),
-    read,
-    emergence: `No single trader knew $${book.clearingPrice.toFixed(0)} in advance — it emerged from ${orders} private decisions.`,
-  };
+  return { book, cleanPrice };
 }
 
 export function formatPrice(n: number): string {
