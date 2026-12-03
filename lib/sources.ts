@@ -584,7 +584,7 @@ export const SOURCES: Record<string, Source> = {
     title: "The Use of Knowledge in Society",
     year: "1945",
     kind: "academic",
-    url: "https://www.jstor.org/stable/1809376",
+    url: "https://www.aeaweb.org/aer/top20/35.4.519-530.pdf",
   },
   "yermack-bitcoin-real-currency-2013": {
     id: "yermack-bitcoin-real-currency-2013",
@@ -733,6 +733,22 @@ export const SOURCES: Record<string, Source> = {
     year: "1970",
     kind: "academic",
     url: "https://www.jstor.org/stable/2325486",
+  },
+  "shiller-price-volatility-1980": {
+    id: "shiller-price-volatility-1980",
+    who: "Robert J. Shiller",
+    title: "Do Stock Prices Move Too Much to be Justified by Subsequent Changes in Dividends?",
+    year: "1980",
+    kind: "academic",
+    url: "https://www.nber.org/papers/w0456",
+  },
+  "roth-repugnance-2007": {
+    id: "roth-repugnance-2007",
+    who: "Alvin E. Roth",
+    title: "Repugnance as a Constraint on Markets",
+    year: "2007",
+    kind: "academic",
+    url: "https://www.aeaweb.org/articles?id=10.1257/jep.21.3.37",
   },
 
   /* ---------- Round-3 backfill (v0.7): more verified TIER 2 ---------- */

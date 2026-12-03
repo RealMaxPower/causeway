@@ -1,162 +1,155 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { ScarceAppointments } from "@/components/widgets/scarce-appointments";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
     lbl: "The framing",
-    text: "Every real economy uses many mechanisms to allocate scarce things — not just price. Queues, lotteries, relationships, regulation, and prestige all clear markets where money doesn't.",
-    sub: "When price won't clear (ER beds, university seats, donated kidneys), something else does. The skill is knowing which mechanism fits which good.",
+    text: "When there is too little to go around, an allocation rule determines who gets served. Price, arrival order, and urgency can send the same supply to different people.",
+    sub: "Compare who gets served, what everyone gives up, and which information the rule needs.",
   },
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        Every economy mixes price-cleared markets with non-price clearing.
-        Queues, rationing, status, relationships, regulation — they all do
-        work prices won&apos;t or can&apos;t.
+        An <strong>allocation rule</strong> decides who receives a scarce
+        good or service. A price can sort buyers by what they are willing
+        and able to pay. A queue sorts by arrival. Urgency-based
+        <strong> rationing</strong> limits access according to verified need.
       </L1QA>
       <L1QA question="Why should I care?">
-        Knowing which mechanism is allocating each scarce thing in your life
-        — and why — is the difference between a productive complaint and a
-        category-error one. &quot;Just use markets&quot; and &quot;markets
-        are evil&quot; are equally lazy.
+        A low fee can matter for affordability while leaving more people
+        asking for the service than places available. Getting served then
+        depends on the other rule the institution uses.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Clearing mechanisms · examples
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Price</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>groceries, fuel</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Queue</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>ER, public services</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Lottery</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>school admissions</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Relationship</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>favors, hiring</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Regulation</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>rent control, drugs</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="What decides who goes first"
+      rows={[
+        { lbl: "Price", v: "Willingness and ability to pay" },
+        { lbl: "Queue", v: "Order of arrival" },
+        { lbl: "Urgency rationing", v: "Verified need" },
+        { lbl: "Lottery", v: "Chance among eligible people" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="When price can't clear, something else does">
+  <L2 title="Keep supply fixed and change the rule">
     <L2Grid>
-      <L2Step num="01" title="Examples that resist price clearing">
+      <L2Step num="01" title="Identify the shortage">
         <p className="lede">
-          Every economy mixes price-cleared markets with non-price clearing.
-          Queues, rationing, status, relationships, regulation — they all do
-          work prices won&apos;t or can&apos;t.
-        </p>
-        <p>
-          Universities don&apos;t sell admission to the highest bidder.
-          Concert venues don&apos;t auction front-row seats to the breaking
-          point. Doctors don&apos;t (usually) charge what dying patients would
-          pay. Kidney donations operate on a non-market matching system.
+          Four people want a repair and today there are two appointments.
+          At a $25 posted price all four are willing to pay. The shortage
+          is two appointments at that price. A <strong>price ceiling</strong>,
+          a legal maximum price, can produce the same kind of shortage
+          if it holds a price below the level that would clear the market.
         </p>
       </L2Step>
 
-      <L2Step num="02" title="It's deliberate non-market clearing">
+      <L2Step num="02" title="See who gets served under each rule">
         <p>
-          These aren&apos;t market failures; they&apos;re <strong>deliberate
-          non-market clearing</strong>. The norm in each case says
-          price-clearing would damage something — fairness, the producer&apos;s
-          identity, the institution&apos;s mission. Replacing the norm with
-          price-clearing changes the thing itself.
+          Rank the four buyers by their bids, arrival order, and deadlines.
+          Predict the two winners under each rule before selecting it.
+          With prices, the highest bids qualify and all winners face one
+          common price. With a queue or urgency rationing, the price stays
+          at $25 and the rule chooses which requests to fill.
         </p>
       </L2Step>
 
-      <L2Step num="03" title="The skill is matching mechanism to good">
+      <L2Step num="03" title="Count costs that do not appear on the bill">
         <p>
-          &quot;Just use markets&quot; and &quot;markets are evil&quot; are
-          equally lazy; the question is always which mechanism for which
-          good, and what each preserves. Market design as a field
-          (kidney exchanges, school matching, spectrum auctions) has shown
-          that the choice of mechanism is itself a powerful policy lever.
+          The high-bid rule can favor people with room in their budgets.
+          A queue can favor people with flexible schedules and impose
+          waiting time. An urgency rule needs records someone can verify
+          and may miss needs the criteria fail to capture.
+        </p>
+        <p>
+          The exercise holds today&apos;s two appointments fixed. Over a longer
+          period, prices and rules can change how many people request service
+          and whether firms add capacity.
         </p>
       </L2Step>
 
       <Callout
-        title="When you call a system 'inefficient,' check what it's allocating by."
-        link={{ to: "/nodes/B3", text: "B3 · When markets fail" }}
+        title="Check how a rental is assigned as well as its price"
+        link={{ to: "/nodes/H3", text: "H3 · Housing as a financial decision" }}
       >
         <p>
-          If a system isn&apos;t price-clearing, it&apos;s optimising for
-          something else — fairness, equality of access, professional
-          identity, social cohesion — and that something else may be the
-          actual point. The label &quot;inefficient&quot; only applies if
-          you accept the price-allocation goal in the first place.
+          When comparing rentals, include the time and uncertainty of
+          qualifying and applying. An affordable listed rent matters only
+          if the vacancy, eligibility rules and timing fit your situation.
         </p>
       </Callout>
     </L2Grid>
+
+    <ScarceAppointments />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "sandel-what-money-cant-buy-2012",
-            "walzer-spheres-of-justice-1983",
-            "roth-who-gets-what-2015",
-            "titmuss-gift-relationship-1970",
-          ]}
-        />
-      }
-    >
-      <h3>The modern frame</h3>
+  <L3 title="What a matching rule can do">
+    <L3Grid sources={<Sources ids={["roth-repugnance-2007", "sandel-what-money-cant-buy-2012"]} />}>
+      <h3>A worked kidney exchange</h3>
       <p>
-        Sandel (<em>What Money Can&apos;t Buy</em>), Walzer (<em>Spheres of
-        Justice</em>), and Roth (market design) frame the modern debate.
-        Empirical market design — kidney exchanges, school matching, spectrum
-        auctions — has shown the choice of mechanism is itself a powerful
-        policy lever. Sometimes price wins; sometimes matching does; sometimes
-        random allocation does.
+        Roth described kidney exchanges in his 2007 paper on constraints
+        on markets. Suppose two willing donors are each incompatible
+        with their intended recipient, but each donor is compatible with
+        the other pair&apos;s recipient. A coordinated exchange can make
+        both transplants possible. This is <strong>matching</strong>:
+        assigning partners who fit one another&apos;s requirements.
+        {" "}<Cite id="roth-repugnance-2007" label="Roth, kidney exchange" />
+      </p>
+      <p>
+        The example assumes both pairs consent, both cross-matches are
+        medically suitable, and the procedures can be coordinated.
+        Many pairs cannot be matched this way. The example shows why
+        knowing compatibility and arranging exchanges matters for
+        allocating this particular resource.
       </p>
 
-      <Debate question="Should markets do more — or less — work?">
-        <DebateSide side="mainstream" who="● Expansion">
+      <Debate question="What should constrain a rule for allocating scarce goods?">
+        <DebateSide side="mainstream" who="Alvin Roth">
           <p>
-            Markets in more places. Repugnance fades; market mechanisms
-            produce better outcomes. Kidney exchange, congestion pricing,
-            carbon markets all work. Use price where price doesn&apos;t
-            actively destroy something.
+            Roth treats social objections to certain transactions as a
+            real constraint on what can be implemented. He shows how
+            a matching rule can create more opportunities within that
+            constraint.
+            {" "}<Cite id="roth-repugnance-2007" label="Roth" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Limits">
+        <DebateSide side="heterodox" who="Michael Sandel">
           <p>
-            Some goods shouldn&apos;t be priced. Pricing crowds out norms
-            (Titmuss on blood donation: paid donors are worse than volunteer
-            donors). Once you pay for it, you can&apos;t make it not-paid.
-            Choose carefully.
+            Sandel asks which norms a good should be governed by. Paying
+            to jump a queue, for example, changes who gets access and
+            replaces waiting one&apos;s turn with a rule based on money.
+            {" "}<Cite id="sandel-what-money-cant-buy-2012" label="Sandel, “Jumping the Queue”" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="Why does Causeway argue that 'queues, rationing, relationships, status' are also clearing mechanisms — not just second-best substitutes for prices?"
+        assessmentKey="pickup-v1"
+        question="A library has two free laptop loans left. It changes from first-come service to priority for applicants with the earliest verified deadlines. What can change today if the same four people apply?"
         options={[
           {
-            label: "Because every real economy uses them somewhere, and pretending otherwise leads to bad reasoning about the trade-offs of replacing them with prices.",
+            label: "The two recipients can change because the rule now ranks applicants by deadline.",
             correct: true,
-            explain: "Right. Friendship, organ transplants, military service, kidney donation — all clear without prices, and pricing them changes the goods themselves. The framing matters because it stops people from assuming 'add a market' is always neutral."
+            explain: "The supply and price stay fixed. Arrival and deadline can put different people first."
           },
           {
-            label: "Because they're more efficient than prices in most cases — markets are a special case of more general clearing.",
-            explain: "Overstated. Prices are extraordinarily efficient at coordination when they apply; the argument isn't that non-market clearing is better, it's that it's distinct and has its own logic."
+            label: "Four loans can now be made because the rule identifies who needs laptops.",
+            explain: "Priority divides the available supply. It leaves the number of laptops unchanged in this scenario."
           },
           {
-            label: "Because they're harder to corrupt than prices, since money can be bribed but queues can't.",
-            explain: "Queues, rationing, and status can all be corrupted — that's how black markets emerge. The argument isn't about corruption-resistance."
+            label: "The result is identical because the posted fee and the number of requests stayed the same.",
+            explain: "When demand exceeds supply, the other allocation rule can determine who gets served."
           }
         ]}
-        seeAlso={{ href: "/nodes/B4?l=2", label: "non-price clearing in L2" }}
+        seeAlso={{ href: "/nodes/B4?l=2", label: "the appointment allocation in L2" }}
       />
     </L3Grid>
   </L3>

@@ -1,12 +1,10 @@
 /**
  * Supply and demand, properly (B1).
  *
- * Linear demand and supply as distributions of willingness. Shift either
- * curve or change its elasticity and watch the equilibrium move — and, the
- * point of the node, watch the surplus areas: the inframarginal trades above
- * and below the clearing price are where the gains from trade actually live.
+ * Linear demand and supply. The vertical distance from the clearing price
+ * to each curve measures the gain from that unit for the buyer or seller.
  *
- * Demand: P = a − b·Q   (a = choke price, b = slope; steeper = more inelastic)
+ * Demand: P = a − b·Q   (a = highest willingness to pay, b = slope magnitude)
  * Supply: P = c + d·Q   (c = lowest acceptable price, d = slope)
  *
  * Pure compute — no DOM, no I/O.
@@ -20,7 +18,7 @@ export interface Inputs {
   demandShift: number;
   /** Shifts the supply curve up/down — a cost shock (c). */
   supplyShift: number;
-  /** Demand slope b: 0.3 = elastic/flat, 3 = inelastic/steep. */
+  /** Demand slope magnitude b. */
   demandSlope: number;
   /** Supply slope d. */
   supplySlope: number;
@@ -43,26 +41,26 @@ export interface Preset {
 export const PRESETS: Preset[] = [
   {
     id: "balanced",
-    name: "Balanced market",
-    blurb: "Demand and supply with similar elasticities. Surplus splits roughly evenly between buyers and sellers, and a shock to either side moves price and quantity together.",
+    name: "Same slopes",
+    blurb: "The curves have equal slopes in magnitude. At the crossing point both sides receive the same surplus in this model.",
     inputs: { demandShift: 0, supplyShift: 0, demandSlope: 1, supplySlope: 1 },
   },
   {
     id: "demand-surge",
     name: "Demand surge",
-    blurb: "Buyers' willingness jumps (a craze, a stimulus cheque). The demand curve shifts out: both price and quantity rise, and consumer surplus expands even as buyers pay more.",
+    blurb: "Buyers are willing to pay more for each unit. Both price and quantity rise, and buyers' gains rise because their willingness to pay rises faster than the price.",
     inputs: { demandShift: 28, supplyShift: 0, demandSlope: 1, supplySlope: 1 },
   },
   {
     id: "shock-inelastic",
-    name: "Supply shock · inelastic demand",
-    blurb: "Costs spike for a thing people can't easily stop buying (gas, insulin). Demand is steep, so the shock lands almost entirely on price — buyers eat it, and surplus shifts to sellers.",
+    name: "Cost rise · steep demand",
+    blurb: "Compare with the same cost rise under flatter demand. A larger share of the cost rise reaches the price, and quantity falls less from its own starting point.",
     inputs: { demandShift: 0, supplyShift: 26, demandSlope: 2.6, supplySlope: 1 },
   },
   {
     id: "shock-elastic",
-    name: "Supply shock · elastic demand",
-    blurb: "Same cost spike, but for something with easy substitutes. Flat demand means the shock lands on quantity, not price — buyers walk away rather than pay up.",
+    name: "Cost rise · flat demand",
+    blurb: "With flatter demand, less of the cost rise reaches the price and quantity falls more from its starting point. Both sides lose surplus when costs rise in this model.",
     inputs: { demandShift: 0, supplyShift: 26, demandSlope: 0.4, supplySlope: 1 },
   },
 ];
@@ -80,7 +78,6 @@ export interface Result {
   /** Chart bounds. */
   qMax: number;
   pMax: number;
-  read: { label: string; verdict: string };
 }
 
 export function compute(inputs: Inputs): Result {
@@ -100,27 +97,7 @@ export function compute(inputs: Inputs): Result {
   const qMax = Math.max(eqQ * 1.6, a / b) * 1.05;
   const pMax = Math.max(a, eqP) * 1.08;
 
-  let label: string;
-  let verdict: string;
-  if (eqQ <= 0) {
-    label = "no market";
-    verdict =
-      "The lowest price any seller will accept is above the most any buyer will pay. No trade happens at all.";
-  } else if (b > d * 1.3) {
-    label = "demand inelastic";
-    verdict =
-      "Demand is the steeper, more inelastic side, so shocks land more on price than quantity — buyers absorb them, and sellers capture the larger surplus.";
-  } else if (d > b * 1.3) {
-    label = "supply inelastic";
-    verdict =
-      "Supply is the steeper, more inelastic side, so shocks land more on price for sellers — buyers can walk, and capture the larger surplus.";
-  } else {
-    label = "balanced incidence";
-    verdict =
-      "Both sides are similarly elastic, so a shock to either curve splits between price and quantity, and surplus splits fairly evenly.";
-  }
-
-  return { a, b, c, d, eqP, eqQ, cs, ps, total, qMax, pMax, read: { label, verdict } };
+  return { a, b, c, d, eqP, eqQ, cs, ps, total, qMax, pMax };
 }
 
 export function fmt0(n: number): string {

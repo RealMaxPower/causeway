@@ -1,93 +1,95 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { SupplyDemand } from "@/components/widgets/supply-demand";
 
 export const meta = {
+  reviewedOn: "2026-12-02",
   heroClaim: {
     lbl: "The framing",
-    text: "Supply and demand isn't two lines crossing — it's two distributions of buyers and sellers. The crossing point sets the price; the trades that matter live above and below it.",
-    sub: "The marginal trade sets the price. The inframarginal trades — buyers willing to pay more, sellers willing to accept less — are where the gains from trade actually live.",
+    text: "A market clears when buyers and sellers want to trade the same quantity at the same price. A higher price can come with more trade or less, depending on what changed.",
+    sub: "Look at how much buyers are willing to pay and what sellers need to cover their costs.",
   },
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        Supply and demand aren&apos;t two crossing lines. They&apos;re two
-        distributions of <em>willingness</em> — to sell, to buy — meeting at a
-        price that clears the most desperate of each. The trades that actually
-        happen are the inframarginal ones; the marginal trade just sets the price.
+        <strong>Demand</strong> is how many units buyers would buy at each price.
+        <strong> Supply</strong> is how many units sellers would offer at each price.
+        The <strong>clearing price</strong> makes those two quantities equal.
       </L1QA>
       <L1QA question="Why should I care?">
-        Re-derive supply and demand this way once and you&apos;ll never read a
-        price the same way. The static picture becomes a story about who
-        captured surplus and who paid it.
+        Rising prices can signal stronger demand or tighter supply. With
+        buyers buying less as prices rise and sellers offering more, the
+        amount traded helps tell those stories apart when one side changes.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        What&apos;s actually happening at a price
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Marginal buyer</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>exactly indifferent</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Marginal seller</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>exactly indifferent</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Inframarginal trades</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>all the rest</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Total surplus</dt>
-        <dd style={{ margin: 0, color: "var(--gold-deep)", fontFamily: "var(--cw-mono)" }}>area between lines</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="Two reasons price can rise"
+      rows={[
+        { lbl: "Buyers want more at each price", v: "More units trade" },
+        { lbl: "Sellers offer less at each price", v: "Fewer units trade" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The clearing-price story, properly told">
+  <L2 title="Predict the price and the quantity">
     <L2Grid>
-      <L2Step num="01" title="Two distributions, not two lines">
+      <L2Step num="01" title="Read both sides at the same price">
         <p className="lede">
-          The textbook diagram hides the structure. Supply and demand are
-          distributions of willingness, and the price clears the most desperate
-          of each.
+          At a given price, count the units buyers value at least that much
+          and the units sellers can supply at that price or less. In the
+          chart, the two lines cross where the counts agree.
         </p>
         <p>
-          Imagine listing every potential buyer in order of how much
-          they&apos;d pay, and every potential seller in order of how little
-          they&apos;d accept. The market price is wherever those two lists
-          meet — the <em>marginal</em> trade. Two people exactly indifferent;
-          the price they agreed on is the market price.
-        </p>
-      </L2Step>
-
-      <L2Step num="02" title="The trades that happen are the inframarginal ones">
-        <p>
-          <strong>The trades that actually happen are the inframarginal
-          ones</strong>: buyers willing to pay more than the price, sellers
-          willing to take less. The difference is consumer + producer surplus.
-          Total surplus is what&apos;s at stake when policy distorts a market.
+          The last unit at the crossing is the <strong>marginal unit</strong>.
+          Its buyer&apos;s willingness to pay and its seller&apos;s cost meet
+          at the price in this continuous model. Units earlier in the trade
+          can give both sides a gain.
         </p>
       </L2Step>
 
-      <L2Step num="03" title="What this changes about reading prices">
+      <L2Step num="02" title="Change one side at a time">
         <p>
-          Once you see prices this way, you stop asking &quot;is the price too
-          high?&quot; as a moral question and start asking &quot;too high
-          relative to what?&quot; Usually the answer is: relative to what
-          would clear if the underlying willingness distribution shifted —
-          and that&apos;s a different conversation.
+          Start at <strong>Same slopes</strong>. Predict what happens if
+          buyers will pay more for each unit, then choose <strong>Demand
+          surge</strong>. How do the price and quantity compare with the
+          starting point?
+        </p>
+        <p>
+          Reset to <strong>Same slopes</strong> and raise <strong>Supply
+          cost</strong>. The supply line shifts up, so the same price now
+          draws fewer units from sellers. Buyers respond to the new price
+          along the existing demand line.
+        </p>
+      </L2Step>
+
+      <L2Step num="03" title="Read the shaded gains">
+        <p>
+          <strong>Consumer surplus</strong> adds up how much less buyers pay
+          than they were willing to pay. <strong>Producer surplus</strong>
+          adds up what sellers receive above the extra costs of the units
+          they sell. Add the two for total surplus within the model.
+        </p>
+        <p>
+          Starting again from the same slopes and zero shifts, raise only
+          supply cost. Both groups lose surplus even though the price rises.
+          The higher price leaves less to buyers, and sellers face higher
+          costs and fewer sales.
         </p>
       </L2Step>
 
       <Callout
-        title="Negotiation is converting surplus from the other side to yours."
+        title="Compare pay offers and your alternatives"
         link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
       >
         <p>
-          Your salary is a market-clearing price for one specific labor type.
-          If you&apos;re paid more than the marginal worker, you&apos;re
-          inframarginal — you have surplus. Negotiation is about converting
-          surplus from your employer&apos;s side to yours.
+          A posted wage reflects one offer. Compare it with other offers,
+          commuting and schedule costs, and what a different employer could
+          pay. Those differences shape the range that might work for you
+          and the employer.
         </p>
       </Callout>
     </L2Grid>
@@ -97,62 +99,68 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "hayek-use-of-knowledge-1945",
-            "marshall-principles-economics-1890",
-            "walras-elements-pure-economics-1874",
-            "kirzner-competition-entrepreneurship-1973",
-          ]}
-        />
-      }
-    >
-      <h3>The diagram is a teaching simplification</h3>
+  <L3 title="From individual offers to the market curve">
+    <L3Grid sources={<Sources ids={["marshall-principles-economics-1890", "kirzner-competition-entrepreneurship-1973"]} />}>
+      <h3>Work three bids and three offers</h3>
       <p>
-        The crossing-curves diagram is from Marshall (1890) and was a
-        teaching simplification of Walras (1874). The distribution view is
-        how research economists actually think; the crossing-lines version
-        persists in textbooks because it&apos;s easier to draw.
+        Suppose three buyers each want one crate and would pay up to $12, $9,
+        and $6. Three sellers can supply one crate apiece at costs of $3, $7,
+        and $10. At $8, two buyers and two sellers accept. Buyers gain $4 and
+        $1, and sellers gain $5 and $1. Total surplus is $11.
+      </p>
+      <p>
+        Any price strictly between $7 and $9 is consistent with those same
+        two trades. The price changes how the $11 is split. The chart smooths
+        the steps in a case like this into straight lines, which produces a
+        single crossing.
+      </p>
+      <p>
+        In the chart the slope measures dollars of price change per unit of
+        quantity. <strong>Price elasticity</strong> measures the percentage
+        change in quantity for a percentage change in price. It depends on the
+        starting price and quantity as well as slope. The model assumes
+        comparable units, competitive trading, and time for a common price
+        to adjust. Storage, bargaining and delays can change the result.
       </p>
 
-      <Debate question="Do markets converge to clearing, or are they always adjusting?">
-        <DebateSide side="mainstream" who="● Equilibrium">
+      <Debate question="What does a snapshot of the clearing point explain?">
+        <DebateSide side="mainstream" who="Alfred Marshall">
           <p>
-            Real markets approach the clearing price quickly enough that the
-            static analysis is good enough. Use it; the friction is small at
-            relevant timescales.
+            Marshall used supply and demand to study where price tends to
+            settle. He distinguished market periods because sellers can
+            change production more over a longer horizon.
+            {" "}<Cite id="marshall-principles-economics-1890" label="Marshall, Book V" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Disequilibrium">
+        <DebateSide side="heterodox" who="Israel Kirzner">
           <p>
-            Real prices are usually away from clearing; the interesting
-            dynamics are the adjustment process itself. Hayek, Kirzner,
-            modern market-microstructure work.
+            Kirzner emphasized the adjustment itself. Entrepreneurs notice
+            overlooked opportunities and change their plans, which helps
+            explain how a market moves toward a price.
+            {" "}<Cite id="kirzner-competition-entrepreneurship-1973" label="Kirzner" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="What's the most honest one-line description of what a market price is?"
+        assessmentKey="harvest-v1"
+        question="A small harvest means sellers offer fewer crates at each price. The buyers' demand curve is unchanged and slopes down. If a competitive market adjusts to a new clearing price, what happens?"
         options={[
           {
-            label: "The number where the two curves cross — supply meets demand by intersection.",
-            explain: "Textbook-friendly but misleading. 'Supply' and 'demand' aren't fixed curves you meet at — they're distributions of willingness that the price discovers, not the other way around."
+            label: "Price rises and more crates trade.",
+            explain: "Movement to a higher price reduces the quantity buyers want on the unchanged demand curve."
           },
           {
-            label: "The cost of producing the marginal unit, plus a normal profit.",
-            explain: "Cost-of-production is one input into willingness-to-sell, not the whole story. Prices can deviate from cost for long periods when willingness shifts."
-          },
-          {
-            label: "The point that clears the most desperate buyer with the most desperate seller, given the distributions of willingness on each side.",
+            label: "Price rises and fewer crates trade.",
             correct: true,
-            explain: "Right. The price isn't 'set' by anyone; it emerges from where the two distributions of willingness meet — and shifts when those distributions shift."
+            explain: "Supply shifts inward. The higher price moves buyers along their demand curve to a lower quantity."
+          },
+          {
+            label: "Price stays the same because buyers' preferences are unchanged.",
+            explain: "At the old price there are fewer crates than buyers want. Both sides determine the clearing price."
           }
         ]}
-        seeAlso={{ href: "/nodes/B1?l=2", label: "the willingness-distributions diagram in L2" }}
+        seeAlso={{ href: "/nodes/B1?l=2", label: "the supply-cost slider in L2" }}
       />
     </L3Grid>
   </L3>
