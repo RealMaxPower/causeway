@@ -1,17 +1,6 @@
 /**
- * Inflation-quadrant classifier (C4).
- *
- * Four driver inputs (0–100 each) → composite headline + 2×2 location.
- *   X-axis: demand-vs-supply origin (right = demand-led).
- *   Y-axis: anchor erosion (top = anchored, bottom = unanchored).
- *
- * Quadrants:
- *   TL (anchored × supply)  = Cost-push           → wait it out
- *   TR (anchored × demand)  = Demand-pull         → gentle hikes
- *   BL (unanchored × supply)= Fiscal-dominant     → fiscal consolidation
- *   BR (unanchored × demand)= Expectations-driven → aggressive credibility
- *
- * Pure — no DOM, no globals, no state.
+ * Compare assumed inflation pressures. Equal weights make the examples
+ * comparable without assigning a forecast to the slider values.
  */
 
 export type DriverKey = "demand" | "supply" | "expectations" | "fiscal";
@@ -25,10 +14,10 @@ export interface Driver {
 }
 
 export const DRIVERS: Driver[] = [
-  { id: "demand",       label: "Demand pressure",         lo: "Slack",    hi: "Overheating", tone: "var(--cw-red)" },
-  { id: "supply",       label: "Supply shocks",           lo: "Calm",     hi: "Severe",      tone: "var(--gold-deep)" },
-  { id: "expectations", label: "Expectations un-anchor",  lo: "Anchored", hi: "Drifting",    tone: "var(--cw-green)" },
-  { id: "fiscal",       label: "Fiscal impulse",          lo: "Tight",    hi: "Dominant",    tone: "var(--cw-blue)" },
+  { id: "demand", label: "Private spending pressure", lo: "Low", hi: "High", tone: "var(--cw-red)" },
+  { id: "supply", label: "Supply cost pressure", lo: "Low", hi: "High", tone: "var(--gold-deep)" },
+  { id: "expectations", label: "Expectation pressure", lo: "Stable", hi: "Rising", tone: "var(--cw-green)" },
+  { id: "fiscal", label: "Public support for spending", lo: "None", hi: "High", tone: "var(--cw-blue)" },
 ];
 
 export type Drivers = Record<DriverKey, number>;
@@ -37,73 +26,51 @@ export interface Preset extends Drivers {
   name: string;
 }
 
+export const DEFAULT_DRIVERS: Drivers = { demand: 20, supply: 20, expectations: 10, fiscal: 0 };
+
 export const PRESETS: Preset[] = [
-  { name: "Idle 2019",      demand: 30, supply: 15, expectations: 20, fiscal: 35 },
-  { name: "2022 spike",     demand: 70, supply: 85, expectations: 55, fiscal: 80 },
-  { name: "1970s stag",     demand: 45, supply: 75, expectations: 80, fiscal: 50 },
-  { name: "1990s low",      demand: 40, supply: 25, expectations: 15, fiscal: 25 },
-  { name: "Argentina 2024", demand: 55, supply: 60, expectations: 90, fiscal: 95 },
+  { name: "Balanced pressures", ...DEFAULT_DRIVERS },
+  { name: "Demand surge", demand: 80, supply: 20, expectations: 20, fiscal: 0 },
+  { name: "Supply disruption", demand: 20, supply: 80, expectations: 20, fiscal: 0 },
+  { name: "Rising expectations", demand: 20, supply: 80, expectations: 80, fiscal: 0 },
+  { name: "Public spending support", demand: 20, supply: 50, expectations: 20, fiscal: 70 },
 ];
 
-export interface Classification {
-  headline: number;
-  xPct: number;
-  yPct: number;
-  regime: string;
-  cure: string;
-  color: string;
-  parts: {
-    demandPull: number;
-    costPush: number;
-    expContrib: number;
-    fiscalContrib: number;
+export function classify(drivers: Drivers) {
+  const { demand, supply, expectations, fiscal } = drivers;
+  const spending = demand + fiscal;
+  const xPct = spending + supply === 0 ? 50 : 100 * spending / (spending + supply);
+  const yPct = expectations;
+  const rising = expectations >= 50;
+  const points = {
+    demand: demand / 4,
+    supply: supply / 4,
+    expectations: expectations / 4,
+    fiscal: fiscal / 4,
   };
-}
+  const score = points.demand + points.supply + points.expectations + points.fiscal;
 
-export function classify(d: Drivers): Classification {
-  const demandPull = d.demand * 0.05;
-  const costPush = d.supply * 0.04;
-  const expContrib = d.expectations * 0.04;
-  const fiscalContrib = d.fiscal * 0.045;
-  const headline = +(demandPull + costPush + expContrib + fiscalContrib + 1.2).toFixed(1);
-
-  const demandShare = d.demand / (d.demand + d.supply + 0.01);
-  const xPct = demandShare * 100;
-  const yPct = d.expectations * 0.6 + d.fiscal * 0.4;
-
-  let regime: string;
-  let cure: string;
+  let origin: string;
+  let interpretation: string;
   let color: string;
-
-  if (yPct < 50 && xPct >= 50) {
-    regime = "Demand-pull";
+  if (spending === supply) {
+    origin = "Demand and supply pressures tied";
+    interpretation = "The two sides contribute equally in this example. Check spending, capacity and expectations before drawing a policy conclusion.";
+    color = "var(--ink-2)";
+  } else if (spending > supply) {
+    origin = "Demand-led";
+    interpretation = rising
+      ? "Strong spending and rising expectations can reinforce one another. Weaker demand can take pressure off both, with costs for output and hiring."
+      : "When spending grows faster than capacity, firms can raise prices. Slower spending growth can ease that pressure.";
     color = "var(--cw-red)";
-    cure =
-      "Gentle, well-telegraphed rate hikes. Anchored expectations do most of the work.";
-  } else if (yPct < 50 && xPct < 50) {
-    regime = "Cost-push";
-    color = "var(--gold-deep)";
-    cure =
-      "Wait it out. Supply-side policy where possible. Hiking rates into a supply shock destroys output without curing prices.";
-  } else if (yPct >= 50 && xPct >= 50) {
-    regime = "Expectations-driven";
-    color = "var(--cw-green)";
-    cure =
-      "Aggressive credibility move — front-loaded hikes, hawkish guidance. Volcker-style. Recession is the price.";
   } else {
-    regime = "Fiscal-dominant";
-    color = "var(--cw-blue)";
-    cure =
-      "Monetary policy alone can't fix this. Requires fiscal consolidation or — historically — currency reform.";
+    origin = "Supply-led";
+    interpretation = rising
+      ? "A supply disruption can spread into future price and wage decisions. Tighter policy can restrain spending while the supply problem persists."
+      : "Higher costs can raise prices while limiting production. Slower spending can lower inflation pressure but leaves the supply constraint in place.";
+    color = "var(--gold-deep)";
   }
 
-  return {
-    headline,
-    xPct,
-    yPct,
-    regime,
-    cure,
-    color,
-    parts: { demandPull, costPush, expContrib, fiscalContrib },
-  };
+  const expectationsLabel = rising ? "Rising expectations" : "Stable expectations";
+  return { score, xPct, yPct, origin, expectationsLabel, interpretation, color, points };
 }

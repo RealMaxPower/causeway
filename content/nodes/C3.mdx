@@ -1,178 +1,168 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { UnemploymentRate } from "@/components/widgets/unemployment-rate";
 
 export const meta = {
+  reviewedOn: "2026-12-04",
   heroClaim: {
     lbl: "The framing",
-    text: "Unemployment isn't one thing — it's three. People between jobs (frictional), people whose old jobs no longer exist (structural), and people laid off in a downturn (cyclical).",
-    sub: "Only the cyclical kind responds to demand stimulus. Misdiagnosing which kind you're looking at is how recessions get prolonged.",
+    text: "The unemployment rate can fall because people get jobs or because job seekers stop looking. The same headline can also hide very different reasons people remain unemployed.",
+    sub: "Check employment, participation, and which jobs are available before diagnosing the cause.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Kinds of unemployment", val: "3", sub: "Frictional · structural · cyclical." },
-  ],
+  relatedNodes: ["C2", "H4"],
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        Frictional, structural, cyclical. All three look the same on the headline chart.
-        Only the third one responds to demand stimulus. Mistaking one for another is
-        how policy makes recessions worse and recoveries shallower.
+        The <strong>labor force</strong> includes employed and unemployed
+        people. In the US survey, jobless people generally count as
+        unemployed if they are available and actively looking. A person
+        leaving the labor force can lower the unemployment rate without
+        increasing employment.
       </L1QA>
       <L1QA question="Why should I care?">
-        Whether your unemployment is &quot;temporary&quot; or &quot;structural&quot;
-        determines what would help. Reading the same number three different ways gets
-        you three different decisions — about retraining, mobility, or just waiting.
+        Job seekers may need time to find a match, skills for different
+        jobs, or a recovery in hiring. The headline rate alone cannot
+        tell you which problem they face.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Diagnosis · what each calls for
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Frictional</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>labor market plumbing</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Structural</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>retraining, mobility</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Cyclical</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>demand stimulus</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="Three reasons jobs and workers may not meet"
+      rows={[
+        { lbl: "Suitable jobs take time to find", v: "Search and matching" },
+        { lbl: "Open jobs require different skills", v: "Mismatch" },
+        { lbl: "Firms pull back on hiring", v: "Weak demand" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Same chart, three causes, three cures">
+  <L2 title="Look at who is counted and why">
     <L2Grid>
-      <L2Step num="01" title="Frictional — the healthy kind">
+      <L2Step num="01" title="Check the denominator">
         <p className="lede">
-          All three look the same on the headline chart. Treating them as the same
-          thing is how policy makes recessions worse.
-        </p>
-        <p>
-          <strong>Frictional</strong> unemployment is people between jobs —
-          searching, moving, retraining. It&apos;s healthy; even a perfectly
-          running labor market has it. You don&apos;t want frictional unemployment
-          at zero; you want it short.
-        </p>
-      </L2Step>
-
-      <L2Step num="02" title="Structural — the mismatch kind">
-        <p>
-          <strong>Structural</strong> unemployment is a mismatch between worker
-          skills and available jobs. A coal-miner in West Virginia and a software
-          job in Seattle don&apos;t connect through demand stimulus. Structural
-          unemployment needs retraining, mobility, or industrial policy — not
-          lower interest rates.
+          The US unemployment rate divides the number unemployed by the
+          labor force. To count as unemployed, a person generally has no
+          job, is available, and has actively looked for work in the
+          past four weeks. Workers on temporary layoff expecting recall
+          can qualify without searching. The <strong>participation rate</strong>
+          {" "}divides the labor force by the population covered by the survey.
+          {" "}<Cite id="bls-cps-definitions" />
         </p>
       </L2Step>
 
-      <L2Step num="03" title="Cyclical — the one rates can fix">
+      <L2Step num="02" title="Compare causes behind the same rate">
         <p>
-          <strong>Cyclical</strong> unemployment is the people who&apos;d be
-          working in a healthy economy and aren&apos;t. This is what monetary and
-          fiscal policy can fix — at least when slack actually exists. Policy
-          that stimulates demand into a structural shortage just produces
-          inflation, not jobs.
+          <strong>Frictional unemployment</strong> comes from the time
+          it takes to match workers with suitable jobs. <strong>Structural
+          unemployment</strong> involves a more persistent mismatch, such as
+          jobs requiring different skills or being in different places.
+          <strong> Cyclical unemployment</strong> rises when businesses cut
+          jobs as spending and production weaken.
+        </p>
+        <p>
+          Switch between the three fictional markets below. They start
+          with the same headcounts. Look at hiring, the requirements of
+          available jobs, and the breadth of the layoffs to tell the cases
+          apart. Actual job seekers can face several of these obstacles at once.
         </p>
       </L2Step>
 
-      <L2Step num="04" title="The NAIRU caveat">
+      <L2Step num="03" title="Predict what makes the rate fall">
         <p>
-          The natural rate of unemployment — the level below which inflation
-          accelerates — is theoretical and famously hard to measure in real
-          time. The Fed&apos;s estimate of NAIRU drifts by a percentage point or
-          more across cycles. This is why a 4% unemployment rate can be
-          &quot;tight&quot; in one decade and &quot;loose&quot; in another.
+          Compare <strong>Five find jobs</strong> with <strong>Five stop
+          searching</strong>. Assume the five who stop also stop meeting
+          the survey&apos;s active-search rule, and none is on temporary
+          layoff. Predict what happens to the number working and the
+          participation rate in each case, then read the counts.
         </p>
       </L2Step>
 
       <Callout
-        title="If headlines say 'tight labor market' and you can't find work, your problem isn't cyclical."
+        title="Compare openings that fit your skills"
         link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
       >
         <p>
-          If you&apos;re unemployed and the headlines say &quot;tight labor
-          market,&quot; your problem is either frictional (will pass) or
-          structural (your skills don&apos;t match what&apos;s hiring). Demand
-          stimulus won&apos;t help; figuring out which one will.
+          Look at postings, required qualifications, and hiring in your
+          local area or industry. Falling openings across many employers
+          suggest a different obstacle from steady openings that require
+          a qualification you could acquire.
         </p>
       </Callout>
     </L2Grid>
+
+    <UnemploymentRate />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "friedman-role-of-monetary-policy-1968",
-            "bls-cps",
-            "phelps-money-wage-dynamics-1968",
-            "beveridge-full-employment-1944",
-          ]}
-        />
-      }
-    >
-      <h3>The trichotomy is mid-20th century</h3>
+  <L3 title="What a lower unemployment rate can conceal">
+    <L3Grid sources={<Sources ids={["bls-cps-definitions", "friedman-role-of-monetary-policy-1968", "yellen-after-crisis-2016"]} />}>
+      <h3>Work the labor-force calculation</h3>
       <p>
-        The frictional/structural/cyclical split was formalised in mid-20th
-        century labor economics. The post-1970s &quot;natural rate&quot; framework
-        (Friedman, Phelps) added the idea that there&apos;s a non-cyclical
-        unemployment rate (NAIRU) below which inflation accelerates. NAIRU
-        estimates are notoriously unstable in real time — they drift with
-        every cycle.
+        Suppose 90 people have a job, 10 are unemployed, and 20 are outside
+        the labor force. Unemployment is 10 out of 100 in the labor force,
+        or 10%. If five people find work, the rate is 5 out of 100, or 5%,
+        and 95 people are employed.
+      </p>
+      <p>
+        If five people instead stop searching and fall outside the labor
+        force, the rate is 5 out of 95, or about 5.3%. The number employed
+        stays at 90. This example holds the population and everyone
+        else&apos;s status fixed. Actual survey estimates include simultaneous
+        movements into and out of work and job search.
+      </p>
+      <p>
+        Read the headline alongside participation, employment, and
+        <strong> underemployment</strong>, such as people working part time
+        who want and are available for full-time work. The headline counts
+        part-time workers as employed.
+        {" "}<Cite id="bls-cps-definitions" />
       </p>
 
-      <Debate question="Should policy aim for 'full employment' or for NAIRU?">
-        <DebateSide side="mainstream" who="● Slack-based">
+      <Debate question="How much can stronger demand change job prospects over time?">
+        <DebateSide side="mainstream" who="Milton Friedman">
           <p>
-            Push demand until inflation actually rises, not when models say it
-            should. Modern Fed approach since 2020 (the framework review explicitly
-            said: don&apos;t pre-empt phantom inflation that the data isn&apos;t
-            showing).
+            Friedman argued that trying to hold unemployment below the
+            level consistent with labor-market conditions would require
+            continually accelerating inflation. Search and matching
+            conditions help determine that level.
+            {" "}<Cite id="friedman-role-of-monetary-policy-1968" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Structuralist">
+        <DebateSide side="heterodox" who="Janet Yellen">
           <p>
-            Most unemployment is structural; skills mismatches dominate; demand
-            stimulus mainly produces inflation. Implies tight policy and
-            supply-side investment — retraining, mobility, infrastructure.
+            In 2016, Yellen asked whether a deep downturn can leave lasting
+            damage, such as lost skills and weaker attachment to the labor
+            force. She raised the possibility that sustained strong demand
+            could reverse some of that damage. The size of the effect was
+            an open research question.
+            {" "}<Cite id="yellen-after-crisis-2016" />
           </p>
         </DebateSide>
       </Debate>
 
-      <h3>Why diagnosis matters</h3>
-      <p>
-        In a recession, almost all extra unemployment is cyclical — the cure is
-        easy in principle (demand stimulus) and hard in practice (politics,
-        lags). In a recovery, the last percentage point of unemployment is often
-        a mix of frictional and structural — at which point demand stimulus
-        produces wage and price pressure rather than jobs. Getting this wrong in
-        either direction is how recessions become long.
-      </p>
-
       <Check
-        question="Which of the three kinds of unemployment responds to ordinary demand stimulus?"
+        assessmentKey="search-v1"
+        question="A town has 80 employed people and 20 unemployed people. Ten unemployed people stop searching and leave the labor force. Everyone else’s status stays the same. What does the headline unemployment rate show?"
         options={[
           {
-            label: "Frictional unemployment — people between jobs.",
-            explain: "Frictional unemployment is the friction of matching workers to jobs; demand stimulus doesn't help much. Better job-search infrastructure does."
-          },
-          {
-            label: "Structural unemployment — workers' skills mismatched to available jobs.",
-            explain: "Structural unemployment needs retraining or labor mobility — not more demand. Stimulus into a structural shortfall produces wage and price pressure instead of jobs."
-          },
-          {
-            label: "Cyclical unemployment — the deficit caused by below-trend aggregate demand.",
+            label: "It falls to about 11%, with employment still at 80.",
             correct: true,
-            explain: "Right. Only cyclical unemployment is a pure aggregate-demand problem. The policy error in either direction (treating cyclical as structural or vice versa) is exactly what makes recoveries slow or recessions deep."
+            explain: "Ten people are now unemployed out of a labor force of 90. The change comes from people leaving the denominator and numerator."
+          },
+          {
+            label: "It falls to 10% because the labor force stays at 100.",
+            explain: "The ten people who stop searching leave the labor force. The denominator falls to 90."
+          },
+          {
+            label: "It stays at 20% because no one finds a job.",
+            explain: "The rate can change even when employment stays the same. Ten people are no longer classified as unemployed."
           }
         ]}
-        seeAlso={{ href: "/nodes/C3?l=2", label: "the three-types breakdown in L2" }}
+        seeAlso={{ href: "/nodes/C3?l=2", label: "the job-search comparison in L2" }}
       />
     </L3Grid>
   </L3>

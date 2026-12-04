@@ -60,7 +60,7 @@ export function RateTransmission() {
 
       <div className={styles.controls}>
         <div>
-          <label htmlFor={deltaId} className={styles.eyebrow}>Hypothetical policy change Δ</label>
+          <label htmlFor={deltaId} className={styles.eyebrow}>Hypothetical policy-rate change</label>
           <div className={deltaBigClass}>
             {delta > 0 ? "+" : ""}
             {delta} bp
@@ -72,6 +72,7 @@ export function RateTransmission() {
             max={300}
             step={25}
             value={delta}
+            aria-valuetext={`${delta} basis points`}
             disabled={isFollowing}
             onChange={(e) => {
               const next = parseInt(e.target.value);
@@ -104,7 +105,7 @@ export function RateTransmission() {
         </div>
 
         <div>
-          <label htmlFor={tId} className={styles.eyebrow}>Months since</label>
+          <label htmlFor={tId} className={styles.eyebrow}>Months after the policy change</label>
           <div className={`${styles.bigNum} ${styles.bigNumMonths}`}>
             {t}
             <span className={styles.bigNumMonthsSub}> / {HORIZON}</span>
@@ -114,19 +115,20 @@ export function RateTransmission() {
             type="range"
             min={0}
             max={HORIZON}
+            step={1}
             value={t}
             onChange={(e) => setT(parseInt(e.target.value))}
             className={styles.range}
           />
           <div className={styles.rangeLabels}>
-            <span>day-of</span>
-            <span>1y</span>
-            <span>2y</span>
+            <span>0 months</span>
+            <span>1 year</span>
+            <span>2 years</span>
           </div>
         </div>
 
-        <div className={styles.reading}>
-          <div className={styles.eyebrow}>Reading right now</div>
+        <div className={styles.reading} role="status">
+          <div className={styles.eyebrow}>Model reading</div>
           <div style={{ marginTop: 8 }}>{readingAt(delta, t)}</div>
         </div>
       </div>

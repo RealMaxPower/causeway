@@ -1,106 +1,49 @@
-import { describe, expect, it } from "vitest";
-import {
-  PRESETS,
-  classify,
-  type Drivers,
-} from "@/components/widgets/inflation-quadrant/model";
+import { expect, it } from "vitest";
+import { classify, DEFAULT_DRIVERS, PRESETS } from "@/components/widgets/inflation-quadrant/model";
 
-const balanced: Drivers = { demand: 50, supply: 50, expectations: 30, fiscal: 40 };
+it("can give equal scores to demand and supply pressures", () => {
+  const demand = classify(PRESETS.find(preset => preset.name === "Demand surge")!);
+  const supply = classify(PRESETS.find(preset => preset.name === "Supply disruption")!);
+  expect(demand).toMatchObject({ score: 30, origin: "Demand-led", xPct: 80 });
+  expect(supply).toMatchObject({ score: 30, origin: "Supply-led", xPct: 20 });
+  expect(demand.interpretation).not.toBe(supply.interpretation);
+});
 
-describe("inflation-quadrant model", () => {
-  describe("classify", () => {
-    it("returns four numeric driver-contribution parts", () => {
-      const r = classify(balanced);
-      expect(r.parts.demandPull).toBeGreaterThan(0);
-      expect(r.parts.costPush).toBeGreaterThan(0);
-      expect(r.parts.expContrib).toBeGreaterThan(0);
-      expect(r.parts.fiscalContrib).toBeGreaterThan(0);
-    });
+it("changes expectations without relabeling a supply disruption as a fiscal problem", () => {
+  const input = PRESETS.find(preset => preset.name === "Supply disruption")!;
+  const stable = classify(input);
+  const rising = classify({ ...input, expectations: 80 });
+  expect(rising.origin).toBe(stable.origin);
+  expect(rising.xPct).toBe(stable.xPct);
+  expect(rising).toMatchObject({ yPct: 80, expectationsLabel: "Rising expectations" });
+  expect(rising.interpretation).toContain("spread into future price and wage decisions");
+});
 
-    it("yPct < 50 and xPct >= 50 → Demand-pull", () => {
-      const r = classify({ demand: 80, supply: 20, expectations: 20, fiscal: 20 });
-      expect(r.regime).toBe("Demand-pull");
-      expect(r.yPct).toBeLessThan(50);
-      expect(r.xPct).toBeGreaterThanOrEqual(50);
-    });
+it("keeps rising expectations separate from increased private spending", () => {
+  const before = classify({ demand: 70, supply: 30, expectations: 80, fiscal: 0 });
+  const after = classify({ demand: 90, supply: 30, expectations: 80, fiscal: 0 });
+  expect(after).toMatchObject({ origin: "Demand-led", yPct: before.yPct, expectationsLabel: "Rising expectations" });
+  expect(after.xPct).toBeGreaterThan(before.xPct);
+  expect(after.interpretation).toContain("reinforce one another");
+});
 
-    it("yPct < 50 and xPct < 50 → Cost-push", () => {
-      const r = classify({ demand: 20, supply: 80, expectations: 20, fiscal: 20 });
-      expect(r.regime).toBe("Cost-push");
-      expect(r.yPct).toBeLessThan(50);
-      expect(r.xPct).toBeLessThan(50);
-    });
+it("includes public spending support on the demand side without moving the expectation input", () => {
+  const input = { demand: 20, supply: 50, expectations: 20, fiscal: 0 };
+  const before = classify(input);
+  const after = classify({ ...input, fiscal: 70 });
+  expect(before.origin).toBe("Supply-led");
+  expect(after.origin).toBe("Demand-led");
+  expect(after.yPct).toBe(before.yPct);
+  expect(after.points.fiscal).toBe(17.5);
+});
 
-    it("yPct >= 50 and xPct >= 50 → Expectations-driven", () => {
-      const r = classify({ demand: 80, supply: 20, expectations: 90, fiscal: 90 });
-      expect(r.regime).toBe("Expectations-driven");
-      expect(r.yPct).toBeGreaterThanOrEqual(50);
-      expect(r.xPct).toBeGreaterThanOrEqual(50);
-    });
+it("places equal or absent origin pressures in the middle", () => {
+  expect(classify(DEFAULT_DRIVERS)).toMatchObject({ xPct: 50, origin: "Demand and supply pressures tied" });
+  expect(classify({ demand: 0, supply: 0, expectations: 0, fiscal: 0 })).toMatchObject({ score: 0, xPct: 50, yPct: 0 });
+});
 
-    it("yPct >= 50 and xPct < 50 → Fiscal-dominant", () => {
-      const r = classify({ demand: 20, supply: 80, expectations: 90, fiscal: 90 });
-      expect(r.regime).toBe("Fiscal-dominant");
-      expect(r.yPct).toBeGreaterThanOrEqual(50);
-      expect(r.xPct).toBeLessThan(50);
-    });
-
-    it("xPct increases monotonically with demand share", () => {
-      const lo = classify({ demand: 10, supply: 80, expectations: 20, fiscal: 20 }).xPct;
-      const mid = classify({ demand: 50, supply: 50, expectations: 20, fiscal: 20 }).xPct;
-      const hi = classify({ demand: 80, supply: 10, expectations: 20, fiscal: 20 }).xPct;
-      expect(mid).toBeGreaterThan(lo);
-      expect(hi).toBeGreaterThan(mid);
-    });
-
-    it("each regime gets a non-empty cure description", () => {
-      for (const drivers of [
-        { demand: 80, supply: 20, expectations: 20, fiscal: 20 } as Drivers,
-        { demand: 20, supply: 80, expectations: 20, fiscal: 20 } as Drivers,
-        { demand: 80, supply: 20, expectations: 90, fiscal: 90 } as Drivers,
-        { demand: 20, supply: 80, expectations: 90, fiscal: 90 } as Drivers,
-      ]) {
-        expect(classify(drivers).cure.length).toBeGreaterThan(20);
-      }
-    });
-
-    it("returns a sensible headline (~ 1.2 floor at zero drivers, rising with all four)", () => {
-      const floor = classify({ demand: 0, supply: 0, expectations: 0, fiscal: 0 }).headline;
-      const hot = classify({ demand: 100, supply: 100, expectations: 100, fiscal: 100 }).headline;
-      expect(floor).toBeCloseTo(1.2, 1);
-      expect(hot).toBeGreaterThan(floor);
-    });
-  });
-
-  describe("presets", () => {
-    it("provides five named historical snapshots", () => {
-      expect(PRESETS).toHaveLength(5);
-      const names = PRESETS.map((p) => p.name);
-      expect(names).toContain("2022 spike");
-      expect(names).toContain("1970s stag");
-      expect(names).toContain("Argentina 2024");
-    });
-
-    it("2022 spike classifies into a hot regime (not Idle)", () => {
-      const p = PRESETS.find((p) => p.name === "2022 spike")!;
-      const r = classify({
-        demand: p.demand,
-        supply: p.supply,
-        expectations: p.expectations,
-        fiscal: p.fiscal,
-      });
-      expect(r.headline).toBeGreaterThan(8);
-    });
-
-    it("Argentina 2024 classifies as Expectations-driven or Fiscal-dominant", () => {
-      const p = PRESETS.find((p) => p.name === "Argentina 2024")!;
-      const r = classify({
-        demand: p.demand,
-        supply: p.supply,
-        expectations: p.expectations,
-        fiscal: p.fiscal,
-      });
-      expect(["Expectations-driven", "Fiscal-dominant"]).toContain(r.regime);
-    });
-  });
+it("uses the full input range for the unitless pressure score", () => {
+  const hot = classify({ demand: 100, supply: 100, expectations: 100, fiscal: 100 });
+  expect(hot.score).toBe(100);
+  expect(Object.values(hot.points)).toEqual([25, 25, 25, 25]);
 });
