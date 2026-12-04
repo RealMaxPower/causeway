@@ -4,6 +4,7 @@
 import base64
 from bisect import bisect_right
 from datetime import date, datetime
+from functools import lru_cache
 import hashlib
 import importlib.metadata
 import json
@@ -186,6 +187,17 @@ def scan(records, manifest):
             raise RuntimeError("Record identity mismatch")
         identifiers.add(record["id"])
     analyzer = engine(manifest)
+
+    # History contains identical chunks across revisions. Cache recognizer
+    # results within this scan and apply record-specific rules below.
+    @lru_cache(maxsize=256)
+    def analyze_chunk(chunk):
+        return tuple(
+            (result.start, result.end, result.entity_type,
+             (result.recognition_metadata or {}).get("recognizer_name"))
+            for result in analyzer.analyze(text=chunk, language="en", score_threshold=0.35)
+        )
+
     results = []
     seen = set()
     for record in records:
@@ -195,27 +207,26 @@ def scan(records, manifest):
         # also scans original whole records with Gitleaks.
         for offset in range(0, len(text), 49000):
             chunk = text[offset:offset + 50000]
-            for result in analyzer.analyze(text=chunk, language="en", score_threshold=0.35):
-                start, end = offset + result.start, offset + result.end
+            for relative_start, relative_end, entity_type, recognizer_name in analyze_chunk(chunk):
+                start, end = offset + relative_start, offset + relative_end
                 # The parent validates closed policy or fixed Git-field syntax;
                 # arbitrary paths, caller flags and free text are not classified.
                 # NLP still receives unchanged text; deterministic rules remain.
                 if ((record.get("machinePolicy") is True or record.get("machineGitNer") is True) and
-                        result.entity_type in {"PERSON", "LOCATION"} and
-                        (result.recognition_metadata or {}).get("recognizer_name") == "SpacyRecognizer"):
+                        entity_type in {"PERSON", "LOCATION"} and recognizer_name == "SpacyRecognizer"):
                     continue
-                if result.entity_type == "PHONE_NUMBER" and record.get("machineGitPhone") is True:
+                if entity_type == "PHONE_NUMBER" and record.get("machineGitPhone") is True:
                     continue
-                if result.entity_type == "PHONE_NUMBER" and contains_span(technical_index, start, end):
+                if entity_type == "PHONE_NUMBER" and contains_span(technical_index, start, end):
                     continue
-                key = (record["id"], result.entity_type, start, end)
+                key = (record["id"], entity_type, start, end)
                 if key in seen:
                     continue
                 seen.add(key)
-                identity = f"{record['sha256']}:presidio:{result.entity_type}:{start}:{end}"
+                identity = f"{record['sha256']}:presidio:{entity_type}:{start}:{end}"
                 results.append({
                     "recordId": record["id"], "detector": "presidio",
-                    "rule": result.entity_type, "line": text.count("\n", 0, start) + 1,
+                    "rule": entity_type, "line": text.count("\n", 0, start) + 1,
                     "fingerprint": hashlib.sha256(identity.encode()).hexdigest(),
                 })
     return results
