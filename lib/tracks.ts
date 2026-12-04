@@ -311,17 +311,17 @@ export const TRACKS: Record<TrackLetter, Track> = {
     short: "Fiscal & institutions",
     title: "Fiscal & institutions",
     scope:
-      "Five nodes on government finance and the supra-national plumbing — the debt-sustainability math, central banks compared, Bretton Woods, reserve currencies, sanctions.",
+      "Five nodes on public debt, central banks, international institutions, reserve currencies, and sanctions.",
     why: "Fiscal arithmetic and institutional power are the two halves of how states act on the economy. Track E covers both.",
     nodes: [
       {
         id: "E1",
         title: "Fiscal basics",
         pocket:
-          "Debt/GDP follows one equation: it grows by r − g, plus the primary deficit. When growth beats interest, debt erodes; when interest beats growth, debt compounds. Three knobs, thirty years, the whole drama of public finance.",
-        layerSeconds: { 1: 45, 2: 240, 3: 180 },
-        learningObjective: "Explain how growth, interest costs, and fiscal balances affect public debt.",
-        interactionObjective: "Change the assumptions and compare the debt paths.",
+          "Interest and growth affect the debt already outstanding, while the primary balance changes how much a government needs to borrow.",
+        layerSeconds: { 1: 45, 2: 220, 3: 170 },
+        learningObjective: "Calculate how starting debt, nominal growth, interest, and the primary balance change debt as a share of GDP.",
+        interactionObjective: "Hold the rates and budget balance fixed. Change starting debt and compare the paths.",
         status: "ready",
         star: true,
       },
@@ -329,20 +329,20 @@ export const TRACKS: Record<TrackLetter, Track> = {
         id: "E2",
         title: "Central banks compared",
         pocket:
-          "The Fed, ECB, BoE, BoJ, PBoC have very different mandates, governance, tools, and audiences. Treating them as equivalent is the most common error in commentary.",
-        layerSeconds: { 1: 45, 2: 180, 3: 180 },
-        learningObjective: "Explain how mandates shape monetary policy and how market rates reach mortgage offers.",
-        interactionObjective: "Compare the Fed and ECB when inflation and employment send conflicting signals.",
+          "The Fed weighs its employment and price stability goals together. The ECB gives priority to price stability.",
+        layerSeconds: { 1: 45, 2: 205, 3: 180 },
+        learningObjective: "Explain how central bank mandates guide policy when inflation and employment send different signals.",
+        interactionObjective: "Give the Fed and ECB the same readings, then change the inflation signal and compare their priorities.",
         status: "ready",
       },
       {
         id: "E3",
-        title: "The Bretton Woods siblings",
+        title: "International institutions",
         pocket:
-          "IMF (lender of last resort), World Bank (development finance), BIS (central bankers' central bank), WTO (rules). Built in 1944 for a world that no longer exists; still running it anyway.",
-        layerSeconds: { 1: 45, 2: 150, 3: 120 },
-        learningObjective: "Distinguish the roles of international economic institutions.",
-        interactionObjective: "Match cases of crisis lending, development finance, and trade disputes to the relevant institution.",
+          "The IMF, World Bank, BIS, and WTO serve different needs in external financing, development, central bank cooperation, and trade.",
+        layerSeconds: { 1: 50, 2: 240, 3: 185 },
+        learningObjective: "Distinguish four international institutions and explain who puts international standards and agreements into effect.",
+        interactionObjective: "Match cases involving external payments, development finance, bank supervision, and trade disputes to the relevant institution.",
         status: "ready",
       },
       {

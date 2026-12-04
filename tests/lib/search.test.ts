@@ -119,11 +119,9 @@ describe("searchNodes", () => {
       }
     });
 
-    it("finds a Bank-of-England-attributed insight that lives only in L3 body", () => {
-      // The phrase 'lender of last resort' shows up in body prose across
-      // crisis/regime nodes but doesn't appear in any pocket or title.
-      const r = searchNodes("lender of last resort");
-      expect(r.length).toBeGreaterThan(0);
+    it("finds the lender-of-last-resort explanation in the central banks lesson", () => {
+      const result = searchNodes("lender of last resort").find((hit) => hit.node?.id === "E2");
+      expect(result?.matchedField).toBe("body");
     });
 
     it.each([

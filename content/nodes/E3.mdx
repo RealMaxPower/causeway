@@ -1,175 +1,84 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { InstitutionCases } from "@/components/widgets/institution-cases";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "The IMF, World Bank, BIS, and WTO were built at the end of WWII to solve the specific dysfunctions of the 1930s — rigid gold convertibility, unpayable reparations, beggar-thy-neighbor trade wars. The world they were designed for no longer exists.",
-    sub: "What they actually do now is very different from their original mandates. Reading them through the old job description is how most commentary goes wrong.",
+    lbl: "Who does what",
+    text: "An external funding crunch, a development project, a bank standard, and a trade dispute call for different institutions. Start with the problem and ask who actually has authority to act.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Bretton Woods founding year", val: "1944", sub: "IMF and World Bank · BIS predates them (1930). WTO followed in 1995." },
-  ],
+  relatedNodes: ["D2", "D4", "H6"],
+  reviewedOn: "2026-12-04",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        IMF, World Bank, BIS, WTO. Created in the rubble of WWII to prevent a
-        repeat. Doing very different jobs now than they were designed for.
-        Built in 1944 (BIS earlier; WTO is the GATT successor) for a world
-        that no longer exists. Still running it anyway.
+      <L1QA question="What is it?">
+        The IMF and World Bank finance different needs. The BIS helps central banks cooperate, and the WTO administers trade agreements.
       </L1QA>
       <L1QA question="Why should I care?">
-        These institutions feel remote. They&apos;re not — they set the rules
-        under which your country borrows, your bank is regulated, your imports
-        clear customs. The remoteness is part of the design; the consequences
-        aren&apos;t.
+        Headlines about international support might refer to a government loan, a standard that local regulators still need to adopt, or a trade dispute brought by a government. Each has different consequences for people and businesses.
       </L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        The four · what they actually do
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>IMF</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>crisis lending + surveillance</dd>
-        <dt style={{ color: "var(--ink-2)" }}>World Bank</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>development finance</dd>
-        <dt style={{ color: "var(--ink-2)" }}>BIS</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>coordination + Basel rules</dd>
-        <dt style={{ color: "var(--ink-2)" }}>WTO</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>trade rules (broken)</dd>
+    <div>
+      <h3>Which job belongs where?</h3>
+      <dl>
+        <dt>International Monetary Fund (IMF)</dt><dd>External payment needs and economic monitoring</dd>
+        <dt>World Bank</dt><dd>Development finance and project advice</dd>
+        <dt>Bank for International Settlements (BIS)</dt><dd>Central bank cooperation</dd>
+        <dt>World Trade Organization (WTO)</dt><dd>Trade agreements and member disputes</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The Bretton Woods siblings, post-WWII">
+  <L2 title="Start with the problem a country needs to solve">
     <L2Grid>
-      <L2Step num="01" title="IMF — crisis lender">
-        <p className="lede">
-          IMF, World Bank, BIS, WTO. Created in the rubble of WWII to prevent
-          a repeat. Doing very different jobs now than they were designed for.
-        </p>
-        <p>
-          <strong>IMF</strong>: lender of last resort to governments.
-          Originally about defending fixed exchange rates; now about
-          emerging-market crisis lending and surveillance. Often blamed for
-          the policies it imposes; the policies are partly the borrower&apos;s
-          own request and partly a binding constraint that the country
-          couldn&apos;t apply to itself politically.
-        </p>
+      <L2Step num="01" title="Decide what the financing is for">
+        <p className="lede">The IMF can finance a country facing a balance-of-payments need, which means it is struggling to meet its payments to the rest of the world. Programs typically include agreed policy conditions. The World Bank&apos;s International Bank for Reconstruction and Development and International Development Association provide financing and advice for development. Compare the <strong>Foreign payments</strong> and <strong>Water infrastructure</strong> cases. <Cite id="imf-lending-factsheet" /> <Cite id="world-bank-ibrd-ida" /></p>
       </L2Step>
-
-      <L2Step num="02" title="World Bank — development finance">
-        <p>
-          <strong>World Bank</strong>: long-term development finance.
-          Originally for European reconstruction; now for poverty alleviation
-          and structural projects in developing countries. Effectively a
-          competitor to (and sometime collaborator with) China&apos;s BRI and
-          the AIIB on infrastructure lending.
-        </p>
+      <L2Step num="02" title="Trace a standard from agreement to enforcement">
+        <p>The BIS helps central banks cooperate and hosts the Basel Committee on Banking Supervision. The committee develops shared standards, such as how much loss-absorbing capital banks should hold. Jurisdictions put standards into effect through domestic rules. In <strong>Bank supervision</strong>, the request is for a forum to agree a standard. <Cite id="bis-institutional-history" /> <Cite id="basel-committee-charter" /></p>
       </L2Step>
-
-      <L2Step num="03" title="BIS — central bankers' central bank">
-        <p>
-          <strong>BIS</strong>: &quot;central bankers&apos; central bank.&quot;
-          A coordination forum and a research shop, plus the Basel
-          banking-rule-setting body. Most of the prudential rules your bank
-          obeys are Basel Committee outputs implemented domestically; the
-          BIS is where they&apos;re negotiated.
-        </p>
+      <L2Step num="03" title="Separate a trade panel from an appeal">
+        <p>WTO members can bring disputes under WTO agreements and seek a panel ruling. As of December 4, 2026, the WTO reports that vacancies prevent its Appellate Body from hearing appeals. Some members use interim appeal arbitration by agreement. In the <strong>Trade dispute</strong> case, look for the forum that handles the underlying claim. <Cite id="wto-organization-overview" /> <Cite id="wto-appellate-body" asOf="2026-12-04" /> <Cite id="wto-interim-appeal-arbitration" /></p>
       </L2Step>
-
-      <L2Step num="04" title="WTO — broken dispute system">
-        <p>
-          <strong>WTO</strong>: rules of trade. The Appellate Body has been
-          hobbled since 2019 because the US won&apos;t appoint judges; the
-          dispute system is technically broken. Day-to-day trade still
-          follows WTO rules, but there&apos;s no neutral arbiter to enforce
-          them — disputes go nowhere, or get resolved bilaterally.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Remote institutions, immediate consequences."
-        link={{ to: "/nodes/D5", text: "D5 · Tariffs and industrial policy" }}
-      >
-        <p>
-          These institutions feel remote. They&apos;re not — they set the
-          rules under which your country borrows, your bank is regulated,
-          your imports clear customs. The remoteness is part of the design.
-        </p>
+      <Callout title="Read the financing headline before changing a payment plan" link={{ to: "/nodes/H6", text: "H6 · Currency exposure you didn't know you had" }}>
+        <p>If you owe a payment abroad, check its currency and due date. A program announcement can change the wider financial outlook. Your cash need still depends on the amount due and the exchange rate available when you pay.</p>
       </Callout>
     </L2Grid>
+    <InstitutionCases />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "steil-battle-of-bretton-woods-2013",
-            "wto-annual-reports",
-            "subramanian-eclipse-2011",
-            "toniolo-cbcoop-bis-2005",
-          ]}
-        />
-      }
-    >
-      <h3>What 1944 was solving for</h3>
-      <p>
-        Bretton Woods (1944) created the IMF and IBRD (later World Bank).
-        The BIS predates it (1930). The WTO came in 1995, succeeding GATT
-        (1947). Each was responding to a specific 1930s pathology — gold
-        standard rigidity, unmanaged reparations, beggar-thy-neighbour
-        trade — none of which exist now in their original forms. The
-        institutions persist; the problems they were built to solve have
-        morphed.
-      </p>
-
-      <Debate question="Reform the legacy institutions or build new ones?">
-        <DebateSide side="mainstream" who="● Reform">
-          <p>
-            Modernise governance. Voting weights still reflect 1944 economic
-            realities — China underweighted; Europe overweighted relative to
-            its current global share. Incremental rebalancing rather than
-            wholesale replacement.
-          </p>
+  <L3 title="Follow an external financing program">
+    <L3Grid sources={<Sources ids={[
+      "imf-history-timeline", "world-bank-ida-history", "bis-institutional-history", "wto-organization-overview",
+      "imf-greece-program-evaluation-2013", "ieo-euro-crisis-evaluation-2016",
+    ]} />}>
+      <h3>Different institutions, different dates</h3>
+      <p>The Bretton Woods conference in 1944 produced plans for the IMF and the International Bank for Reconstruction and Development, the original World Bank institution. The earlier BIS began in 1930. The WTO began in 1995, building on the trade agreements and negotiations under the General Agreement on Tariffs and Trade. The IMF&apos;s original work included oversight of a system of fixed exchange rates, and its lending today addresses external financing needs under a wider range of currency arrangements. <Cite id="imf-history-timeline" /> <Cite id="world-bank-ida-history" /> <Cite id="bis-institutional-history" /> <Cite id="wto-organization-overview" /></p>
+      <h3>Greece in 2010</h3>
+      <p>Greece lost market access and sought official support. In May 2010 the IMF committed about €30 billion as part of a €110 billion package with European partners. That financing gave the government time to make fiscal adjustments. Output fell more than the program expected and Greece restructured private-sector debt in 2012. These are events from a specific program, with European co-financing and the constraints of euro membership. <Cite id="imf-greece-program-evaluation-2013" /></p>
+      <Debate question="When should emergency lending come with debt restructuring?">
+        <DebateSide side="mainstream" who="IMF staff evaluation · preventing spillovers">
+          <p>The staff evaluation judged the program necessary given the risk that financial distress would spread beyond Greece. It also found that the program failed to restore market confidence and that its debt projections were too optimistic. <Cite id="imf-greece-program-evaluation-2013" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Replace">
-          <p>
-            BRICS Bank, AIIB, RCEP. The legacy institutions are too rigid;
-            build parallel ones aligned with the actual distribution of
-            economic power. The post-WWII rules-based order is over; design
-            the multipolar successor.
-          </p>
+        <DebateSide side="heterodox" who="Independent Evaluation Office · weighing alternatives earlier">
+          <p>The independent review argues that the IMF should have discussed a wider range of options earlier, including financing with debt restructuring. It found that limited analysis of spillovers and limited board involvement weakened the decision process. <Cite id="ieo-euro-crisis-evaluation-2016" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        question="Match the Bretton Woods sibling to its primary job."
+        assessmentKey="domestic-standard-v1"
+        question="The Basel Committee agrees that banks should hold a larger cushion against losses. What makes the new standard binding on a particular bank?"
         options={[
-          {
-            label: "IMF lends to development projects; World Bank lends to crisis countries; BIS sets trade rules; WTO is the central bankers' meeting club.",
-            explain: "Swapped. IMF is the crisis lender, World Bank does development finance, BIS is the central bankers' bank, WTO does trade rules."
-          },
-          {
-            label: "IMF is the lender of last resort for governments; World Bank funds long-term development; BIS is the central bankers' central bank; WTO sets trade rules.",
-            correct: true,
-            explain: "Right. Each institution has a distinct mandate. They were all designed in 1944 for a world that no longer exists, and have evolved unevenly — but the core jobs are stable enough that getting the lineup straight is the entry point."
-          },
-          {
-            label: "All four are essentially trade-finance institutions; the differences are organisational, not functional.",
-            explain: "Each is structurally distinct. IMF lends money; World Bank lends money; BIS doesn't lend at all; WTO has no money. Conflating them is the standard commentary error."
-          }
+          { label: "The relevant jurisdiction puts the standard into law or regulation.", correct: true, explain: "The committee agrees international standards. Domestic authorities give them legal effect and apply them to the banks they supervise." },
+          { label: "The committee’s agreement itself creates a binding rule in every jurisdiction.", explain: "The committee sets shared standards. Each jurisdiction has its own steps for adopting and enforcing them." },
+          { label: "A WTO panel adopts the standard for banks.", explain: "A WTO panel considers disputes under trade agreements. Banking requirements are applied by the relevant banking authorities." },
         ]}
-        seeAlso={{ href: "/nodes/E3?l=2", label: "the four-sibling breakdown in L2" }}
+        seeAlso={{ href: "/nodes/E3?l=2", label: "try the bank supervision case" }}
       />
     </L3Grid>
   </L3>
