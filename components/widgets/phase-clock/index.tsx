@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "./phase-clock.module.css";
 import {
   CYCLE_PRESETS,
@@ -21,13 +21,7 @@ const R_INNER = 90;
 /**
  * Phase-clock — C2 working model.
  *
- * A circular dial. The hand rotates clockwise through four phases of the
- * business cycle. Eight indicators are plotted as phase-shifted sinusoids
- * around the same cycle; their dots move along the trail as θ advances.
- * The whole point: indicators don't peak at the same θ. Leading peaks first,
- * coincident tracks, lagging trails.
- *
- * Drive: drag the hand, press play, scrub the slider, or jump to a preset.
+ * Move around one simulated cycle and compare when different indicators turn.
  */
 export function PhaseClock() {
   const [theta, setTheta] = useState(0.4);
@@ -82,7 +76,7 @@ export function PhaseClock() {
     <div className={styles.widget}>
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          Phase clock · indicators peel apart by phase
+          Phase clock · compare when indicators turn
         </div>
         <div className={styles.controls}>
           <button
@@ -106,7 +100,7 @@ export function PhaseClock() {
               checked={showTrails}
               onChange={(e) => setShowTrails(e.target.checked)}
             />
-            trails
+            Show indicator paths
           </label>
         </div>
       </div>
@@ -161,30 +155,18 @@ export function PhaseClock() {
               const x = CX + r * Math.sin(mid);
               const y = CY - r * Math.cos(mid);
               return (
-                <g key={p.id}>
-                  <text
-                    x={x}
-                    y={y - 4}
-                    textAnchor="middle"
-                    fontSize="9.5"
-                    fontFamily="var(--cw-mono)"
-                    fill="var(--ink-2)"
-                    letterSpacing="0.5"
-                  >
-                    {`PHASE 0${p.id}`}
-                  </text>
-                  <text
-                    x={x}
-                    y={y + 9}
-                    textAnchor="middle"
-                    fontSize="11"
-                    fontFamily="var(--cw-serif)"
-                    fontStyle="italic"
-                    fill="var(--ink)"
-                  >
-                    {p.name}
-                  </text>
-                </g>
+                <text
+                  key={p.id}
+                  x={x}
+                  y={y + 4}
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontFamily="var(--cw-serif)"
+                  fontStyle="italic"
+                  fill="var(--ink)"
+                >
+                  {p.name}
+                </text>
               );
             })}
 
@@ -245,11 +227,13 @@ export function PhaseClock() {
               fontFamily="var(--cw-mono)"
               fill="var(--ink-3)"
             >
-              θ = {cycleProgress}%
+              {cycleProgress}%
             </text>
           </svg>
 
-          <div className={styles.phaseDesc}>{phase.desc}</div>
+          <div className={styles.phaseDesc} aria-live={playing ? "off" : "polite"}>
+            <strong>{phase.name}.</strong> {phase.desc}
+          </div>
 
           {presetCaption && (
             <div className={styles.phaseDesc} style={{ color: "var(--gold-deep)" }}>
@@ -267,6 +251,7 @@ export function PhaseClock() {
               type="range"
               min={0}
               max={1000}
+              step={1}
               value={Math.round((theta / TAU) * 1000)}
               onChange={(e) => {
                 setPlaying(false);
@@ -274,12 +259,13 @@ export function PhaseClock() {
               }}
               className={styles.scrub}
               aria-label="Cycle position"
+              aria-valuetext={`${phase.name}, ${cycleProgress}% of the example cycle`}
             />
           </div>
         </div>
 
         <div className={styles.indicatorsCol}>
-          <div className={styles.indHeader}>Indicators by lead/lag</div>
+          <div className={styles.indHeader}>Illustrative indicators</div>
           {(["leading", "coincident", "lagging"] as const).map((group) => (
             <div key={group} className={styles.group}>
               <div className={styles.groupTitle}>{group}</div>
@@ -297,8 +283,8 @@ export function PhaseClock() {
       </div>
 
       <div className={styles.foot}>
-        Drag the hand, scrub the slider, or press play.{" "}
-        <em>The peaks don&apos;t line up — that&apos;s the whole game.</em>
+        The clock uses invented levels and turning points. Its position shows
+        progress through the example, with no fixed conversion to months.
       </div>
     </div>
   );
@@ -314,23 +300,16 @@ function IndRow({ ind, theta, showTrail }: IndRowProps) {
   const W = 280;
   const H = 22;
   const N = 64;
-  const samples: number[] = [];
-  for (let i = 0; i < N; i++) {
-    samples.push(valueAt(ind, (i / N) * TAU));
-  }
-  const min = Math.min(...samples);
-  const max = Math.max(...samples);
-  const norm = (x: number) =>
-    max === min ? 0.5 : (x - min) / (max - min);
-
-  const dots = samples
-    .map((s, i) => `${(i / N) * W},${H - norm(s) * H}`)
-    .join(" ");
-  const headIdx = Math.round((theta / TAU) * N) % N;
-  const headX = (headIdx / N) * W;
-  const headY = H - norm(samples[headIdx]) * H;
-
+  const minimum = ind.base - ind.amp;
+  const spread = 2 * ind.amp;
+  const dots = useMemo(() => Array.from({ length: N + 1 }, (_, i) => {
+    const position = i / N;
+    const value = valueAt(ind, position * TAU);
+    return `${position * W},${H * (1 - (value - minimum) / spread)}`;
+  }).join(" "), [ind, minimum, spread]);
   const v = valueAt(ind, theta);
+  const headX = theta / TAU * W;
+  const headY = H * (1 - (v - minimum) / spread);
 
   return (
     <div className={styles.indRow}>

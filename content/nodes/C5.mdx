@@ -1,140 +1,96 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, SideRail, KeyTerm, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { RateTransmission } from "@/components/widgets/rate-transmission";
 
 export const meta = {
+  reviewedOn: "2026-12-04",
   heroClaim: {
     lbl: "The framing",
-    text: "Interest rates aren't a switch — they're a wave. A rate decision today reaches short-term lending instantly and inflation 18 months later, with everything else strung out in between.",
-    sub: "Friedman's 'long and variable lags' — acting on today's data means acting on a world that's already 12 months old.",
+    text: "A central bank can change the short-term rate it targets. Bond yields and borrowing terms also depend on what markets expect next, and spending, hiring, and prices adjust on different schedules.",
+    sub: "Read a rate decision alongside the path households and businesses expected before it.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "How fast the fastest channel reacts", val: "~ 0 mo", sub: "Short-term lending rates re-price the day the Fed moves · FRED, federal funds rate." },
-    { lbl: "How long inflation takes to respond", val: "~ 18 mo", sub: "Median lag from rate change to peak inflation effect · standard monetary-policy literature." },
-  ],
+  relatedNodes: ["C4", "E2", "H3"],
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        A central bank changes one number — the policy rate. Treasuries,
-        mortgages, credit, equities, the dollar, jobs, prices all respond,
-        but at different speeds. The &quot;long and variable lags&quot; are
-        the whole story.
+        Interest is the payment for using money over time. In the US, the
+        Federal Reserve sets a target range for a short-term rate, called
+        the federal funds rate. Other interest rates respond to that target,
+        expected future targets, and the risks of each loan.
       </L1QA>
       <L1QA question="Why should I care?">
-        When a Fed cut hits the news, three things have already happened
-        and most haven&apos;t. Reading the timing — what&apos;s priced in,
-        what&apos;s in the pipe, what hasn&apos;t arrived — is the whole
-        skill of reading monetary policy in real time.
+        A rate announcement may change the terms of a new loan quickly.
+        An existing fixed-rate loan still follows its contract. Changes
+        to household spending, hiring, and inflation can take longer.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Channels · roughly when they respond
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Short rates · 10-yr · mortgages</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>0–2 mo</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Credit spreads · USD</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>3–4 mo</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Equities</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>~ 6 mo</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Unemployment</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>~ 14 mo</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Inflation</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>~ 18 mo</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="How a rate decision reaches you"
+      rows={[
+        { lbl: "Short-term market rates", v: "Close to the policy target" },
+        { lbl: "Long-term borrowing", v: "Depends on expected rates" },
+        { lbl: "Spending and prices", v: "Adjust as plans change" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Move the rate; watch the world arrive on a delay">
-    <L2Grid
-      rail={
-        <SideRail title="Key terms">
-          <KeyTerm term="Policy rate">
-            The short-term interbank rate the central bank targets. In the
-            US, the federal funds rate.
-          </KeyTerm>
-          <KeyTerm term="Transmission lag">
-            Time from a policy change to an observable response in a
-            downstream variable. Varies by channel.
-          </KeyTerm>
-          <KeyTerm term="Long and variable lags">
-            Friedman&apos;s phrase. Policy effects show up on a delay, and
-            the delay itself varies cycle-to-cycle.
-          </KeyTerm>
-          <KeyTerm term="Front of the curve">
-            Short-dated Treasuries and money markets. The first responders
-            to any policy move.
-          </KeyTerm>
-          <KeyTerm term="Credit spreads">
-            Yield premium on risky bonds over Treasuries. A leading
-            indicator of financial-condition tightening or easing.
-          </KeyTerm>
-          <KeyTerm term="DXY">
-            US dollar index. Responds to rate differentials across major
-            economies, with a lag of weeks-to-months.
-          </KeyTerm>
-        </SideRail>
-      }
-    >
-      <L2Step num="01" title="One number, eight downstream channels">
+  <L2 title="Follow one rate change over time">
+    <L2Grid>
+      <L2Step num="01" title="Change the short-term rate">
         <p className="lede">
-          A central bank changes one number — the policy rate. Everything
-          downstream — Treasuries, mortgages, credit, equities, the
-          dollar, jobs, prices — responds, but at different speeds.
+          The <strong>policy rate</strong> is the short-term rate a central
+          bank aims to influence. The Federal Reserve&apos;s target range
+          concerns overnight lending between banks. It affects the current
+          and expected cost of short-term borrowing.
+          {" "}<Cite id="fed-explained-monetary-policy" />
         </p>
         <p>
-          Move the policy slider in the widget below and the timeline
-          slider beneath it. Each channel has its own lag; the visualisation
-          shows how the same policy change ripples out over months and
-          years.
-        </p>
-      </L2Step>
-
-      <L2Step num="02" title="What moves first">
-        <p>
-          The front of the curve — short Treasuries, money-market funds,
-          floating-rate debt — moves the day of the change. The 10-year
-          and 30-year mortgage move within weeks as the market re-prices
-          expected future rates. So far, none of this has touched the
-          real economy.
+          The widget measures the change in basis points. A <strong>basis
+          point</strong> is one hundredth of a percentage point, so a cut of
+          100 basis points moves a rate from 5% to 4%. Set the model to a
+          100-basis-point cut and start at month zero.
         </p>
       </L2Step>
 
-      <L2Step num="03" title="What moves second">
+      <L2Step num="02" title="Expectations reach longer rates and credit">
         <p>
-          Credit spreads, the dollar, and equity multiples adjust over
-          months. Financial conditions ease (or tighten) into the real
-          economy through borrowing costs, dollar competitiveness, and
-          asset-price wealth effects. Still no real-economy data yet.
+          A long-term bond&apos;s yield reflects the expected path of
+          short rates and what investors demand for holding it. Borrowing
+          rates also include compensation for risk. A <strong>credit
+          spread</strong> is the extra yield a risky borrower pays compared
+          with safer debt of similar maturity.
+        </p>
+        <p>
+          In this model, easier policy lowers the credit spread relative
+          to the same economy with policy unchanged. In a recession,
+          concerns about repayment may widen spreads at the same time
+          the central bank cuts rates.
         </p>
       </L2Step>
 
-      <L2Step num="04" title="What moves last (and matters most)">
+      <L2Step num="03" title="Fast prices and slower decisions">
         <p>
-          Hiring, unemployment, and inflation respond on a 12–18 month
-          lag. By the time the labor market and inflation data confirm
-          a policy change worked, the central bank has been making the
-          decision for over a year. This is why &quot;is the policy
-          working?&quot; is the wrong question 6 months in.
+          Go from month zero to month 18 and compare the short rate with
+          core inflation, measured here as the annual change in consumer
+          prices excluding food and energy. The <strong>half-effect lag</strong>
+          {" "}shows when a series reaches half of its assumed eventual response.
+          Those timings and starting levels are teaching inputs.
         </p>
       </L2Step>
 
       <Callout
-        title="When a Fed cut hits the news, three things have already happened — and most haven't."
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
+        title="Compare the mortgage offer with what you can afford"
+        link={{ to: "/nodes/H3", text: "H3 · Housing as a financial decision" }}
       >
         <p>
-          Treasuries, mortgages, and credit spreads moved within hours.
-          Equities and the dollar adjust over weeks. Hiring decisions and
-          inflation move over a year. The &quot;did it work?&quot; question
-          makes sense only on the 12–18 month timescale that matches the
-          slowest channel — but the political clock is much shorter.
+          Compare actual quotes, fees, and how long you expect to keep the loan.
+          A policy-rate cut may already be anticipated in mortgage rates.
+          For an existing fixed-rate loan, a new quote matters if you are
+          considering replacing that loan.
         </p>
       </Callout>
     </L2Grid>
@@ -144,72 +100,67 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "friedman-role-of-monetary-policy-1968",
-            "fred-fedfunds",
-            "fred-dgs10",
-            "fred-mortgage30us",
-            "cleveland-fed-inflation-expectations",
-            "bernanke-gertler-watson-systematic-policy-1997",
-          ]}
-        />
-      }
-    >
-      <h3>Friedman named the problem</h3>
+  <L3 title="When can mortgage rates move before the central bank?">
+    <L3Grid sources={<Sources ids={["fed-explained-monetary-policy", "gss-policy-surprises-2004", "friedman-role-of-monetary-policy-1968"]} />}>
+      <h3>Work the model&apos;s timing</h3>
       <p>
-        &quot;Long and variable lags&quot; is Friedman&apos;s phrase from
-        the 1968 presidential address. The empirical work that followed
-        (Bernanke, Gertler, Romer, Christiano, Eichenbaum) put numbers
-        on the lags: 6–12 months for output, 18–24 months for inflation,
-        cycle-by-cycle variation of ±6 months. The point estimates have
-        held up; the variation is the part that humbles policymakers.
+        Hold a one-percentage-point cut in place and leave other conditions
+        fixed. In the widget, the short-rate response is already at its
+        midpoint at month zero. The core inflation reading at that point
+        rounds to the starting level of 2.60%. At month 18 it reaches
+        2.70%, halfway to the assumed eventual increase of 0.20 percentage
+        points.
+      </p>
+      <p>
+        The calculation compares two scenarios that differ only in policy.
+        Actual financial markets can move as soon as expectations change.
+        In a study of Federal Reserve announcements, Gürkaynak, Sack, and
+        Swanson found that news about the expected future path of policy
+        mattered for longer-term Treasury yields, separately from surprises
+        in the current rate.
+        {" "}<Cite id="gss-policy-surprises-2004" />
       </p>
 
-      <Debate question="Can the central bank actually steer the economy, given the lags?">
-        <DebateSide side="mainstream" who="● Yes, with humility">
+      <Debate question="How much should policy try to steer short-run conditions?">
+        <DebateSide side="mainstream" who="Federal Reserve">
           <p>
-            Policy works on the channels that matter most. The lag is real
-            but tolerable; central banks build in forecasting horizons that
-            roughly match the lag. The 2008 and 2020 episodes show
-            transmission can also be very fast when conditions are stressed.
+            The Fed describes changes in rates and expectations as a way
+            to influence overall financial conditions, spending, and hiring.
+            The channel works through borrowers&apos; and lenders&apos;
+            decisions as they react to those conditions.
+            {" "}<Cite id="fed-explained-monetary-policy" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● The lag is the problem">
+        <DebateSide side="heterodox" who="Milton Friedman">
           <p>
-            Acting on 18-month-old data ensures you&apos;re always fighting
-            the previous regime. Better to set rules and accept the variance.
-            Friedman&apos;s constant-money-growth rule lives here; modern
-            NGDP-targeting is the contemporary version.
+            Friedman argued that uncertain lags make fine-tuning difficult.
+            A response to today&apos;s downturn can take effect after
+            conditions have changed. He favored a steady rule for money
+            growth over frequent attempts to adjust for short-run events.
+            {" "}<Cite id="friedman-role-of-monetary-policy-1968" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="The Fed hikes 100bp today. Which downstream variable typically responds LAST?"
+        assessmentKey="rates-v1"
+        question="Borrowers expect a Fed cut and mortgage quotes fall in the weeks before it. On the announcement day the Fed delivers the expected cut and gives no new guidance. Why might mortgage quotes barely change that day?"
         options={[
           {
-            label: "Short Treasury yields — the front of the curve.",
-            explain: "Front of the curve moves almost immediately; it's the variable closest to the policy rate. Lag near zero."
-          },
-          {
-            label: "Mortgage rates and consumer credit spreads.",
-            explain: "These respond within months, not years. Mortgage rates track the 10-year with a short lag; credit spreads adjust as risk pricing reprices."
-          },
-          {
-            label: "Inflation — particularly core CPI YoY.",
+            label: "Lenders and bond investors already took the expected rate path into account.",
             correct: true,
-            explain: "Right. Core inflation has the longest transmission lag (typically 12-24 months). That's why central bank credibility costs are highest here — the inflation response comes long after the policy looks like it isn't working."
+            explain: "Longer-term rates reflect expectations. Delivering an expected cut may add little new information to the quote."
           },
           {
-            label: "The exchange rate (DXY or USD index).",
-            explain: "FX responds quickly — often within days, on rate-differential expectations. The lag here is shorter than for the real economy."
+            label: "Mortgage rates can move only after consumer prices change.",
+            explain: "Lenders can reprice when financing costs or expectations change, before spending and consumer prices respond."
+          },
+          {
+            label: "The Fed sets the rate on all new mortgage offers directly.",
+            explain: "The Fed targets a short-term rate. Long-term borrowing adds expectations about future rates and other costs and risks."
           }
         ]}
-        seeAlso={{ href: "/nodes/C5?l=2", label: "the rate-transmission widget in L2" }}
+        seeAlso={{ href: "/nodes/C5?l=2", label: "the rate-transmission model in L2" }}
       />
     </L3Grid>
   </L3>

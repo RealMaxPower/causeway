@@ -1,13 +1,12 @@
 /**
  * Phase-clock model — the C2 working model.
  *
- * The business cycle is one oscillator measured eight ways. Each indicator
- * is a sinusoid around the same cycle, shifted by a characteristic phase
- * offset. Leading indicators lead; coincident track; lagging trail. The
- * phase-shift values are pedagogical, not econometric.
+ * One illustrative cycle with an expansion from the trough to the peak and
+ * a shorter contraction. Indicator levels turn at different positions.
  */
 
 export const TAU = Math.PI * 2;
+const PEAK = (3 * Math.PI) / 2;
 
 export type IndicatorKind = "leading" | "coincident" | "lagging";
 
@@ -15,7 +14,7 @@ export interface Indicator {
   id: string;
   name: string;
   kind: IndicatorKind;
-  /** Radians offset along the unit cycle. */
+  /** Positive offsets lead real activity. Negative offsets lag it. */
   phaseShift: number;
   unit: string;
   base: number;
@@ -25,16 +24,16 @@ export interface Indicator {
 }
 
 export const INDICATORS: Indicator[] = [
-  { id: "yieldCurve", name: "Yield curve slope (10y-2y)", kind: "leading", phaseShift: -0.6 * Math.PI, unit: "bps", base: 80, amp: 130, invert: true },
-  { id: "buildPerms", name: "Building permits", kind: "leading", phaseShift: -0.45 * Math.PI, unit: "% YoY", base: 5, amp: 18 },
-  { id: "creditSpd", name: "HY credit spread", kind: "leading", phaseShift: 0.55 * Math.PI, unit: "bps", base: 480, amp: 350 },
+  { id: "yieldCurve", name: "10-year minus 2-year yield", kind: "leading", phaseShift: 0.55 * Math.PI, unit: "bp", base: 80, amp: 130 },
+  { id: "buildPerms", name: "Building permits", kind: "leading", phaseShift: Math.PI / 6, unit: "index", base: 100, amp: 18 },
+  { id: "creditSpd", name: "High-yield credit spread", kind: "leading", phaseShift: 0.2 * Math.PI, unit: "bp", base: 480, amp: 350, invert: true },
 
-  { id: "ip", name: "Industrial production", kind: "coincident", phaseShift: -0.05 * Math.PI, unit: "% YoY", base: 2.5, amp: 5.5 },
-  { id: "retail", name: "Real retail sales", kind: "coincident", phaseShift: 0.0, unit: "% YoY", base: 2, amp: 4.5 },
+  { id: "ip", name: "Industrial production", kind: "coincident", phaseShift: 0, unit: "index", base: 100, amp: 5.5 },
+  { id: "retail", name: "Inflation-adjusted retail sales", kind: "coincident", phaseShift: 0, unit: "index", base: 100, amp: 4.5 },
 
-  { id: "unemp", name: "Unemployment rate", kind: "lagging", phaseShift: 0.55 * Math.PI, unit: "%", base: 5, amp: 2.5 },
-  { id: "coreInf", name: "Core inflation", kind: "lagging", phaseShift: 0.35 * Math.PI, unit: "%", base: 2.5, amp: 1.8 },
-  { id: "wage", name: "Wage growth", kind: "lagging", phaseShift: 0.3 * Math.PI, unit: "% YoY", base: 3.5, amp: 1.5 },
+  { id: "unemp", name: "Unemployment rate", kind: "lagging", phaseShift: -Math.PI / 6, unit: "%", base: 5, amp: 2.5, invert: true },
+  { id: "coreInf", name: "Inflation excluding food and energy", kind: "lagging", phaseShift: -0.2 * Math.PI, unit: "%", base: 2.5, amp: 1.8 },
+  { id: "wage", name: "Annual wage growth", kind: "lagging", phaseShift: -0.15 * Math.PI, unit: "%", base: 3.5, amp: 1.5 },
 ];
 
 export interface Phase {
@@ -51,46 +50,53 @@ export const PHASES: Phase[] = [
     name: "Early expansion",
     range: [0, Math.PI / 2],
     color: "oklch(0.62 0.13 145)",
-    desc: "Output rising from trough. Slack abundant. Inflation low. Curve steep. Fed easy.",
+    desc: "Production starts to rise. Unemployment stays high and peaks after the trough.",
   },
   {
     id: 2,
     name: "Mid expansion",
     range: [Math.PI / 2, Math.PI],
     color: "oklch(0.65 0.12 95)",
-    desc: "Growth at trend or above. Hiring strong. Inflation drifting up. Fed moving to neutral.",
+    desc: "Production and sales continue to rise. Unemployment falls in this example.",
   },
   {
     id: 3,
-    name: "Late / peak",
-    range: [Math.PI, (3 * Math.PI) / 2],
+    name: "Late expansion",
+    range: [Math.PI, PEAK],
     color: "oklch(0.62 0.13 68)",
-    desc: "Capacity constrained. Wages accelerating. Inflation above target. Fed tight. Curve flat or inverting.",
+    desc: "Building permits peak before production does. The peak ends the expansion.",
   },
   {
     id: 4,
     name: "Contraction",
-    range: [(3 * Math.PI) / 2, TAU],
+    range: [PEAK, TAU],
     color: "oklch(0.55 0.13 25)",
-    desc: "Output falling. Unemployment rising. Inflation peaking then falling. Fed pivoting to ease.",
+    desc: "Production falls. Unemployment rises after its low point. The contraction ends at the trough.",
   },
 ];
 
+function wrap(theta: number): number {
+  return ((theta % TAU) + TAU) % TAU;
+}
+
 export function valueAt(ind: Indicator, theta: number): number {
-  const x = Math.sin(theta + ind.phaseShift);
+  const position = wrap(theta);
+  // Map the expansion and contraction to the rising and falling halves of
+  // the same level curve. The displayed quarters are teaching choices.
+  const angle = position < PEAK ? (2 / 3) * position : Math.PI + 2 * (position - PEAK);
   const sign = ind.invert ? -1 : 1;
-  return ind.base + sign * ind.amp * x;
+  return ind.base - sign * ind.amp * Math.cos(angle + ind.phaseShift);
 }
 
 export function phaseAt(theta: number): Phase {
-  const t = ((theta % TAU) + TAU) % TAU;
+  const t = wrap(theta);
   if (t < Math.PI / 2) return PHASES[0];
   if (t < Math.PI) return PHASES[1];
-  if (t < (3 * Math.PI) / 2) return PHASES[2];
+  if (t < PEAK) return PHASES[2];
   return PHASES[3];
 }
 
-/** Quick-snap presets — observable moments in the US postwar cycle. */
+/** Points to compare on the illustrative clock. */
 export interface CyclePreset {
   name: string;
   theta: number;
@@ -98,8 +104,8 @@ export interface CyclePreset {
 }
 
 export const CYCLE_PRESETS: CyclePreset[] = [
-  { name: "2010 Q1 · Recovery", theta: 0.35, caption: "Output troughed; the curve is steep; unemployment still rising. Early-expansion archetype." },
-  { name: "2015–16 · Mid-cycle", theta: Math.PI * 0.7, caption: "Growth at trend, no inflation, Fed dithering on liftoff. Mid-expansion drift." },
-  { name: "2019 H2 · Late cycle", theta: Math.PI * 1.15, caption: "Yield curve inverted; spreads widening; unemployment still 3.5%. Classic late-cycle reading." },
-  { name: "2008 Q4 · Crash", theta: Math.PI * 1.7, caption: "Output collapsing, credit frozen, unemployment climbing. Contraction in full." },
+  { name: "Early recovery", theta: Math.PI / 8, caption: "Activity is rising from its low point and unemployment is still increasing." },
+  { name: "Mid expansion", theta: Math.PI * 0.7, caption: "Production and sales are above their trough levels." },
+  { name: "After the permits peak", theta: Math.PI * 1.4, caption: "Permits have started falling while production is still rising." },
+  { name: "During contraction", theta: Math.PI * 1.8, caption: "Production is falling and unemployment is rising." },
 ];

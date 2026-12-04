@@ -3,6 +3,7 @@
 import { useMemo, useState, useId } from "react";
 import styles from "./inflation-quadrant.module.css";
 import {
+  DEFAULT_DRIVERS,
   DRIVERS,
   PRESETS,
   classify,
@@ -11,24 +12,18 @@ import {
 } from "./model";
 
 const SIZE = 280;
+const DOT_PADDING = 18;
 
 /**
- * Inflation-quadrant — the C4 hero. Four driver sliders pin a dot in a
- * 2×2 (demand vs supply origin; anchored vs unanchored expectations).
- * The quadrant maps to a regime label and the textbook cure. Five
- * historical presets snap to known episodes (Idle 2019, 2022 spike,
- * 1970s stagflation, 1990s low, Argentina 2024).
+ * Compare the origin and persistence of illustrative inflation pressures.
  */
 export function InflationQuadrant() {
-  const [d, setD] = useState<Drivers>({
-    demand: 50,
-    supply: 50,
-    expectations: 30,
-    fiscal: 40,
-  });
-  const [presetName, setPresetName] = useState<string>("");
+  const [d, setD] = useState<Drivers>(DEFAULT_DRIVERS);
+  const [presetName, setPresetName] = useState<string>(PRESETS[0].name);
   const r = useMemo(() => classify(d), [d]);
   const id = useId();
+  const dotX = DOT_PADDING + (r.xPct / 100) * (SIZE - 2 * DOT_PADDING);
+  const dotY = DOT_PADDING + (r.yPct / 100) * (SIZE - 2 * DOT_PADDING);
 
   function applyPreset(name: string) {
     const p = PRESETS.find((x) => x.name === name);
@@ -44,20 +39,21 @@ export function InflationQuadrant() {
 
   function set(k: keyof Drivers, v: number) {
     setD((s) => ({ ...s, [k]: v }));
-    setPresetName(""); // dirtied
+    setPresetName("");
   }
 
   return (
     <div className={styles.widget}>
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          Inflation regime classifier · live
+          Compare inflation pressures
         </div>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button
               key={p.name}
               type="button"
+              aria-pressed={presetName === p.name}
               className={`${styles.preset} ${
                 presetName === p.name ? styles.presetActive : ""
               }`}
@@ -71,7 +67,7 @@ export function InflationQuadrant() {
 
       <div className={styles.body}>
         <div className={styles.col}>
-          <div className={styles.eyebrow}>Drivers · slide each</div>
+          <div className={styles.eyebrow}>Assumed pressures</div>
           <div className={styles.driverGroup}>
             {DRIVERS.map((drv) => (
               <DriverSlider
@@ -87,13 +83,13 @@ export function InflationQuadrant() {
 
         <div className={`${styles.col} ${styles.quadrantCol}`}>
           <div className={styles.eyebrow} style={{ alignSelf: "stretch" }}>
-            Where you land
+            Origin and expectations
           </div>
           <svg
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             className={styles.quadrantSvg}
             role="img"
-            aria-label="Inflation regime quadrant"
+            aria-label={`Inflation pressures: ${r.origin}, ${r.expectationsLabel.toLowerCase()}`}
           >
             <rect x="0" y="0" width={SIZE / 2} height={SIZE / 2} fill="oklch(0.55 0.13 80 / 0.08)" />
             <rect x={SIZE / 2} y="0" width={SIZE / 2} height={SIZE / 2} fill="oklch(0.55 0.13 25 / 0.08)" />
@@ -103,74 +99,67 @@ export function InflationQuadrant() {
             <line x1="0" y1={SIZE / 2} x2={SIZE} y2={SIZE / 2} stroke="var(--rule-strong)" strokeWidth="1" />
             <line x1={SIZE / 2} y1="0" x2={SIZE / 2} y2={SIZE} stroke="var(--rule-strong)" strokeWidth="1" />
 
-            <text x="12" y="20" fontSize="10" fontFamily="var(--cw-mono)" fill="var(--gold-deep)" letterSpacing="0.6">COST-PUSH</text>
-            <text x={SIZE - 12} y="20" fontSize="10" fontFamily="var(--cw-mono)" fill="var(--cw-red)" letterSpacing="0.6" textAnchor="end">DEMAND-PULL</text>
-            <text x="12" y={SIZE - 8} fontSize="10" fontFamily="var(--cw-mono)" fill="var(--cw-blue)" letterSpacing="0.6">FISCAL-DOMINANT</text>
-            <text x={SIZE - 12} y={SIZE - 8} fontSize="10" fontFamily="var(--cw-mono)" fill="var(--cw-green)" letterSpacing="0.6" textAnchor="end">EXPECTATIONS</text>
-
-            <text x={SIZE / 2} y="12" fontSize="9" fontFamily="var(--cw-mono)" fill="var(--ink-3)" textAnchor="middle" letterSpacing="0.8">← supply · demand →</text>
-            <text x="6" y={SIZE / 2 - 6} fontSize="9" fontFamily="var(--cw-mono)" fill="var(--ink-3)" letterSpacing="0.8" transform={`rotate(-90 6 ${SIZE / 2 - 6})`}>← unanchored · anchored →</text>
+            <text x="70" y="14" fontSize="10" fontFamily="var(--cw-mono)" fill="var(--ink-2)" textAnchor="middle">SUPPLY-LED</text>
+            <text x="210" y="14" fontSize="10" fontFamily="var(--cw-mono)" fill="var(--ink-2)" textAnchor="middle">DEMAND-LED</text>
+            <text x={SIZE / 2} y="30" fontSize="9" fontFamily="var(--cw-mono)" fill="var(--ink-3)" textAnchor="middle">STABLE EXPECTATIONS</text>
+            <text x={SIZE / 2} y={SIZE - 8} fontSize="9" fontFamily="var(--cw-mono)" fill="var(--ink-3)" textAnchor="middle">RISING EXPECTATIONS</text>
 
             <circle
-              cx={(r.xPct / 100) * SIZE}
-              cy={SIZE - (1 - r.yPct / 100) * SIZE}
+              cx={dotX}
+              cy={dotY}
               r="9"
               fill={r.color}
               stroke="var(--paper)"
               strokeWidth="2"
-              style={{ transition: "all 200ms ease" }}
             />
             <circle
-              cx={(r.xPct / 100) * SIZE}
-              cy={SIZE - (1 - r.yPct / 100) * SIZE}
+              cx={dotX}
+              cy={dotY}
               r="18"
               fill="none"
               stroke={r.color}
               strokeWidth="1"
               opacity="0.4"
-              style={{ transition: "all 200ms ease" }}
             />
           </svg>
         </div>
 
-        <div className={`${styles.col} ${styles.readout}`}>
+        <div className={`${styles.col} ${styles.readout}`} role="status">
           <div>
-            <div className={styles.eyebrow}>Composite headline</div>
+            <div className={styles.eyebrow}>Illustrative pressure score</div>
             <div className={styles.headline} style={{ color: r.color }}>
-              {r.headline}%
+              {r.score}
             </div>
             <div className={styles.headlineSub}>
-              Rough composite. Reality is messier.
+              Index from 0 to 100
             </div>
           </div>
 
           <div>
-            <div className={styles.eyebrow}>Dominant regime</div>
+            <div className={styles.eyebrow}>What drives the score</div>
             <div className={styles.regime} style={{ color: r.color }}>
-              {r.regime}
+              {r.origin} · {r.expectationsLabel}
             </div>
           </div>
 
           <div>
-            <div className={styles.eyebrow}>What the textbook says to do</div>
-            <p className={styles.cureBody}>{r.cure}</p>
+            <p className={styles.cureBody}>{r.interpretation}</p>
           </div>
 
           <div>
             <div className={styles.eyebrow} style={{ marginBottom: 8 }}>
-              Contribution stack
+              Points by source
             </div>
-            <ContribBar lbl="Demand-pull" v={r.parts.demandPull} color="var(--cw-red)" />
-            <ContribBar lbl="Cost-push" v={r.parts.costPush} color="var(--gold-deep)" />
-            <ContribBar lbl="Expectations" v={r.parts.expContrib} color="var(--cw-green)" />
-            <ContribBar lbl="Fiscal" v={r.parts.fiscalContrib} color="var(--cw-blue)" />
+            {DRIVERS.map((driver) => (
+              <ContribBar key={driver.id} lbl={driver.label} v={r.points[driver.id]} color={driver.tone} />
+            ))}
           </div>
         </div>
       </div>
 
       <div className={styles.foot}>
-        Heuristic, not a forecast. The cure that fits one quadrant is wrong in
-        the others.
+        The score averages four hypothetical inputs. Public support adds to
+        spending pressure. The midpoint on the expectation scale is a teaching choice.
       </div>
     </div>
   );
@@ -226,10 +215,10 @@ function ContribBar({ lbl, v, color }: ContribBarProps) {
       <div className={styles.contribBar}>
         <div
           className={styles.contribFill}
-          style={{ width: `${Math.min(v * 18, 100)}%`, background: color }}
+          style={{ width: `${v * 4}%`, background: color }}
         />
       </div>
-      <div className={styles.contribValue}>+{v.toFixed(1)}%</div>
+      <div className={styles.contribValue}>{v}</div>
     </div>
   );
 }

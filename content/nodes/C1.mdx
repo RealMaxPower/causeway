@@ -1,90 +1,96 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { GdpBuilder } from "@/components/widgets/gdp-builder";
 
 export const meta = {
+  reviewedOn: "2026-12-04",
   heroClaim: {
     lbl: "The framing",
-    text: "GDP measures the value of market transactions — final goods and services bought and sold in a period. It misses household work, environmental costs, and future security, and it counts hurricane cleanup as growth.",
-    sub: "Useful as a thermometer, dangerous as a goal. What it tracks is real; what it omits is most of life.",
+    text: "Gross domestic product measures what an economy produces within its borders during a period. It counts new repair work even when the damage that made it necessary has left people worse off.",
+    sub: "For a picture of living standards, also look at what households can afford, how gains are shared, and what is used up.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "US GDP, 2024", val: "$29.0T", sub: "Annual nominal GDP · Bureau of Economic Analysis." },
-  ],
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
-    <div>
+    <L1Pocket>
       <L1QA question="What is this?">
-        GDP measures market activity, sliced three ways — production, expenditure, income
-        — that have to come out equal. It&apos;s the agreed-upon scoreboard, not a measure
-        of welfare.
+        <strong>Gross domestic product</strong>, or GDP, adds up the value
+        of final goods and services produced within a country over a
+        period. It includes some services without a posted price, such as
+        public schooling and the housing services homeowners use.
       </L1QA>
       <L1QA question="Why should I care?">
-        Every macro debate uses GDP. Once you see what it lenses well and what it misses, the
-        debates become legible — and you stop confusing the scoreboard with the score.
+        Growth in <strong>real GDP</strong> is growth after adjusting for
+        price changes. It helps you track how much the economy produces.
+        Household income, the cost of essentials, and damage to homes or
+        the environment answer other questions.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        What GDP counts and misses
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Market transactions</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>counted</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Government services</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>counted at cost</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Household production</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>missed</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Environmental harm</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>missed</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Disaster cleanup</dt>
-        <dd style={{ margin: 0, color: "var(--gold-deep)", fontFamily: "var(--cw-mono)" }}>counts +</dd>
-      </dl>
-    </div>
+    </L1Pocket>
+    <Comparator
+      title="How production enters GDP"
+      rows={[
+        { lbl: "Paid child care", v: "Counts as a service" },
+        { lbl: "Unpaid child care at home", v: "Outside standard GDP" },
+        { lbl: "New work to rebuild a home", v: "Counts when produced" },
+      ]}
+    />
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Three lenses, one number">
+  <L2 title="Build the spending total">
     <L2Grid>
-      <L2Step num="01" title="What GDP counts">
+      <L2Step num="01" title="Follow the production into spending">
         <p className="lede">
-          GDP is the agreed scoreboard. It is not the score, and the gap between
-          scoreboard and game shows up everywhere.
+          Add household consumption, investment in things like buildings
+          and inventories, and government purchases of goods and services.
+          Then add <strong>net exports</strong>, which means exports minus
+          imports. Exports count as domestic production. Subtracting imports
+          removes foreign production already included in spending.
+          {" "}<Cite id="bea-gdp-primer" />
         </p>
         <p>
-          GDP counts the market value of final goods and services produced in a
-          period. That excludes most household production, all volunteer work,
-          environmental damage, and the long-term value of stuff you don&apos;t
-          transact in.
+          A government benefit payment transfers income. A purchase of
+          classroom supplies is government spending in this calculation.
+          A household spending its benefit payment on groceries adds to
+          consumption.
         </p>
       </L2Step>
-      <L2Step num="02" title="What GDP positively miscounts">
+
+      <L2Step num="02" title="Separate production from damage">
         <p>
-          GDP also <strong>positively counts</strong> a lot of things that aren&apos;t
-          production: replacing what hurricanes destroy, cleaning up pollution,
-          treating illness caused by other GDP-counted activity. A rebuilt house is
-          GDP; an undamaged house is not.
+          Start at <strong>Illustrative baseline</strong>. Predict what
+          happens to GDP if a storm is followed by additional rebuilding.
+          Select <strong>Disaster year</strong>. The example adds investment
+          and government purchases, with other spending inputs held fixed.
         </p>
-      </L2Step>
-      <L2Step num="03" title="Why use it anyway">
         <p>
-          None of this means GDP is useless. It&apos;s the best wide aggregate we
-          have for tracking activity at high frequency. The trick is using it as one
-          number among many — alongside median income, life expectancy, time-use,
-          environmental indices — instead of as the master score.
+          The new construction is production. Destroyed buildings are a
+          loss of existing assets. The loss itself is recorded separately,
+          although interruptions to production can lower GDP during the
+          disaster.
+          {" "}<Cite id="bea-disasters-gdp" />
         </p>
       </L2Step>
+
+      <L2Step num="03" title="Change what you value in the comparison">
+        <p>
+          Choose <strong>Value more unpaid work</strong>. The model changes
+          the value assigned to unpaid work while keeping the spending inputs
+          at the baseline. Try changing the assumed environmental cost too.
+          The separate total responds to those assumptions while the GDP
+          calculation stays tied to production.
+        </p>
+      </L2Step>
+
       <Callout
-        title="Read 'the economy grew 3%' as 'market activity is up.'"
+        title="Read growth alongside the job market you face"
         link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
       >
         <p>
-          That sentence is true. It doesn&apos;t tell you whether your neighbors are
-          better off, whether the air is cleaner, or whether your future is more
-          secure. Those answers live in different measures.
+          When national output grows, look at which industries are expanding
+          and whether employers are hiring for work you can do. A national
+          total can rise while a particular sector cuts jobs.
         </p>
       </Callout>
     </L2Grid>
@@ -94,62 +100,64 @@ export const L2Body = (
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "coyle-gdp-affectionate-history-2014",
-            "bea-nipa",
-            "kuznets-national-income-1934",
-            "stiglitz-sen-fitoussi-mismeasuring-2010",
-          ]}
-        />
-      }
-    >
-      <h3>Kuznets warned us</h3>
+  <L3 title="Three ways to count one loaf of bread">
+    <L3Grid sources={<Sources ids={["bea-gdp-primer", "bea-gdi-discrepancy", "bea-disasters-gdp", "stiglitz-sen-fitoussi-2009"]} />}>
+      <h3>Work the production, spending, and income accounts</h3>
       <p>
-        Modern GDP accounting was assembled by Kuznets (1934) for the US Department
-        of Commerce. Kuznets himself warned that &quot;the welfare of a nation can
-        scarcely be inferred from a measurement of national income.&quot; Sixty
-        years of governance has ignored that warning.
+        Suppose farmers sell $40 of grain to bakeries. The bakeries use it
+        to make $100 of bread that households buy. Assume the grain is the
+        only purchased input. The farmers add $40 of value and the bakeries
+        add $60, for $100 of output. Households spend $100 on the final
+        product. If the only incomes are wages and profits, together they
+        also add to $100.
+      </p>
+      <p>
+        Adding the grain sale to the bread sale would count the grain twice.
+        Counting the production, the final spending, or the income it
+        generates gives the same total in this example. Actual national
+        accounts use different surveys for spending and income. The gap
+        between the estimates is called the <strong>statistical discrepancy</strong>.
+        {" "}<Cite id="bea-gdp-primer" />{" "}<Cite id="bea-gdi-discrepancy" />
       </p>
 
-      <Debate question="Replace GDP, or augment it?">
-        <DebateSide side="mainstream" who="● Augment">
+      <Debate question="What belongs in a headline about economic progress?">
+        <DebateSide side="mainstream" who="Bureau of Economic Analysis">
           <p>
-            GDP is too useful to discard. Pair it with side measures: median
-            income, inequality, environmental, time-use. A dashboard, not a single
-            number.
+            The production accounts are designed to track output, including
+            estimated values where the accounts have a reason to include them.
+            Keep using this consistent boundary when comparing production over time.
+            {" "}<Cite id="bea-gdp-primer" />
           </p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Replace">
+        <DebateSide side="heterodox" who="Stiglitz, Sen, and Fitoussi Commission">
           <p>
-            Use a better metric: Genuine Progress Indicator, Human Development
-            Index, Bhutan&apos;s Gross National Happiness. None has caught on; all
-            are arguably better.
+            The Commission called for more attention to household income and
+            consumption, their distribution, and whether progress can be
+            sustained. These measures can move differently from total output.
+            {" "}<Cite id="stiglitz-sen-fitoussi-2009" />
           </p>
         </DebateSide>
       </Debate>
 
       <Check
-        question="Why does Causeway insist that GDP's three measurement lenses (production, expenditure, income) come out equal?"
+        assessmentKey="grain-v1"
+        question="In a small economy, a farmer sells $40 of grain to a baker, who makes $100 of bread. Households buy $80 of bread and the baker adds the rest to inventory. With no other costs or production, what does GDP record this period?"
         options={[
           {
-            label: "Because statisticians cross-check the three at quarter-end and adjust them to match.",
-            explain: "Cross-checks happen, but the equality isn't an editing exercise — it's an identity. Every dollar produced is spent (by someone) and earned (by someone), so the three measures count the same flow from different angles."
-          },
-          {
-            label: "By accounting identity — every dollar of production is also a dollar of expenditure and a dollar of income, by definition.",
+            label: "$100, including the new bread that enters inventory.",
             correct: true,
-            explain: "Right. The three are the same number viewed from different sides of the same transaction. Statistical discrepancies appear in practice because of measurement error, but the equality is conceptually forced."
+            explain: "The bread was produced this period. The $20 added to inventory counts as investment and the $80 sold counts as consumption."
           },
           {
-            label: "They don't always; the production estimate is the headline and the others are derived from it.",
-            explain: "All three are independently estimated from different source data; the BEA reconciles them. The identity is what makes the reconciliation meaningful."
+            label: "$80, since only bread that households paid for is counted.",
+            explain: "Newly produced bread added to inventory enters GDP in the period it was made."
+          },
+          {
+            label: "$140, since the farmer and the baker each produce something.",
+            explain: "The value of the grain is already part of the value of the bread. Use value added at each stage to avoid double counting."
           }
         ]}
-        seeAlso={{ href: "/nodes/C1?l=2", label: "the three-lenses diagram in L2" }}
+        seeAlso={{ href: "/nodes/C1?l=2", label: "the spending calculation in L2" }}
       />
     </L3Grid>
   </L3>
