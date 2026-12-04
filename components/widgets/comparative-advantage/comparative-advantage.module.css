@@ -22,17 +22,6 @@
   text-transform: uppercase;
   color: var(--ink-3);
 }
-.tryPill {
-  margin-left: 10px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--gold);
-  color: var(--gold-deep);
-  background: var(--gold-wash);
-  font-family: var(--cw-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-}
 .presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset {
   font-family: var(--cw-mono);
@@ -150,15 +139,6 @@
   display: flex;
   gap: 14px;
   align-items: flex-start;
-}
-.footLabel {
-  font-family: var(--cw-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gold-deep);
-  padding-top: 2px;
-  white-space: nowrap;
 }
 @media (max-width: 479px) {
   .head { padding: 12px 16px; gap: 10px; }

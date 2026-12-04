@@ -18,6 +18,7 @@
 }
 
 .headTitle {
+  margin: 0;
   font-family: var(--cw-mono);
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -78,6 +79,22 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.scenarioNote { margin: 0 0 8px; font-size: 0.875rem; color: var(--ink-2); }
+
+.policy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+
+.policy legend { margin-bottom: 4px; font-weight: 600; }
+.policy label { display: flex; gap: 6px; align-items: center; min-height: 44px; cursor: pointer; }
+.policy input { flex: none; accent-color: var(--gold-deep); }
 
 .playBtn {
   background: var(--gold-deep);
@@ -144,6 +161,7 @@
 }
 
 .readout {
+  margin: 0;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -171,19 +189,12 @@
   font-family: var(--cw-mono);
   font-size: 22px;
   font-weight: 500;
-  margin-top: 2px;
+  margin: 2px 0 0;
 }
 
-.metricValueDanger { color: var(--cw-red); }
 .metricValueGold   { color: var(--gold-deep); }
 .metricValueGreen  { color: var(--cw-green); }
 .metricValueBlue   { color: var(--cw-blue); }
-.metricValueInk    { color: var(--ink); }
-
-.metricSub {
-  font-size: 11px;
-  color: var(--ink-3);
-}
 
 .foot {
   padding: 10px 20px;
@@ -195,7 +206,6 @@
   color: var(--ink-3);
   text-align: right;
 }
-.foot em { font-style: italic; }
 
 @media (max-width: 479px) {
   .body { grid-template-columns: 1fr; }

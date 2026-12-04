@@ -4,14 +4,12 @@
  * A two-country, two-good Ricardian model. Each country has a labour
  * productivity for chips and for grain. The country that gives up less grain
  * per chip has the comparative advantage in chips; it specialises there, the
- * other in grain, and at any terms of trade between the two opportunity costs
- * BOTH can consume beyond their own production frontier.
+ * other in grain. A price strictly between the two opportunity costs
+ * expands each country's consumption possibilities.
  *
  * The widget shows each country's PPF (solid) and its post-trade budget line
- * (dashed, lying outside the PPF): the gap is the gain from trade. The terms-
- * of-trade slider shows how the price splits those gains — D1's "who wins"
- * question. And it holds even when one country is absolutely better at both,
- * which is the counterintuitive core of the idea.
+ * (dashed). The terms-of-trade slider moves the price across the band and
+ * makes the boundary cases visible.
  *
  * Pure compute. No DOM.
  */
@@ -45,26 +43,26 @@ export interface Preset {
 export const PRESETS: Preset[] = [
   {
     id: "classic",
-    name: "Absolute power, still gains",
-    blurb: "Home is better at making both goods — yet it still pays both to trade. Home gives up less grain per chip, so it specialises in chips; Foreign in grain. Absolute advantage doesn't matter; comparative advantage does.",
+    name: "Home leads in both goods",
+    blurb: "Home makes more of either good per worker. It gives up less grain to make a chip, while Foreign gives up fewer chips to grow grain.",
     inputs: { homeChips: 8, homeGrain: 6, foreignChips: 2, foreignGrain: 4, split: 0.5 },
   },
   {
     id: "symmetric",
-    name: "Mirror rivals",
-    blurb: "Each country is twice as good at one good as the other. Clean, symmetric specialisation — the easiest case to see the gains.",
+    name: "Mirror productivities",
+    blurb: "Home makes more chips per worker and Foreign makes more grain. Compare the costs when each country focuses on its cheaper good.",
     inputs: { homeChips: 6, homeGrain: 3, foreignChips: 3, foreignGrain: 6, split: 0.5 },
   },
   {
     id: "none",
     name: "No comparative advantage",
-    blurb: "Both countries have identical opportunity costs (the productivity ratios match). Nothing to gain from specialising — the trade lines collapse onto the frontiers. This is the boundary case.",
+    blurb: "Both countries give up the same amount of grain for a chip. The production and trade lines coincide in this model.",
     inputs: { homeChips: 6, homeGrain: 3, foreignChips: 4, foreignGrain: 2, split: 0.5 },
   },
   {
     id: "lopsided",
     name: "Lopsided terms of trade",
-    blurb: "Same productivities as the first preset, but the world price sits right next to Home's own opportunity cost. The aggregate gains are real — they just accrue almost entirely to Foreign. Who captures the gains is a separate question from whether they exist.",
+    blurb: "Productivities match the first preset. A low chip price gives Foreign more chips for its grain and leaves Home closer to what it can make alone.",
     inputs: { homeChips: 8, homeGrain: 6, foreignChips: 2, foreignGrain: 4, split: 0.08 },
   },
 ];
@@ -78,7 +76,8 @@ export interface CountrySide {
   ppf: [Pt, Pt];
   autarky: Pt;
   trade: [Pt, Pt];
-  caGood: "chips" | "grain";
+  caGood: "chips" | "grain" | null;
+  chipCost: number;
   color: "home" | "foreign";
 }
 export interface Result {
@@ -126,7 +125,8 @@ export function compute(inputs: Inputs): Result {
           { x: 0, y: maxG }, // all grain
           { x: maxG / price, y: 0 }, // export every grain for chips
         ];
-    return { name, ppf, autarky, trade, caGood: caChips ? "chips" : "grain", color };
+    return { name, ppf, autarky, trade, caGood: hasCA ? (caChips ? "chips" : "grain") : null,
+      chipCost: occ(aChips, aGrain), color };
   };
 
   const home = side("Home", homeChips, homeGrain, homeCAchips, "home");
@@ -137,35 +137,44 @@ export function compute(inputs: Inputs): Result {
 
   const homeAbsBoth = homeChips > foreignChips && homeGrain > foreignGrain;
   const foreignAbsBoth = foreignChips > homeChips && foreignGrain > homeGrain;
+  const chipExporter = homeCAchips ? "Home" : "Foreign";
+  const grainExporter = homeCAchips ? "Foreign" : "Home";
 
   let read: Result["read"];
   if (!hasCA) {
     read = {
       tone: "gold",
-      label: "no gains here",
+      label: "Equal opportunity costs",
       verdict:
-        "Both countries have the same opportunity cost, so neither is relatively better at anything. Specialising changes nothing — the trade lines sit right on the frontiers.",
+        "Both countries give up the same grain per chip. Specialisation leaves the same consumption possibilities in this model.",
+    };
+  } else if (split === 0 || split === 1) {
+    const atOwnCost = split === 0 ? chipExporter : grainExporter;
+    read = {
+      tone: "gold",
+      label: "Price at the edge of the band",
+      verdict: `${atOwnCost} trades at its own opportunity cost. Its trade budget matches its production frontier.`,
+    };
+  } else if (split < 0.2 || split > 0.8) {
+    const favored = split > 0.8 ? chipExporter : grainExporter;
+    read = {
+      tone: "gold",
+      label: "Lopsided trade price",
+      verdict: `${favored} gets a price farther from its own opportunity cost. Both countries can reach some bundles outside their production frontiers.`,
     };
   } else if (homeAbsBoth || foreignAbsBoth) {
     const winner = homeAbsBoth ? "Home" : "Foreign";
     read = {
       tone: "green",
-      label: "comparative > absolute",
-      verdict: `${winner} is absolutely better at making both goods — and it still pays both countries to specialise and trade. Each consumes on a dashed line beyond its own frontier. Absolute advantage is a red herring; the relative cost is what drives trade.`,
-    };
-  } else if (split < 0.2 || split > 0.8) {
-    const favored = split > 0.8 ? (home.caGood === "chips" ? "Home" : "Foreign") : home.caGood === "chips" ? "Foreign" : "Home";
-    read = {
-      tone: "gold",
-      label: "lopsided gains",
-      verdict: `The gains are real but unevenly split: at this world price, most of the surplus goes to ${favored}. Whether trade helps and who it helps are two different questions — D1's modern critique.`,
+      label: "Comparative advantage",
+      verdict: `${winner} can make more of both goods per worker. The opportunity costs still differ, so this trade price expands both countries’ options.`,
     };
   } else {
     read = {
       tone: "green",
-      label: "mutual gains",
+      label: "Room to gain from trade",
       verdict:
-        "Each country specialises in its comparative-advantage good and consumes beyond its own production frontier. The gap between each solid PPF and its dashed trade line is that country's gain from trade.",
+        "At this price, each country can trade some of its cheaper good for consumption bundles above its own production frontier.",
     };
   }
 

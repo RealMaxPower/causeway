@@ -53,35 +53,38 @@ test("the loan animation can be paused and resumed using the keyboard", async ({
 
 test("the crisis timeline is named and keyboard changes expose the corresponding chart values", async ({ page }) => {
   await page.goto("/nodes/D4?l=2");
-  const timeline = page.getByRole("slider", { name: "Crisis quarter", exact: true });
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem("causeway.progress.v1") ?? "null")?.lastNodeId === "D4",
+  );
+  const timeline = page.getByRole("slider", { name: "Simulation period", exact: true });
   const data = page.getByText("Read chart data", { exact: true });
   await data.focus();
   await data.press("Enter");
-  const table = page.getByRole("table", { name: /Plotted values through quarter/ });
+  const table = page.getByRole("table", { name: /Plotted values through period/ });
   await expect(table.getByRole("row")).toHaveCount(13);
   await timeline.press("Home");
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Quarter 1 of 12");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Period 1 of 12");
   await expect(table.getByRole("row")).toHaveCount(2);
-  await expect(table.getByRole("row").nth(1).locator("th, td")).toHaveText(["1", "21.0", "1.08", "101.3", "30.0"]);
+  await expect(table.getByRole("row").nth(1).locator("th, td")).toHaveText(["1", "19.2", "1.08", "101.2", "30.0"]);
   await timeline.press("ArrowRight");
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Quarter 2 of 12");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Period 2 of 12");
   await expect(table.getByRole("row")).toHaveCount(3);
   await timeline.press("End");
   await expect(table.getByRole("row")).toHaveCount(13);
-  await page.getByRole("button", { name: "Calm baseline", exact: true }).click();
+  await page.getByRole("button", { name: "Steady inflows", exact: true }).click();
   await expect(table.getByRole("row").nth(1).locator("th, td")).toHaveText(["1", "18.0", "1.07", "101.1", "30.0"]);
 });
 
 test("crisis chart text remains reachable at 320px without overflowing the page", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/nodes/D4?l=2");
-  await expect(page.getByRole("img", { name: "Net foreign capital flow by crisis quarter", exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: "FX rate, GDP index, and reserves by crisis quarter", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Net funding flow by period", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Currency value, output, and reserves by period on separate scales", exact: true })).toBeVisible();
   await page.getByText("Read chart data", { exact: true }).click();
-  const region = page.getByRole("region", { name: "Plotted values through quarter 12", exact: true });
+  const region = page.getByRole("region", { name: "Plotted values through period 12", exact: true });
   await region.focus();
   await expect(region).toBeFocused();
-  await expect(page.getByRole("table", { name: "Plotted values through quarter 12", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Plotted values through period 12", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 

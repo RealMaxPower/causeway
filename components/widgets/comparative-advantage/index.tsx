@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import styles from "./comparative-advantage.module.css";
 import { DEFAULT_INPUTS, PRESETS, compute, type CountrySide, type Inputs } from "./model";
+import { ChartData } from "../chart-data";
 
 const W = 520;
 const H = 320;
@@ -65,12 +66,12 @@ export function ComparativeAdvantage() {
     <div className={styles.widget}>
       <div className={styles.head}>
         <span className={styles.headTitle}>
-          Comparative advantage · consume beyond your own frontier
-          <span className={styles.tryPill}>Try the controls</span>
+          Comparative advantage
         </span>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button key={p.id} type="button" onClick={() => applyPreset(p.id)}
+              aria-pressed={presetId === p.id}
               className={`${styles.preset} ${presetId === p.id ? styles.presetActive : ""}`}>
               {p.name}
             </button>
@@ -101,11 +102,22 @@ export function ComparativeAdvantage() {
             <span className={styles.legendItem}><span className={styles.swatchDash} /> consume with trade</span>
           </div>
 
-          <div className={styles.readPanel}>
+          <ChartData
+            caption="Endpoints of the production and trade lines"
+            columns={["Country and line", "All chips", "All grain"]}
+            rows={[r.home, r.foreign].flatMap((side) => [
+              [`${side.name} production`, side.ppf[0].x, side.ppf[1].y],
+              ...(r.hasCA ? [[`${side.name} trade`,
+                Math.max(side.trade[0].x, side.trade[1].x).toFixed(1),
+                Math.max(side.trade[0].y, side.trade[1].y).toFixed(1)]] : []),
+            ])}
+          />
+
+          <div className={styles.readPanel} role="status">
             <div className={styles.caRow}>
-              <span>Home → <strong>{r.home.caGood}</strong></span>
-              <span>Foreign → <strong>{r.foreign.caGood}</strong></span>
-              <span>price <strong>{r.price.toFixed(2)}</strong> grain/chip</span>
+              <span>Home gives up <strong>{r.home.chipCost.toFixed(2)}</strong> grain per chip</span>
+              <span>Foreign gives up <strong>{r.foreign.chipCost.toFixed(2)}</strong> grain per chip</span>
+              {r.hasCA && <span>Exports · Home <strong>{r.home.caGood}</strong>, Foreign <strong>{r.foreign.caGood}</strong></span>}
             </div>
             <div className={styles.readHead}>
               <span className={`${styles.readChip} ${toneClass}`}>{r.read.label}</span>
@@ -122,29 +134,25 @@ export function ComparativeAdvantage() {
           <SliderField label="Chips" value={inputs.foreignChips} min={1} max={10} step={1} tone="foreign" onChange={(v) => update("foreignChips", v)} />
           <SliderField label="Grain" value={inputs.foreignGrain} min={1} max={10} step={1} tone="foreign" onChange={(v) => update("foreignGrain", v)} />
           <div className={styles.groupLabel}>Terms of trade</div>
-          <SliderField label="Price within feasible band" value={inputs.split} min={0} max={1} step={0.01}
-            fmt={(v) => (v <= 0.2 ? "favours one side" : v >= 0.8 ? "favours other" : "even")}
+          <SliderField label="Trade price" value={inputs.split} min={0} max={1} step={0.01} disabled={!r.hasCA}
+            fmt={() => `${r.price.toFixed(2)} grain per chip`}
             onChange={(v) => update("split", v)} />
         </div>
       </div>
 
       <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
         <span>
-          The solid line is each country&apos;s production frontier — the most it
-          can make alone. The dashed line is what it can <em>consume</em> after
-          specialising and trading: entirely outside its own frontier. That gap
-          is the gain. Ricardo&apos;s math is right about the aggregate gain; the
-          terms-of-trade slider is where the fight over <em>who gets it</em> lives.
+          The solid lines show each country&apos;s production limits. The dashed lines show the
+          combinations it could buy at the selected price after specialising.
         </span>
       </div>
     </div>
   );
 }
 
-function SliderField({ label, value, min, max, step, fmt, tone, onChange }: {
+function SliderField({ label, value, min, max, step, fmt, tone, disabled, onChange }: {
   label: string; value: number; min: number; max: number; step: number;
-  fmt?: (v: number) => string; tone?: "home" | "foreign"; onChange: (v: number) => void;
+  fmt?: (v: number) => string; tone?: "home" | "foreign"; disabled?: boolean; onChange: (v: number) => void;
 }) {
   const id = useId();
   const valClass = tone === "home" ? styles.valHome : tone === "foreign" ? styles.valForeign : styles.sliderValue;
@@ -154,7 +162,8 @@ function SliderField({ label, value, min, max, step, fmt, tone, onChange }: {
         <label htmlFor={id} className={styles.fieldLabel}>{label}</label>
         <span className={valClass}>{fmt ? fmt(value) : value}</span>
       </div>
-      <input id={id} type="range" min={min} max={max} step={step} value={value}
+      <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+        aria-valuetext={fmt?.(value)}
         onChange={(e) => onChange(parseFloat(e.target.value))} className={styles.range} />
     </div>
   );
