@@ -1,57 +1,34 @@
 /**
  * Sudden-stop simulator (D4).
  *
- * A stylized 12-period simulation of a small open economy receiving
- * foreign capital. Sentiment path drives net flows; central-bank defense
- * spends reserves to support FX. State per period: capital, reserves,
- * FX, GDP index, policy rate.
- *
- * Heuristic, not a calibrated DSGE. Pure function — no DOM, no globals.
+ * The same hypothetical sentiment path drives net funding flows under either
+ * policy. Currency defense uses reserves and raises the policy rate during
+ * large outflows. Flows and reserves are in model units.
  */
 
 export interface Preset {
   name: string;
   sentimentPath: number[];
-  defend: boolean;
-  cbRate: number;
   label: string;
 }
 
+export const STARTING_RATE = 3;
+
 export const PRESETS: Preset[] = [
   {
-    name: "Thailand · 1997",
-    sentimentPath: [85, 85, 84, 80, 70, 50, 28, 22, 20, 22, 30, 38],
-    defend: true,
-    cbRate: 2.5,
-    label: "Asia crisis. Peg defense burns reserves; baht breaks.",
+    name: "Sharp reversal",
+    sentimentPath: [82, 82, 80, 78, 72, 52, 34, 22, 22, 26, 33, 42],
+    label: "Funding switches from net inflow to net outflow in a few steps.",
   },
   {
-    name: "Argentina · 2001",
-    sentimentPath: [70, 68, 65, 60, 52, 42, 32, 25, 20, 22, 28, 32],
-    defend: true,
-    cbRate: 14,
-    label: "Currency board dies. Convertibility ends, default follows.",
+    name: "Gradual withdrawal",
+    sentimentPath: [80, 76, 72, 68, 64, 60, 56, 52, 48, 44, 40, 36],
+    label: "Funding declines over several periods before turning negative.",
   },
   {
-    name: "Turkey · 2018",
-    sentimentPath: [80, 75, 70, 60, 48, 35, 30, 35, 42, 50, 55, 58],
-    defend: false,
-    cbRate: 8,
-    label: "Lira run after political shock. CB hikes late but eventually.",
-  },
-  {
-    name: "Mexico · 1994",
-    sentimentPath: [78, 75, 70, 55, 38, 28, 25, 30, 40, 50, 58, 62],
-    defend: true,
-    cbRate: 5,
-    label: "Tequila crisis. Peso devalues, IMF backstop arrives.",
-  },
-  {
-    name: "Calm baseline",
+    name: "Steady inflows",
     sentimentPath: Array(12).fill(80),
-    defend: false,
-    cbRate: 3,
-    label: "Steady inflows, no shock. The counterfactual.",
+    label: "Funding continues at the same pace throughout the run.",
   },
 ];
 

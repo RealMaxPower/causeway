@@ -1,164 +1,89 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { ComparativeAdvantage } from "@/components/widgets/comparative-advantage";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "Ricardo's math on the gains from trade is still correct — under its assumptions. Real economies violate those assumptions in ways that matter: sector-specific capital, learning curves, agglomeration, politics.",
-    sub: "The textbook is right about aggregate gains. It's silent about who loses, and where, and for how long.",
+    lbl: "The trade-off",
+    text: "Comparative advantage comes from what you give up to make something. A country that can make more of both goods can still gain by trading for one of them.",
   },
+  relatedNodes: ["D5", "H4"],
+  reviewedOn: "2026-12-04",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Ricardo&apos;s comparative-advantage argument is a theorem. Like all
-        theorems, it&apos;s true if its assumptions hold. The modern critiques
-        are about the assumptions, not the math.
+      <L1QA question="What is it?">
+        Comparative advantage means making a good at a lower opportunity cost. Opportunity cost is what you give up when you choose to make it. Compare the grain each country gives up for one chip before you compare how many chips each can make.
       </L1QA>
       <L1QA question="Why should I care?">
-        Free trade raises total income; whether it raises <em>your</em> income
-        depends on whether you can move into the export sectors and how fast
-        they hire. The textbook is right about gains-from-trade and silent
-        about distribution — which is why most trade debate is incoherent.
+        Specialising and trading can expand what both countries can buy. A town that depends on jobs in an industry facing more imports can still lose wages and jobs for years.
       </L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        When the textbook fails · why
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Capital is sector-specific</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>transition costs</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Learning-by-doing</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>first-mover wins</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Agglomeration</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>winner-take-all</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Political adjustment</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>losers get nothing</dd>
+    <div>
+      <h3>Grain given up for one chip</h3>
+      <dl>
+        <dt>Home makes eight chips or six sacks per worker</dt>
+        <dd>6 ÷ 8 = 0.75 sacks per chip</dd>
+        <dt>Foreign makes two chips or four sacks per worker</dt>
+        <dd>4 ÷ 2 = 2 sacks per chip</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The theorem and the assumptions">
+  <L2 title="Compare what each worker gives up">
     <L2Grid>
-      <L2Step num="01" title="What Ricardo's argument actually says">
+      <L2Step num="01" title="Find the cheaper good in each country">
         <p className="lede">
-          Ricardo&apos;s argument is a theorem. Like all theorems, it&apos;s
-          true if its assumptions hold; the modern critiques are about the
-          assumptions, not the math.
-        </p>
-        <p>
-          The textbook claim: even if one country is worse at producing
-          everything, both gain from trade by specialising in what
-          they&apos;re <em>relatively</em> least bad at. The math is
-          unimpeachable in 2-good, 2-country, full-employment, frictionless
-          models.
+          Start with the preset where Home leads in both goods. Home gives up 0.75 sacks of grain for a chip. Foreign gives up two. Home specialises in chips. A sack of grain costs Home about 1.33 chips and Foreign half a chip, so Foreign specialises in grain.
         </p>
       </L2Step>
-
-      <L2Step num="02" title="The assumptions real economies violate">
+      <L2Step num="02" title="Move the trade price to either edge">
         <p>
-          Real economies have unemployment, capital-specific industries,
-          learning-by-doing, agglomeration effects, and political economy.
-          Each of these can mean: one side captures the gains, the other side
-          absorbs the losses, and the aggregate looks good while the
-          distribution is dire.
+          The trade price measures how many sacks buy one chip. Between 0.75 and two, Home sells each chip for more grain than it gave up, and Foreign buys it for less than making it would cost. Move the slider to 0.75. Home&apos;s solid production line and dashed trade line now coincide. Foreign can still gain at that price.
         </p>
       </L2Step>
-
-      <L2Step num="03" title="The honest summary">
+      <L2Step num="03" title="Try equal opportunity costs">
         <p>
-          <strong>Free trade raises total income; whether it raises{" "}
-          <em>your</em> income depends on whether you can move into the
-          export sectors and how fast they hire.</strong> The textbook is
-          right about gains-from-trade and silent about distribution. Most
-          trade debate fails because both sides claim the textbook says
-          something it doesn&apos;t.
+          Choose the preset with no comparative advantage. The two opportunity costs match and the price band collapses. The model assumes workers can switch industries inside each country, productivity stays constant, and shipping is free. Its lines describe possible purchases. The amounts actually traded depend on demand.
         </p>
       </L2Step>
-
-      <Callout
-        title="If your job lost the comparative-advantage fight…"
-        link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
-      >
-        <p>
-          If your job is in an industry that lost the comparative-advantage
-          fight (textiles, electronics assembly, basic manufacturing in the
-          US), the textbook tells you the country gained — and is silent
-          about you. That silence is the political problem, not the math.
-        </p>
+      <Callout title="Ask where the replacement jobs are" link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}>
+        <p>When imports pressure an employer, look for the sectors hiring nearby and the skills they need. A countrywide trade gain tells you little about how quickly a worker can change jobs in one town.</p>
       </Callout>
     </L2Grid>
-
     <ComparativeAdvantage />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "autor-dorn-hanson-china-syndrome-2013",
-            "rodrik-globalization-paradox-2011",
-            "ricardo-principles-political-economy-1817",
-            "krugman-increasing-returns-trade-1979",
-          ]}
-        />
-      }
-    >
-      <h3>Ricardo, then the China shock</h3>
+  <L3 title="Work Ricardo’s example and read the local evidence">
+    <L3Grid sources={<Sources ids={[
+      "ricardo-principles-political-economy-1817", "autor-dorn-hanson-china-syndrome-2013", "caliendo-dvorkin-parro-trade-labor-2015",
+    ]} />}>
+      <h3>Cloth for wine</h3>
       <p>
-        Ricardo&apos;s 1817 example used English cloth and Portuguese wine.
-        Two centuries later, the China shock literature (Autor-Dorn-Hanson)
-        showed empirically that the textbook model massively understated the
-        local-labor-market damage of trade with China between 2001 and 2010
-        in the US. The losses were geographically concentrated and persisted
-        for over a decade — exactly what the standard model promised
-        wouldn&apos;t happen at scale.
+        In Ricardo&apos;s example, a batch of cloth takes 100 worker-years in England and 90 in Portugal. A batch of wine takes 120 in England and 80 in Portugal. England gives up 100 ÷ 120 batches of wine to make cloth. Portugal gives up 90 ÷ 80. At one batch of wine per batch of cloth, England gets more wine by trading for it, and Portugal gives up less wine to obtain cloth through trade. <Cite id="ricardo-principles-political-economy-1817" />
       </p>
-
-      <Debate question="Free trade with compensation, or strategic protection?">
-        <DebateSide side="mainstream" who="● Free trade">
-          <p>
-            Gains exceed losses. Use redistribution to compensate losers;
-            don&apos;t restrict trade. Standard economist position; the
-            failure mode is that the redistribution never actually happens.
-          </p>
+      <Debate question="How much of a trade gain reaches the places that lose jobs?">
+        <DebateSide side="mainstream" who="Caliendo, Dvorkin and Parro · national and regional model">
+          <p>Their model allows workers to take time to find new jobs. It estimates gains for the U.S. overall from China&apos;s rising productivity, with very different effects across local labor markets. The national estimate depends on the model&apos;s assumptions about prices, hiring and mobility. <Cite id="caliendo-dvorkin-parro-trade-labor-2015" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Strategic">
-          <p>
-            Some industries you keep. National security, learning curves,
-            supply-chain resilience. Industrial policy isn&apos;t a
-            four-letter word; the question is which industries warrant it
-            and at what cost.
-          </p>
+        <DebateSide side="heterodox" who="Autor, Dorn and Hanson · local evidence">
+          <p>They compare U.S. labor markets with different exposure to rising Chinese imports from 1990 to 2007 and estimate that more exposed areas saw lower wages and employment. Their comparison measures local adjustment. A national estimate also needs to account for gains elsewhere. <Cite id="autor-dorn-hanson-china-syndrome-2013" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        question="What does Causeway argue is the right way to evaluate Ricardo's comparative-advantage argument?"
+        assessmentKey="costs-v1"
+        question="Home doubles its output per worker in both goods. Foreign stays the same. Home previously gave up 0.75 sacks of grain per chip. What happens to that cost?"
         options={[
-          {
-            label: "Discard it — the assumptions are so unrealistic that it has no policy relevance in a modern globalised economy.",
-            explain: "Overcorrection. The mechanism is real and operates in many sectors; the textbook conclusion holds when the assumptions hold."
-          },
-          {
-            label: "Accept it as universally true — comparative advantage is a mathematical theorem; questioning it is innumeracy.",
-            explain: "Also wrong. Theorems are only as good as their assumptions. Capital mobility, externalities, learning curves, scale economies — all violate Ricardo's setup in real economies."
-          },
-          {
-            label: "The mechanism is correct under specific assumptions (immobile capital, no externalities, full employment, etc.); modern debates are about whether those assumptions hold in the specific sector under discussion.",
-            correct: true,
-            explain: "Right. The textbook isn't wrong; it's incomplete. The policy debates that actually matter are arguments about which assumptions to relax for which goods."
-          }
+          { label: "It stays at 0.75 sacks of grain per chip.", correct: true, explain: "Both outputs double. Twelve sacks divided by sixteen chips is still 0.75, so Home keeps the same relative cost." },
+          { label: "It falls to 0.375 sacks of grain per chip.", explain: "The labor needed for one chip halves, but the same worker now produces twice as much grain in the time saved." },
+          { label: "It rises to 1.5 sacks of grain per chip.", explain: "The worker can make more grain, but chip output doubles too. The ratio stays the same." },
         ]}
-        seeAlso={{ href: "/nodes/D1?l=2", label: "the assumption-by-assumption breakdown in L2" }}
+        seeAlso={{ href: "/nodes/D1?l=2", label: "compare the two opportunity costs" }}
       />
     </L3Grid>
   </L3>

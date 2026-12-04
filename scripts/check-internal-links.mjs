@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 import { readdirSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { createProcessor } from "@mdx-js/mdx";
 import { assessmentId, DEFAULT_ASSESSMENT_KEY, isEvidenceDate } from "../lib/learning.ts";
 import { SOURCES } from "../lib/sources.ts";
 import { TRACK_ORDER, TRACKS } from "../lib/tracks.ts";
+import { readLessonExports } from "./lesson-exports.mjs";
 
-const parser = createProcessor();
 const layers = [1, 2, 3];
 const nodeRef = /\/nodes\/([A-Za-z0-9_-]+)/g;
 const text = (value) => typeof value === "string" && value.trim().length > 0;
@@ -45,20 +44,13 @@ function walk(node, visit) {
 export function validateLesson(source, { id, nodeIds, sourceIds, ready = true }) {
   const issues = [];
   const report = (message, node) => issues.push({ line: node?.loc?.start.line, message });
-  let doc;
+  let exports;
   try {
-    doc = parser.parse(source);
+    exports = readLessonExports(source);
   } catch (error) {
     return [{ line: error.line, message: "MDX could not be parsed." }];
   }
 
-  const statements = doc.children
-    .filter((child) => child.type === "mdxjsEsm")
-    .flatMap((child) => child.data.estree.body);
-  const exports = new Map(statements
-    .filter((statement) => statement.type === "ExportNamedDeclaration")
-    .flatMap((statement) => statement.declaration?.declarations ?? [])
-    .map((declaration) => [declaration.id.name, declaration.init]));
   const meta = exports.get("meta");
   if ((ready || exports.has("meta")) && !literalObject(meta)) {
     report("Export a literal meta object.", meta);

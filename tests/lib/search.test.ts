@@ -125,5 +125,16 @@ describe("searchNodes", () => {
       const r = searchNodes("lender of last resort");
       expect(r.length).toBeGreaterThan(0);
     });
+
+    it.each([
+      ["D1", "Ricardo worker-years"],
+      ["D2", "statistical discrepancy"],
+      ["D3", "required documents"],
+      ["D4", "usable reserves"],
+      ["D5", "tinplate head start"],
+    ])("indexes the body of %s for %s", (id, query) => {
+      const hit = searchNodes(query, 44).find((result) => result.node?.id === id);
+      expect(hit?.matchedField).toBe("body");
+    });
   });
 });
