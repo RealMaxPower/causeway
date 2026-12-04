@@ -7,8 +7,8 @@ experience. All 44 existing nodes and all 15 identified interaction gaps are
 included. The count is a review boundary, not a reason to combine oversized
 changes; split a PR if its independent changes cannot be reviewed together.
 
-PRs 1–11 have shipped. PR 12 covers the five Trade and Capital lessons and adds
-the D3 trade-finance and D5 tariff exercises.
+PRs 1–12 have shipped. PR 13 covers the first three Institutions lessons and
+adds the E2 mandate comparison and E3 institution cases.
 The required PII and secret scans apply immediately, including to these plan
 files before any commit. Obtain the user's explicit approval of the concrete
 diff and redacted scan summary before every repository commit or GitHub
@@ -267,7 +267,7 @@ certainty. Reuse shared primitives without introducing another content registry.
 | 10 | Markets | B3, B4 | [x] B1; [x] B2; [x] B3; [x] B4 |
 | 11 | Macroeconomy | C3 | [x] C1; [x] C2; [x] C3; [x] C4; [x] C5 |
 | 12 | Trade and capital | D3, D5 | [x] D1; [x] D2; [x] D3; [x] D4; [x] D5 |
-| 13 | Institutions part one | E2, E3 | [ ] E1; [ ] E2; [ ] E3 |
+| 13 | Institutions part one | E2, E3 | [x] E1; [x] E2; [x] E3 |
 | 14 | Institutions part two | E4, E5 | [ ] E4; [ ] E5 |
 | 15 | Crises | F1 | [ ] F1; [ ] F2; [ ] F3; [ ] F4 |
 | 16 | Frontier part one | G2 | [ ] G1; [ ] G2; [ ] G3 |

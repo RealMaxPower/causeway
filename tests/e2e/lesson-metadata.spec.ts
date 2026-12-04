@@ -25,10 +25,10 @@ test("links E2 claims and the source rail to the same canonical evidence", async
   await page.goto("/nodes/E2?l=2");
   await expect(page.getByRole("link", { name: "[FOMC strategy]" })).toHaveAttribute("href", policy.url);
   await expect(page.locator('time[datetime="2026-01-27"]')).toBeVisible();
-  await expect(page.locator('time[datetime="2026-12-02"]')).toBeVisible();
+  await expect(page.locator('time[datetime="2026-12-04"]')).toBeVisible();
   await page.goto("/nodes/E2?l=3");
   await expect(page.getByRole("link", { name: policy.title })).toHaveAttribute("href", policy.url);
-  await expect(page.locator('[id="E2:mandate-tradeoff-v1"]')).toBeVisible();
+  await expect(page.locator('[id="E2:mandate-tradeoff-v2"]')).toBeVisible();
 });
 
 test("uses the replay's stage order throughout F1", async ({ page }) => {

@@ -1,198 +1,85 @@
 import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { MonetaryMandates } from "@/components/widgets/monetary-mandates";
 
 export const meta = {
-  reviewedOn: "2026-12-02",
   heroClaim: {
-    lbl: "The framing",
-    text: "The Fed, ECB, Bank of Japan, Bank of England and People's Bank of China all share a job title but do very different jobs. Their mandates, tools, and political audiences differ enough that the same word — \"central bank\" — hides more than it reveals.",
-    sub: "The common analyst error: treating them as equivalent. Most cross-border monetary commentary trips on this.",
+    lbl: "The mandate",
+    text: "Central banks weigh news in light of their legal objectives. A slowing job market can matter for employment directly and for what happens to inflation.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Globally consequential central banks", val: "5", sub: "Federal Reserve · ECB · Bank of Japan · Bank of England · People's Bank of China." },
-  ],
+  relatedNodes: ["C3", "C5", "H3"],
+  reviewedOn: "2026-12-04",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Fed, ECB, BoE, BoJ, PBoC. Same job description, very different jobs.
-        Treating them as equivalent is the most common error in central-bank commentary.
+      <L1QA question="What is it?">
+        A central bank&apos;s mandate sets the outcomes it is supposed to pursue. The Federal Reserve weighs stable prices and maximum employment. The European Central Bank puts price stability first and supports other economic goals when it can do so consistently with that priority.
       </L1QA>
       <L1QA question="Why should I care?">
-        The Fed influences borrowing costs. Lenders set mortgage offers using market
-        rates and the terms of the loan. Policies abroad can affect exchange rates
-        and the prices of imported goods.
+        When inflation is high and hiring slows, the same news can prompt different questions at different banks. It also helps to distinguish the short-term rate a central bank guides from long-term rates that influence mortgage offers.
       </L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Five central banks · primary mandate
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Fed</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>prices + employment</dd>
-        <dt style={{ color: "var(--ink-2)" }}>ECB</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>prices first</dd>
-        <dt style={{ color: "var(--ink-2)" }}>BoE</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>prices, with caveats</dd>
-        <dt style={{ color: "var(--ink-2)" }}>BoJ</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>prices (after deflation)</dd>
-        <dt style={{ color: "var(--ink-2)" }}>PBoC</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>stability + state goals</dd>
+    <div>
+      <h3>What each bank weighs</h3>
+      <dl>
+        <dt>Federal Reserve (Fed)</dt><dd>Price stability and maximum employment</dd>
+        <dt>European Central Bank (ECB)</dt><dd>Price stability first, with support for wider economic goals</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Five mandates, not one">
+  <L2 title="Compare mandates under the same conditions">
     <L2Grid>
-      <L2Step num="01" title="The Fed's dual mandate">
-        <p className="lede">
-          Fed, ECB, BoE, BoJ, PBoC. Same job description, very different jobs.
-        </p>
-        <p>
-          The Fed pursues stable prices and maximum sustainable employment. Its
-          2020 strategy allowed for moderately above-target inflation after
-          persistent undershoots. The 2025 revision returned to flexible inflation
-          targeting and kept the longer-run goal at 2% for personal consumption
-          expenditures inflation. The Federal Open Market Committee (FOMC)
-          reaffirmed that strategy in January 2026. It weighs the size and expected duration of gaps from both goals
-          when they pull policy in different directions. <Cite id="fed-monetary-policy-strategy" label="FOMC strategy" asOf="2026-01-27" />
-        </p>
+      <L2Step num="01" title="Read the goals and the strategy">
+        <p className="lede">The Fed&apos;s statute calls for maximum employment, stable prices, and moderate long-term interest rates. Its rate-setting committee, the Federal Open Market Committee, reaffirmed a longer-run 2% goal for inflation measured by the personal consumption expenditures price index in January 2026. When employment and price stability pull in different directions, it weighs how far each is from its goal and how long that might last. <Cite id="federal-reserve-act-monetary-objectives" /> <Cite id="fed-monetary-policy-strategy" label="FOMC strategy" asOf="2026-01-27" /></p>
       </L2Step>
-
-      <L2Step num="02" title="ECB and BoE — prices first">
-        <p>
-          The <strong>ECB</strong> has price stability as its primary objective.
-          It supports the wider economic policies of the European Union subject to
-          that objective. A common policy rate reaches each member economy through
-          different banks, borrowers, and credit markets. <Cite id="ecb-monetary-policy-strategy-2025" label="ECB strategy" />
-        </p>
-        <p>
-          The <strong>BoE</strong> nominally has a price-stability mandate too,
-          with explicit caveats about supporting government economic policy.
-          The Truss episode in 2022 showed how those caveats interact with
-          political risk.
-        </p>
+      <L2Step num="02" title="Give both banks the same news">
+        <p>The ECB&apos;s primary objective is price stability. Under its 2025 strategy it aims for 2% inflation over the medium term, using the Harmonised Index of Consumer Prices. It supports the European Union&apos;s wider economic policies subject to price stability. Start with <strong>High inflation, weaker jobs</strong> and compare the questions each bank would put first. <Cite id="tfeu-article-127" /> <Cite id="ecb-monetary-policy-strategy-2025" asOf="2025-06-30" /></p>
       </L2Step>
-
-      <L2Step num="03" title="BoJ — deflation made it different">
-        <p>
-          The <strong>BoJ</strong> has spent 30 years fighting deflation; its
-          toolkit (yield curve control, QE on a massive scale, negative rates
-          for years) is alien to the others. It only began normalising in 2024;
-          its frame for what &quot;normal&quot; looks like is still distinct.
-        </p>
+      <L2Step num="03" title="Keep the job news and change the inflation signal">
+        <p>Switch to <strong>Inflation near target, weaker jobs</strong>. Weaker demand can slow hiring and bring inflation down in either economy. Ask what each bank would need to see in the forecast. These scenarios are hypothetical and show how mandates guide the questions a committee asks.</p>
       </L2Step>
-
-      <L2Step num="04" title="PBoC — credit allocation as a tool">
-        <p>
-          The <strong>PBoC</strong> operates inside a managed-currency regime
-          and a state-directed banking system. Its &quot;rate&quot; moves are
-          about credit allocation as much as monetary stance. Calling the
-          PBoC&apos;s actions &quot;Chinese QE&quot; or &quot;Chinese rate cuts&quot;
-          in the western sense misses what&apos;s actually happening.
-        </p>
-        <p>
-          <strong>When commentary says &quot;central banks are doing X,&quot;</strong>
-          ask which one. The next line of analysis usually falls apart.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Read the mortgage offer alongside the bond market"
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
-      >
-        <p>
-          For a new US 30-year fixed mortgage, lenders price against longer-term
-          yields and the risks of mortgage lending, including early repayment.
-          A Fed cut can coincide with rising mortgage offers if long-term yields
-          rise or the difference between mortgage rates and those yields widens.
-          <Cite id="fed-mortgage-transmission" label="Mortgage-rate transmission" />
-        </p>
+      <Callout title="Read the mortgage quote alongside long-term yields" link={{ to: "/nodes/H3", text: "H3 · Housing as a financial decision" }}>
+        <p>A new fixed-rate mortgage reflects longer-term market yields and the terms on which lenders can fund or sell the loan. Compare actual offers with the same term, fees, and lock period when the central bank changes its short-term rate. <Cite id="fed-mortgage-transmission" /></p>
       </Callout>
     </L2Grid>
+    <MonetaryMandates />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "fed-monetary-policy-strategy",
-            "fed-mortgage-transmission",
-            "ecb-monetary-policy-strategy-2025",
-            "bis-annual-economic-report",
-            "tucker-unelected-power-2018",
-            "king-end-of-alchemy-2016",
-            "goodhart-evolution-central-banks-1988",
-          ]}
-        />
-      }
-    >
-      <h3>Central-bank independence is post-Volcker</h3>
-      <p>
-        Modern central-bank independence is post-Volcker (1980s). The shift to
-        explicit inflation targeting was 1990s (Reserve Bank of New Zealand
-        first, 1990). The 2008 crisis dragged all of them into balance-sheet
-        expansion. Independence is contested again in the 2020s, especially for
-        the Fed.
-      </p>
-
-      <Debate question="How independent should central banks be?">
-        <DebateSide side="mainstream" who="● Independence">
-          <p>
-            Insulate from politics. Politicians inflate; technocrats don&apos;t.
-            Granger and others made the empirical case in the 1980s–90s. The
-            post-Volcker disinflation is exhibit A.
-          </p>
+  <L3 title="Read the reasons behind two rate decisions">
+    <L3Grid sources={<Sources ids={[
+      "fed-monetary-policy-strategy", "ecb-monetary-policy-strategy-2025",
+      "fed-september-decision-2024", "ecb-september-decision-2024",
+      "fed-discount-window", "bernanke-central-bank-independence-2010", "tucker-unelected-power-2018",
+    ]} />}>
+      <h3>September 2024</h3>
+      <p>On September 18, the Fed cut its target range by half a percentage point. Its statement cited progress toward its inflation goal and judged the risks to employment and inflation roughly balanced. On September 12, the ECB cut its deposit rate by a quarter point after reviewing the inflation outlook, underlying prices, and how its existing policy was affecting the economy. The decisions came from different economies and forecasts. Read the statements for the reasoning each committee made public. <Cite id="fed-september-decision-2024" /> <Cite id="ecb-september-decision-2024" /></p>
+      <h3>Compare three other mandates</h3>
+      <p>The Bank of England Act puts price stability first and makes support for the government&apos;s economic policy, including growth and employment, subject to it. The Bank of Japan Act connects price stability to the sound development of the economy. In its December 2018 framework presentation, the People&apos;s Bank of China described its statutory goal as maintaining currency value to support economic growth. <Cite id="bank-of-england-act-section-11" /> <Cite id="boj-monetary-policy-outline" /> <Cite id="pboc-monetary-policy-framework-2018" /></p>
+      <h3>Who can borrow when private funding dries up?</h3>
+      <p>A central bank can also serve as lender of last resort, supplying cash when eligible institutions have trouble funding themselves. For example, the Fed&apos;s discount window lends to eligible institutions against pledged assets, called collateral. The rules for who can borrow and on what terms are part of how that power is delegated. <Cite id="fed-discount-window" /></p>
+      <Debate question="How much discretion should elected governments delegate?">
+        <DebateSide side="mainstream" who="Ben Bernanke · independence over policy instruments">
+          <p>Bernanke argues that elected officials should set the policy goals and give central bankers room to set rates and use other monetary tools. That room helps committees take decisions with costs today and benefits later. Transparent decisions let legislators and the public evaluate the results. <Cite id="bernanke-central-bank-independence-2010" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Accountability">
-          <p>
-            Independence has gone too far. Central banks now make distributional
-            choices (whose assets QE bids up, whose mortgage gets re-priced).
-            They need democratic oversight commensurate with their reach.
-            Tucker&apos;s <em>Unelected Power</em> is the careful version.
-          </p>
+        <DebateSide side="heterodox" who="Paul Tucker · the limits of delegation">
+          <p>Tucker asks where delegated powers should stop, especially in a crisis. His framework calls for clear objectives and public rules for how central banks use their discretion, including prior agreement with elected authorities where actions could put taxpayers at risk. <Cite id="tucker-unelected-power-2018" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>The 2008–2020 expansion changed the job</h3>
-      <p>
-        Pre-2008, the Fed&apos;s balance sheet was about $900B and policy was
-        almost entirely the federal funds rate. Post-2008, the balance sheet
-        peaked at $9T, IOR became the operative floor, and the Fed effectively
-        became a market-maker of last resort in Treasuries and (briefly)
-        corporate bonds and money-market funds. The job description didn&apos;t
-        change; the tools did, dramatically. Other central banks did the same
-        thing in their own ways, but the divergence in toolkits across the five
-        banks widened sharply.
-      </p>
-
       <Check
-        assessmentKey="mandate-tradeoff-v1"
-        question="Inflation is above target and employment is weakening. How do the Fed's and ECB's mandates shape their decisions?"
+        assessmentKey="mandate-tradeoff-v2"
+        question="Inflation is near target today. Hiring weakens and both banks forecast inflation below target in the medium term. How could their mandates support considering a rate cut?"
         options={[
-          {
-            label: "Both must immediately raise rates by the same amount.",
-            explain: "Both assess the outlook, the risks, and the effects of policy before choosing their response. The mandates give them different priorities."
-          },
-          {
-            label: "The ECB gives priority to price stability. The Fed weighs the gaps from both its inflation and employment goals.",
-            correct: true,
-            explain: "The Fed considers the size of each gap and how long each is likely to persist. The ECB's wider policy goals are subject to its price stability objective. Either bank may choose to wait or act, depending on its outlook."
-          },
-          {
-            label: "The Fed must keep cutting rates until employment returns to its previous peak.",
-            explain: "Maximum sustainable employment changes with the economy, and the Fed weighs price stability at the same time."
-          }
+          { label: "The Fed can weigh employment and inflation risks. The ECB can weigh the projected undershoot of its inflation target.", correct: true, explain: "The same job news can affect both banks’ view of future inflation. It also matters directly to the Fed’s employment goal." },
+          { label: "The ECB has to disregard weak hiring when inflation is near target today.", explain: "A slowdown can lower future inflation, which is relevant to the ECB’s price-stability objective." },
+          { label: "Both banks must cut by the same amount because each targets 2% inflation.", explain: "The goals help each committee decide which risks to weigh. The appropriate change depends on the forecast and how policy works in that economy." },
         ]}
-        seeAlso={{ href: "/nodes/E2?l=2", label: "the central-bank comparison in L2" }}
+        seeAlso={{ href: "/nodes/E2?l=2", label: "change the signals in the comparison" }}
       />
     </L3Grid>
   </L3>

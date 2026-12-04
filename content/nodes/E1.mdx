@@ -1,196 +1,84 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { DebtDynamics } from "@/components/widgets/debt-dynamics";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "A country's debt path depends on three numbers: the interest rate it pays, how fast its economy grows, and whether it runs a primary surplus or deficit. When growth beats interest, debt erodes itself; when interest beats growth, debt compounds.",
-    sub: "The Great Moderation (1990s–2010s) was the first kind of regime. The post-2022 worry is that we've crossed into the second.",
+    lbl: "The debt ratio",
+    text: "Growth can shrink debt relative to the economy, even as the government borrows more. The starting debt and the budget balance before interest determine which effect wins.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "US federal debt to GDP, 2024", val: "~ 121%", sub: "Gross federal debt held by the public + intragovernmental · FRED, GFDEGDQ188S." },
-  ],
+  relatedNodes: ["C1", "E2", "H8"],
+  reviewedOn: "2026-12-04",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Debt-to-GDP follows one equation: it grows by r − g (real interest rate
-        minus growth rate), plus the primary deficit. When growth beats
-        interest, debt erodes mechanically; when interest beats growth, it
-        compounds. Three knobs, thirty years, the whole drama of public finance.
+      <L1QA question="What is it?">
+        Debt-to-GDP compares government debt with a year of economic output. Interest adds to borrowing needs. Growth increases the economy it is measured against. A primary deficit adds to borrowing needs when government spending before interest exceeds revenue.
       </L1QA>
       <L1QA question="Why should I care?">
-        Every &quot;is the US debt sustainable?&quot; argument reduces to
-        these three knobs. Once you can read the arithmetic, the policy
-        debates are about <em>which way each knob is moving</em> — not whether
-        debt is good or bad in principle.
+        Two governments can run the same deficit and see their debt ratios move in different directions. Check what each owes already, what it pays in interest, and how fast its economy is growing.
       </L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        The three knobs
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Real interest rate (r)</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>set by markets + CB</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Real growth rate (g)</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>productivity + demographics</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Primary deficit</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>spending minus tax revenue</dd>
-        <dt style={{ color: "var(--ink-2)" }}>If r − g &lt; 0</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>debt naturally erodes</dd>
-        <dt style={{ color: "var(--ink-2)" }}>If r − g &gt; 0</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>debt compounds</dd>
+    <div>
+      <h3>How the ratio changes</h3>
+      <dl>
+        <dt>Starting debt</dt><dd>Larger balances make the interest and growth effects larger.</dd>
+        <dt>Interest and growth</dt><dd>Debt rises with interest, while economic growth makes the denominator bigger.</dd>
+        <dt>Primary balance</dt><dd>A surplus reduces the borrowing need. A deficit adds to it.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Three knobs, thirty years, the whole drama">
+  <L2 title="Compare two starting debt ratios">
     <L2Grid>
-      <L2Step num="01" title="The arithmetic">
-        <p className="lede">
-          Debt/GDP follows one equation: it grows by r − g, plus the primary
-          deficit as a share of GDP. Memorise the form; the conclusion follows
-          from arithmetic, not ideology.
-        </p>
-        <p>
-          More precisely: the change in debt/GDP each year is roughly{" "}
-          <em>(r − g) × current debt/GDP + primary deficit/GDP</em>. So a
-          country with 100% debt/GDP, real rate 2%, real growth 2%, balanced
-          primary budget — debt/GDP holds steady. Move any knob and the path
-          changes.
-        </p>
+      <L2Step num="01" title="Start where growth beats interest">
+        <p className="lede">The illustrative economy starts with debt of 100% of GDP. The nominal interest rate on its debt is 3%, nominal GDP grows by 4.5%, and the primary deficit is 2% of GDP. Nominal values include changes in prices. Try the default preset and predict the sign of the first-year change.</p>
       </L2Step>
-
-      <L2Step num="02" title="The Great Moderation gave us a free lunch">
-        <p>
-          From roughly 1982 to 2022, US real rates were low and growth was
-          steady, so r − g was small or negative most years. Debt could rise
-          gradually without compounding — fiscal policy felt forgiving because
-          the arithmetic was. Most of the developed world ran the same regime.
-        </p>
+      <L2Step num="02" title="Change the starting debt">
+        <p>Push starting debt higher with the other settings held fixed. Above about 139% of GDP the debt ratio falls. With higher starting debt, the gap between interest and growth acts on a larger amount and can offset the same deficit. Under these fixed assumptions, both paths approach the same long-run ratio from different directions.</p>
       </L2Step>
-
-      <L2Step num="03" title="The 2022+ worry">
-        <p>
-          The post-2022 worry is r − g flipping positive and staying there.
-          If real rates settle at 2% while real growth slows to 1.5%
-          (demographics + productivity), r − g becomes +0.5% and debt
-          compounds at that rate annually — without any policy change. Combine
-          with primary deficits running 3–5% of GDP and you have an arithmetic
-          problem the textbooks can spell out exactly.
-        </p>
+      <L2Step num="03" title="Find the balance that holds debt steady">
+        <p>Choose <strong>Interest beats growth</strong>. This setup needs a primary surplus of about 2.9% of GDP to hold its starting ratio. Then choose <strong>Primary surplus</strong> to see what happens at 3%. The model uses the same interest rate, growth rate, and budget balance every year. Actual debt also moves with changes in borrowing costs, exchange rates, and other transactions. <Cite id="imf-debt-projection-guide-2021" /></p>
       </L2Step>
-
-      <L2Step num="04" title="The four resolutions">
-        <p>
-          When debt compounds and a country wants out, only four mechanisms
-          do the work: <strong>inflation</strong> (erode real value of fixed
-          nominal debt), <strong>fiscal adjustment</strong> (raise taxes
-          and/or cut spending until the primary balance flips), <strong>growth</strong>{" "}
-          (productivity push or supply-side reforms — the slowest), or{" "}
-          <strong>default/restructuring</strong> (haircut creditors,
-          explicitly or implicitly). Each has political costs; each has been
-          used historically; the policy debate is which combination is on the
-          table.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Every debt-sustainability debate is about the three knobs."
-        link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}
-      >
-        <p>
-          When commentators argue about US debt, ask: which knob are they
-          moving in their head? Higher growth assumptions, lower real rates,
-          a balanced primary budget by 2030, controlled inflation? Each
-          assumption maps to a different policy posture; treat the assumption
-          as the argument.
-        </p>
+      <Callout title="Separate a bond’s yield from the government’s average interest cost" link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}>
+        <p>A yield quoted today applies to a bond you could buy today. The government&apos;s average interest cost also reflects the debt it issued earlier. Check how soon existing debt matures before assuming that a rise in yields changes the entire interest bill.</p>
       </Callout>
     </L2Grid>
-
     <DebtDynamics />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "imf-fiscal-monitor",
-            "bis-annual-economic-report",
-            "reinhart-rogoff-growth-in-time-of-debt-2010",
-            "blanchard-public-debt-low-rates-2019",
-            "cbo-budget-economic-outlook",
-          ]}
-        />
-      }
-    >
-      <h3>The arithmetic is older than the textbooks</h3>
-      <p>
-        The debt-dynamics equation is several centuries old in essence;
-        modern statement is Domar (1944). The argument has cycled through
-        four eras: Bretton Woods (r ≈ g, debt eroded by growth + financial
-        repression), 1970s (g collapsed, debt compounded, inflation eroded
-        it), Great Moderation (r &lt; g, easy years), and the post-2022
-        regime (whether r &lt; g still holds is the active question).
-      </p>
-
-      <Debate question="Is high public debt a constraint on policy or a non-issue?">
-        <DebateSide side="mainstream" who="● Constraint, depending on r − g">
-          <p>
-            If r &gt; g for a sustained period, debt compounds and
-            constrains policy. The political-economic question is whether
-            adjustment happens proactively (smooth, slow) or reactively
-            (crisis, large). Reinhart-Rogoff, IMF.
-          </p>
+  <L3 title="Work the debt arithmetic">
+    <L3Grid sources={<Sources ids={[
+      "imf-debt-projection-guide-2021", "fed-treasury-accord-history",
+      "blanchard-public-debt-low-rates-2019", "ghosh-fiscal-fatigue-2011",
+    ]} />}>
+      <h3>Calculate one year</h3>
+      <p>Multiply the old debt ratio by (1 + nominal interest rate) ÷ (1 + nominal GDP growth), with both rates written as decimals. Subtract the primary balance as a share of this year&apos;s GDP. The balance is positive for a surplus and negative for a deficit. The model floors gross debt at zero. <Cite id="imf-debt-projection-guide-2021" /></p>
+      <p>In the default case, 100% × 1.03 ÷ 1.045 gives about 98.6%. Adding the primary deficit brings debt to 100.6% of GDP. Start from 200% with the same assumptions and the ratio falls to 199.1%. The interest and growth gap is the same in both calculations.</p>
+      <h3>When borrowing costs change</h3>
+      <p>In 1942 the Federal Reserve pegged short-term Treasury bill yields and supported low yields on longer bonds to help finance the war. The Treasury-Fed Accord of 1951 ended the wartime arrangement. The rates at which the government can borrow depend in part on such policy choices, and debt already issued can carry earlier terms. <Cite id="fed-treasury-accord-history" /></p>
+      <Debate question="How much room do low interest rates give a government?">
+        <DebateSide side="mainstream" who="Olivier Blanchard · the fiscal cost of rolling over debt">
+          <p>Blanchard argues that when safe government rates stay below growth, rolling over debt can involve less fiscal cost than conventional calculations suggest. He also discusses effects on investment and the danger of borrowing costs rising. <Cite id="blanchard-public-debt-low-rates-2019" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Not a binding constraint for monetary sovereign">
-          <p>
-            A country that borrows in its own currency cannot be forced into
-            default; the constraint is inflation, not solvency. The
-            sustainability framework is the wrong frame for a sovereign
-            issuer. MMT-adjacent; Blanchard&apos;s 2019 paper makes a
-            mainstream version of the case at the lower bound.
-          </p>
+        <DebateSide side="heterodox" who="Ghosh and coauthors · limits on generating budget surpluses">
+          <p>Their model allows the borrowing rate to respond to default risk. Using data for advanced economies, they find that primary balances tend to improve as debt rises, then that response weakens at high debt. How much more a government can raise its primary balance matters for borrowing room. <Cite id="ghosh-fiscal-fatigue-2011" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>Financial repression — the historical resolution</h3>
-      <p>
-        The US after WWII held r below g by capping long-bond yields (the
-        1942–51 Fed-Treasury accord). Real bond returns were negative for
-        most of that period; debt was inflated and grown away. The same
-        playbook is contemplated quietly whenever debt levels rise — never
-        announced, often implemented through omission rather than action.
-      </p>
-
       <Check
-        question="A country has debt/GDP of 100%, real growth of 2%, real interest of 4%, and a primary deficit of 1% of GDP. What direction is the debt path heading?"
+        assessmentKey="starting-debt-v1"
+        question="Two countries pay 2% nominal interest, grow at 5% in nominal terms, and run a primary deficit of 2% of GDP. One starts with a debt ratio of 50% and the other with 100%. Which ratio rises in the first year?"
         options={[
-          {
-            label: "Improving — the primary deficit is small enough that growth will erode the debt ratio over time.",
-            explain: "Growth alone isn't enough when interest rates exceed growth. The (r − g) term is +2pp; you're paying 2% on the existing stock just to stand still, plus the new 1% deficit."
-          },
-          {
-            label: "Worsening — (r − g) is positive (2pp), so debt compounds at 2% × 100% = 2pp of GDP per year, plus the 1pp primary deficit, for about +3pp/year.",
-            correct: true,
-            explain: "Right. The fiscal arithmetic: Δ(debt/GDP) ≈ (r − g) × (debt/GDP) + primary deficit. When r > g and debt is already high, even a small primary deficit produces fast compounding. Reverse-engineering this on real economies (Italy, US in 2030s projections) is the whole game."
-          },
-          {
-            label: "Stable — primary deficit of 1% is below typical thresholds for sustainability concerns.",
-            explain: "There's no universal threshold; sustainability is path-dependent on (r − g) and the existing stock. The same 1% deficit can be sustainable (when g > r) or rapidly destabilising (when r > g)."
-          }
+          { label: "The 50% ratio rises and the 100% ratio falls.", correct: true, explain: "Multiply each starting ratio by 1.02 ÷ 1.05, then add two percentage points. The results are about 50.6% and 99.1%." },
+          { label: "Both ratios fall because growth beats interest.", explain: "The interest and growth gap lowers the ratio before the new borrowing. At 50% starting debt the reduction is smaller than the deficit." },
+          { label: "Both ratios rise because each country borrows more.", explain: "The larger economy can lower the ratio even with additional borrowing. At 100% starting debt that effect exceeds the deficit." },
         ]}
-        seeAlso={{ href: "/nodes/E1?l=2", label: "the r − g + d formula in L2" }}
+        seeAlso={{ href: "/nodes/E1?l=2", label: "compare starting debt in the model" }}
       />
     </L3Grid>
   </L3>
