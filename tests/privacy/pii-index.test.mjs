@@ -132,7 +132,7 @@ def counted_index(spans):
 module.span_index = counted_index
 indexed = module.scan(records, manifest)
 assert builds == [1] * len(records)
-assert calls == [0, 49000, 98000] * len(records)
+assert calls == [0, 49000, 98000]
 
 # Replay the scan with the original linear predicate; no detector output changes.
 calls.clear()
@@ -140,7 +140,7 @@ module.span_index = lambda spans: spans
 module.contains_span = lambda spans, start, end: any(left <= start and end <= right for left, right in spans)
 baseline = module.scan(records, manifest)
 assert indexed == baseline
-assert calls == [0, 49000, 98000] * len(records)
+assert calls == [0, 49000, 98000]
 
 # Independently construct every expected record/rule/line/fingerprint tuple.
 expected = []
@@ -162,7 +162,42 @@ print(json.dumps({"findings": len(indexed), "records": len(records), "chunks": l
     "ordinaryRules": sorted(item["rule"] for item in indexed if item["recordId"] == "ordinary")}))
 `);
   assert.deepEqual(result, {
-    findings: 27, records: 4, chunks: 12,
+    findings: 27, records: 4, chunks: 3,
     ordinaryRules: ["EMAIL_ADDRESS", "LOCATION", "PERSON", "PERSON", ...Array(5).fill("PHONE_NUMBER")],
   });
+});
+
+test("identical chunks keep the offsets, lines, and fingerprints of each record", async () => {
+  const result = await python(String.raw`
+from types import SimpleNamespace
+
+marker = "sample marker"
+chunk = ("ø\n" + marker).ljust(50000)
+prefix = "\n" + " " * 48998 + "\n"
+different = chunk.replace(marker, "sample phrase")
+contents = [("first", chunk), ("shifted", prefix + chunk), ("different", prefix + different)]
+records = [{"id": name, "content": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+           for name, text in contents]
+calls = []
+
+class Analyzer:
+    def analyze(self, text, language, score_threshold):
+        calls.append(text)
+        if text == chunk:
+            return [SimpleNamespace(start=2, end=2 + len(marker), entity_type="PERSON", recognition_metadata=None)]
+        return []
+
+module.engine = lambda _manifest: Analyzer()
+manifest = json.loads((module.SCRIPTS / "tools.json").read_text())
+findings = module.scan(records, manifest)
+assert calls.count(chunk) == 1 and calls.count(different) == 1
+expected = []
+for record, start, line in [(records[0], 2, 2), (records[1], 49002, 4)]:
+    identity = f"{record['sha256']}:presidio:PERSON:{start}:{start + len(marker)}"
+    expected.append({"recordId": record["id"], "detector": "presidio", "rule": "PERSON",
+                     "line": line, "fingerprint": hashlib.sha256(identity.encode()).hexdigest()})
+assert findings == expected
+print(json.dumps(len(findings)))
+`);
+  assert.equal(result, 2);
 });
