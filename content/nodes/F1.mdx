@@ -1,36 +1,30 @@
 import { L1, L1Pocket, Comparator, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { STAGE_NAMES } from "@/components/widgets/crisis-scrubber/data";
+import { CrisisFunding } from "@/components/widgets/crisis-funding";
 
 export const meta = {
   heroClaim: {
-    lbl: "The pattern",
-    text: "A crisis replay separates the build-up of risk from the first break, the loss of funding, and the wider response.",
-    sub: "Use the six stages to compare episodes whose timing and causes differ.",
+    lbl: "How funding stress spreads",
+    text: "A borrower that depends on renewing short-term loans may have to sell when lenders pull back. Those sales can lower the value of assets pledged by other borrowers.",
   },
-  relatedNodes: ["F2", "F3", "F4"],
+  relatedNodes: ["F2", "F3", "H7"],
+  reviewedOn: "2026-12-05",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <L1Pocket>
-      <p>
-        When borrowers depend on renewing short-term loans, even a local loss
-        can make lenders pull back. Forced sales can lower prices, spreading
-        losses to other borrowers and lenders.
-      </p>
-      <p>
-        The six-stage guide helps you distinguish the first break from the spread
-        that follows. In a real episode those stages can overlap.
-      </p>
+      <p>Financial fragility builds when borrowers depend on credit they must renew frequently. A loss can make lenders pull back. Forced sales can then spread losses or funding pressure to other firms.</p>
+      <p>Use the six stages to follow the evidence from borrowing to intervention. In a real crisis the stages can overlap.</p>
     </L1Pocket>
     <Comparator
       title="Read a crisis in six stages"
       rows={[
         "borrowing rises",
-        "safety is taken for granted",
+        "lenders keep renewing",
         "a loss exposes the risk",
         "borrowers lose funding",
-        "stress reaches other markets",
+        "stress reaches other borrowers",
         "authorities or lenders act",
       ].map((signal, i) => ({ lbl: `${i + 1} · ${STAGE_NAMES[i]}`, v: signal }))}
     />
@@ -38,131 +32,56 @@ export const L1Body = (
 );
 
 export const L2Body = (
-  <L2 title="The script, phase by phase">
+  <L2 title="Trace the shock through six stages">
     <L2Grid>
       <L2Step num="01" title={STAGE_NAMES[0]}>
-        <p>
-          Years of quiet credit expansion. Asset prices rising. Conservative lending
-          standards eroding because the loans keep performing. Pension funds chasing
-          yield into instruments they don&apos;t fully understand.
-        </p>
+        <p className="lede">Start the exercise with two dealers each borrowing overnight. The bonds they pledge are their <strong>collateral</strong>, assets a lender can take if a loan goes unpaid. Both lenders will advance up to 90% of the value pledged.</p>
       </L2Step>
       <L2Step num="02" title={STAGE_NAMES[1]}>
-        <p>
-          A run of good outcomes makes higher debt and looser lending standards
-          seem safe. Look for low risk premiums alongside rising dependence on
-          loans that must be renewed often.
-        </p>
+        <p>Both dealers rely on rolling over their loans, which means renewing them as each comes due. A history of easy refinancing makes it tempting to keep little cash in reserve.</p>
       </L2Step>
       <L2Step num="03" title={STAGE_NAMES[2]}>
-        <p>
-          A specific event punctures the assumption underwriting the whole
-          structure. The trigger is rarely the cause; it&apos;s the moment the cause
-          becomes undeniable.
-        </p>
+        <p>A missed payment on a separate loan raises doubts about the first dealer. The missed payment exposes the vulnerability created by its short funding term.</p>
       </L2Step>
       <L2Step num="04" title={STAGE_NAMES[3]}>
-        <p>
-          Funding markets seize. Selling pressure overwhelms specific players;
-          their failure raises questions about everyone else.
-        </p>
+        <p>When the lender refuses to renew, the first dealer sells bonds to raise cash. A sale into a thin market can lower the price other lenders use to value the same kind of bond.</p>
       </L2Step>
       <L2Step num="05" title={STAGE_NAMES[4]}>
-        <p>
-          Forced sales reduce the value of collateral other borrowers use to secure
-          their loans. Lenders demand more collateral or stop lending, carrying the
-          stress beyond the original market.
-        </p>
+        <p>Compare the two collateral choices while this stage is selected. With the shared bond marked at 80, the second lender renews 72 of the 90 units owed. The second dealer must raise 18. With the different bond still worth 100, the lesson&apos;s assumed loan terms give the second dealer a full renewal.</p>
       </L2Step>
       <L2Step num="06" title={STAGE_NAMES[5]}>
-        <p>
-          A central bank can lend against collateral to restore funding. Governments
-          can backstop deposits or recapitalize failing institutions. The appropriate
-          response depends on whether borrowers need time to pay or lack the assets
-          to cover their debts.
-        </p>
+        <p>A cash shortage and insolvency call for different remedies. A borrower with assets sufficient to pay its debts may still need a temporary loan. A borrower whose debts exceed its assets may need losses allocated or fresh capital. The exercise models a single channel of contagion. Real cases can also spread through common lenders and direct claims.</p>
       </L2Step>
-      <Callout
-        title="Follow funding into the replay"
-        link={{ to: "/nodes/F2?l=2", text: "F2 · Replay 2008" }}
-      >
-        <p>
-          Identify the first loss and then find evidence that lenders pulled back
-          from other markets. The two signals help distinguish a local failure
-          from broader contagion.
-        </p>
+      <Callout title="Check how much cash a lender can demand" link={{ to: "/nodes/H7", text: "H7 · Debt, used well" }}>
+        <p>In a collateral-backed loan, look at when the lender can revalue the asset, ask for extra cash, or decline to renew. A loan you could afford at the old price may require cash before you can sell.</p>
       </Callout>
     </L2Grid>
+    <CrisisFunding />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "minsky-stabilizing-unstable-economy",
-            "reinhart-rogoff-this-time-different-2009",
-            "tooze-crashed-2018",
-            "kindleberger-aliber-manias-panics-crashes-2015",
-            "fcic-financial-crisis-report-2011",
-          ]}
-        />
-      }
-    >
-      <h3>The script was written down</h3>
-      <p>
-        Kindleberger&apos;s <em>Manias, Panics, and Crashes</em> systematized the
-        script in 1978. Minsky provided the mechanism — the financial-instability
-        hypothesis. The six stages here organize the evidence from those ideas.
-        They leave room for overlapping runs and policy responses.
-      </p>
-
-      <h3>How mortgage losses reached short-term funding in 2008</h3>
-      <p>
-        In September 2008, Lehman Brothers failed. A large money-market fund that
-        held Lehman debt lost value, and investors withdrew from other funds as
-        well. Many of those funds financed companies through short-term loans.
-        The spread to other borrowers is the contagion this framework helps you
-        trace. Interventions began before that spread and expanded as funding
-        markets seized. <Cite id="fcic-financial-crisis-report-2011" label="Crisis inquiry report" />
-      </p>
-
-      <Debate question="Is the crisis pattern predictable or post-hoc?">
-        <DebateSide side="mainstream" who="● Predictable">
-          <p>
-            Pattern is robust; we should be better at calling them. Kindleberger,
-            Minsky. The phases are visible if you know what to look for.
-          </p>
+  <L3 title="When a local failure becomes a funding run">
+    <L3Grid sources={<Sources ids={["fcic-financial-crisis-report-2011", "minsky-financial-instability-1992", "schularick-taylor-credit-booms-2012"]} />}>
+      <h3>Lehman and the Reserve Primary Fund</h3>
+      <p>On September 15, 2008, Lehman Brothers filed for bankruptcy. Its short-term debt was held by the Reserve Primary Fund, whose share value dropped below one dollar the next day. Investors pulled money from other funds, and firms that sold short-term debt had a harder time attracting funding. The spread ran through investor withdrawals and the withdrawal of credit. The hypothetical dealers above illustrate a different channel that runs through the price of shared collateral. <Cite id="fcic-financial-crisis-report-2011" label="Crisis inquiry report" /></p>
+      <Debate question="Which signs are useful before a run starts?">
+        <DebateSide side="mainstream" who="Schularick and Taylor · historical indicators">
+          <p>Their long-run cross-country study finds that rapid credit growth helps flag banking-crisis risk. Its observations help compare vulnerability across periods. A particular failure date and the lenders that will withdraw require more evidence. <Cite id="schularick-taylor-credit-booms-2012" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Unpredictable">
-          <p>
-            Triggers and contagion paths vary; pattern is post-hoc. Don&apos;t
-            pretend foresight.
-          </p>
+        <DebateSide side="heterodox" who="Hyman Minsky · financing structures">
+          <p>Minsky asks whether borrowers can cover both principal and interest from cash flow or depend on refinancing or rising asset prices. Two markets can have similar credit growth and very different repayment structures. <Cite id="minsky-financial-instability-1992" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        assessmentKey="crisis-trigger-v1"
-        question="A leveraged firm fails and its short-term lenders stop funding similar firms. Which part is the trigger and which part is the panic?"
+        assessmentKey="contagion-v2"
+        question="One dealer loses funding and sells bonds. A second dealer has made every payment, but its lender offers a smaller renewal after marking similar bonds down. Which observation identifies contagion?"
         options={[
-          {
-            label: "The trigger comes when authorities intervene, and the panic is the debate that follows.",
-            explain: "Here the failure first exposes the fragility, and the loss of funding creates the run. An intervention addresses the stress."
-          },
-          {
-            label: "The firm's failure is the trigger. The lenders' rush to withdraw funding is the panic.",
-            correct: true,
-            explain: "The trigger reveals an existing weakness. The panic makes that weakness costly as lenders withdraw and borrowers struggle to refinance."
-          },
-          {
-            label: "The two are distinguished by how many weeks each lasts.",
-            explain: "The distinction is the mechanism. An event exposes the risk, then lenders pull back. Contagion describes how that stress reaches other markets."
-          }
+          { label: "The second dealer loses funding because the first dealer's sales reduced the value of shared collateral.", correct: true, explain: "The new price reaches another borrower's lender and reduces its loan limit." },
+          { label: "The loss on the first dealer's original loan is already proof that funding stress spread.", explain: "That loss identifies the first shock. Evidence of transmission comes from the second lender's response." },
+          { label: "The second dealer made every payment, so the price change can affect its balance sheet only at maturity.", explain: "The lender in the example revalues the collateral when it decides how much to renew." },
         ]}
-        seeAlso={{ href: "/nodes/F1?l=2", label: "the six-stage template in L2" }}
+        seeAlso={{ href: "/nodes/F1?l=2", label: "compare the two collateral choices" }}
       />
     </L3Grid>
   </L3>

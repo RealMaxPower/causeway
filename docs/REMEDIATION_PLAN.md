@@ -269,7 +269,7 @@ certainty. Reuse shared primitives without introducing another content registry.
 | 12 | Trade and capital | D3, D5 | [x] D1; [x] D2; [x] D3; [x] D4; [x] D5 |
 | 13 | Institutions part one | E2, E3 | [x] E1; [x] E2; [x] E3 |
 | 14 | Institutions part two | E4, E5 | [x] E4; [x] E5 |
-| 15 | Crises | F1 | [ ] F1; [ ] F2; [ ] F3; [ ] F4 |
+| 15 | Crises | F1 | [x] F1; [x] F2; [x] F3; [x] F4 |
 | 16 | Frontier part one | G2 | [ ] G1; [ ] G2; [ ] G3 |
 | 17 | Frontier part two | G4, G5, G6 | [ ] G4; [ ] G5; [ ] G6 |
 | 18 | Practical decisions part one | Improve existing models | [ ] H1; [ ] H2; [ ] H3; [ ] H4 |

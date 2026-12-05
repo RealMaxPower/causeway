@@ -225,19 +225,6 @@
 }
 .methodologyBody p { margin: 0 0 8px 0; }
 
-.foot {
-  padding: 10px 20px;
-  border-top: 1px solid var(--rule);
-  background: var(--paper-2);
-  font-family: var(--cw-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-  text-align: right;
-}
-.foot em { font-style: italic; }
-
 @media (max-width: 479px) {
   .summary { grid-template-columns: 1fr; }
-  .foot { padding: 10px 16px; text-align: left; }
 }

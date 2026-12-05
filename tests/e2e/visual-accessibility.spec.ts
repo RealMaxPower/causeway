@@ -128,14 +128,15 @@ test("counterfactual chart data exposes quarterly deviations and both series", a
   const table = page.getByRole("table", { name: /Quarterly policy deviation and chart values/ });
   await expect(table.getByRole("row")).toHaveCount(25);
   const thirdQuarter = table.getByRole("row", { name: /^2007Q3 / });
-  await expect(thirdQuarter.locator("th, td")).toHaveText(["2007Q3", "0.00", "4.70", "4.70", "2.10", "2.10", "2.70", "2.70"]);
-  const earlier = page.getByRole("button", { name: "Cut six months earlier", exact: true });
+  await expect(thirdQuarter.locator("th, td")).toHaveText(["2007Q3", "0.00", "4.70", "4.70", "2.10", "2.10", "2.30", "2.30", "5.07", "5.07"]);
+  const earlier = page.getByRole("button", { name: "Ease earlier in 2007", exact: true });
   await earlier.focus();
   await earlier.press("Enter");
   await expect(thirdQuarter.getByRole("cell").nth(0)).toHaveText("-1.50");
   await expect(thirdQuarter.getByRole("cell").nth(1)).toHaveText("4.70");
-  await expect(thirdQuarter.getByRole("cell").nth(5)).toHaveText("2.70");
-  await expect(thirdQuarter.getByRole("cell").nth(6)).not.toHaveText("2.70");
+  await expect(thirdQuarter.getByRole("cell").nth(5)).toHaveText("2.30");
+  await expect(thirdQuarter.getByRole("cell").nth(6)).not.toHaveText("2.30");
+  await expect(thirdQuarter.getByRole("cell").nth(8)).toHaveText("3.57");
 });
 
 test("overflowing chart data responds to the first arrow key without intercepting modifiers or descendants", async ({ page }) => {

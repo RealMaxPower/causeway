@@ -40,7 +40,7 @@ export interface CounterfactualPoint {
   cpi: number;
   /** Counterfactual real GDP growth (%). */
   growth: number;
-  /** The user's specified deviation, in percentage points. */
+  /** Applied deviation from the baseline rate after the zero floor, in percentage points. */
   deviation: number;
 }
 
@@ -54,81 +54,45 @@ export interface Preset {
 
 /**
  * Pre-canned scenarios. The "actual" preset has zero deviation and
- * recovers the baseline path; the rest are intentionally provocative
- * counterfactuals from the literature.
+ * recovers the baseline path. The other scenarios vary short rates only.
  */
 export const PRESETS: Preset[] = [
   {
     id: "actual",
     name: "What actually happened",
     blurb:
-      "Baseline — the Fed's actual rate path. Everything moves to match the historical record.",
+      "The observed rate path and revised historical outcomes, with zero adjustment in each quarter.",
     deviation: Array(N_QUARTERS).fill(0),
   },
   {
     id: "cut-early",
-    name: "Cut six months earlier",
+    name: "Ease earlier in 2007",
     blurb:
-      "Suppose the Fed had cut by 150bp starting in 2007Q3 instead of waiting through 2008Q1. The Bear Stearns warning signs were visible from August 2007.",
-    deviation: shiftPath([0, 0, -1.5, -1.5, -0.5, 0], 0, N_QUARTERS),
+      "Start with rates 0.75 percentage points below history in 2007Q2, then deepen the difference in the second half of 2007.",
+    deviation: Array.from({ length: N_QUARTERS }, (_, q) => [0, -0.75, -1.5, -1.5, -0.5][q] ?? 0),
   },
   {
     id: "cut-deeper",
-    name: "Cut 200bp deeper at the trough",
+    name: "Cut more in 2008",
     blurb:
-      "Holding the timing constant but going to negative real rates faster — equivalent to credibly committing to overshoot inflation.",
-    deviation: deeperCutPath(),
+      "Request cuts of two percentage points below history from 2008Q2 through Q4. The zero floor limits how much of each cut can take effect.",
+    deviation: BASELINE.map(({ q }) => q >= 5 && q <= 7 ? -2 : 0),
   },
   {
-    id: "hold-zirp",
-    name: "Hold ZIRP through 2014",
+    id: "floor",
+    name: "Hold at zero through 2012",
     blurb:
-      "The Bernanke counterfactual: commit explicitly to zero rates for longer. No 2010 tapering signals; no 2011 hike rumours.",
-    deviation: holdZirpPath(),
+      "Set the effective rate to zero from 2009Q1 to the end of the exercise. The observed rate is already close to zero over these quarters.",
+    deviation: BASELINE.map(({ q, fedFunds }) => q >= 8 ? -fedFunds : 0),
   },
   {
-    id: "no-rescue",
-    name: "Lehman-style policy throughout",
+    id: "higher-rates",
+    name: "Hold rates higher",
     blurb:
-      "Hypothetical inverse: refuse all extraordinary support — no rate cuts beyond Taylor-rule. What was the price of intervention?",
-    deviation: noRescuePath(),
+      "Keep the effective rate two percentage points above history from 2008Q4 through 2011Q4. The exercise varies the short rate and holds other conditions fixed.",
+    deviation: BASELINE.map(({ q }) => q >= 7 && q <= 19 ? 2 : 0),
   },
 ];
-
-function shiftPath(window: number[], startQ: number, totalLen: number): number[] {
-  const out = Array(totalLen).fill(0);
-  for (let i = 0; i < window.length; i++) {
-    const t = startQ + i;
-    if (t >= 0 && t < totalLen) out[t] = window[i];
-  }
-  return out;
-}
-
-function deeperCutPath(): number[] {
-  // Match the actual path through Q4 2008, then dip 200bp below from Q1 2009 to Q4 2010
-  const out = Array(N_QUARTERS).fill(0);
-  for (let q = 8; q <= 15; q++) out[q] = -2.0;
-  for (let q = 16; q <= 19; q++) out[q] = -1.5;
-  return out;
-}
-
-function holdZirpPath(): number[] {
-  // Counterfactual diverges only when the Fed was at 0 anyway. Holding
-  // ZIRP through 2014 means no implicit-hike signals through 2011-2012.
-  // Approximate: shave 25-50bp off the 2011-12 average so financial
-  // conditions don't tighten via signaling.
-  const out = Array(N_QUARTERS).fill(0);
-  for (let q = 16; q < N_QUARTERS; q++) out[q] = -0.25;
-  return out;
-}
-
-function noRescuePath(): number[] {
-  // Refusal to ease. Hold close to the Taylor-rule path: cut only modestly
-  // through 2008, never below 2%. This is +200bp through the trough.
-  const out = Array(N_QUARTERS).fill(0);
-  for (let q = 7; q <= 19; q++) out[q] = 2.0;
-  return out;
-}
 
 /**
  * Convolve a step-change deviation series against a logistic step-response
@@ -173,20 +137,21 @@ export function applyDeviation(deviation: number[]): CounterfactualResult {
   if (deviation.length !== N_QUARTERS) {
     throw new Error(`deviation must have ${N_QUARTERS} quarters`);
   }
-  const unempResponse = stepConvolve(deviation, C5.unemp.elast, C5.unemp.lag);
-  const cpiResponse = stepConvolve(deviation, C5.cpi.elast, C5.cpi.lag);
-  const growthResponse = stepConvolve(deviation, C5.growth.elast, C5.growth.lag);
+  const rates = BASELINE.map((point, t) => Math.max(0, point.fedFunds + deviation[t]));
+  const applied = BASELINE.map((point, t) => rates[t] - point.fedFunds);
+  const unempResponse = stepConvolve(applied, C5.unemp.elast, C5.unemp.lag);
+  const cpiResponse = stepConvolve(applied, C5.cpi.elast, C5.cpi.lag);
+  const growthResponse = stepConvolve(applied, C5.growth.elast, C5.growth.lag);
 
   const counterfactual: CounterfactualPoint[] = BASELINE.map((b, t) => {
-    const fedFundsCF = Math.max(0, b.fedFunds + deviation[t]);
     return {
       q: b.q,
       label: b.label,
-      fedFunds: fedFundsCF,
+      fedFunds: rates[t],
       unemp: b.unemp + unempResponse[t],
       cpi: b.cpi + cpiResponse[t],
       growth: b.growth + growthResponse[t],
-      deviation: deviation[t],
+      deviation: applied[t],
     };
   });
 
@@ -210,6 +175,6 @@ function avg(xs: number[]): number {
 }
 
 export function formatPp(n: number): string {
-  const s = Math.abs(n) < 0.05 ? "0.0" : n.toFixed(1);
-  return n > 0 ? `+${s}` : n < 0 ? `−${Math.abs(n).toFixed(1)}` : s;
+  if (Math.abs(n) < 0.05) return "0.0";
+  return (n < 0 ? "−" : "+") + Math.abs(n).toFixed(1);
 }

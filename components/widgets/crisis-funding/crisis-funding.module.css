@@ -1,0 +1,34 @@
+.widget {
+  margin-top: 28px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+}
+.widget h3, .widget h4 { margin: 0; font-weight: 600; }
+.widget h3 { font-size: 1.2rem; }
+.controls { min-inline-size: 0; margin: 14px 0; padding: 0; border: 0; }
+.controls legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.choices input { flex: none; accent-color: var(--gold-deep); }
+.choices label:has(input:checked) { border-color: var(--gold-deep); background: var(--paper); }
+.choices label:has(input:focus-visible) { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
+.stageField { display: flex; flex-direction: column; margin-bottom: 12px; }
+.stageField label { font-weight: 600; }
+.stageField input { width: 100%; min-height: 26px; accent-color: var(--gold-deep); }
+.result { padding: 14px; background: var(--paper); border-inline-start: 2px solid var(--gold-deep); }
+.result p { margin: 6px 0 0; }
+.readout { display: grid; gap: 8px; margin: 12px 0 0; }
+.readout > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.readout dd { margin: 0; font-family: var(--cw-mono); font-variant-numeric: tabular-nums; }
+@media (max-width: 479px) { .choices { display: grid; } }

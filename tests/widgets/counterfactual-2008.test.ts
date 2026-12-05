@@ -42,29 +42,24 @@ describe("applyDeviation()", () => {
     expect(r.growthGap).toBe(0);
   });
 
-  it("clamps counterfactual fed funds at zero (no negative rates)", () => {
-    const dev = Array(N_QUARTERS).fill(-5); // huge cut
-    const r = applyDeviation(dev);
-    for (const p of r.counterfactual) {
-      expect(p.fedFunds).toBeGreaterThanOrEqual(0);
-    }
+  it("treats cuts to zero and cuts below zero as the same effective rate and outcome path", () => {
+    const atFloor = BASELINE.map(({ fedFunds }) => -fedFunds);
+    const atZero = applyDeviation(atFloor);
+    const belowZero = applyDeviation(atFloor.map((point) => point - 2));
+    expect(belowZero).toEqual(atZero);
+    expect(atZero.counterfactual.map(({ fedFunds }) => fedFunds)).toEqual(Array(N_QUARTERS).fill(0));
+    expect(atZero.counterfactual.map(({ deviation }) => deviation)).toEqual(atFloor);
   });
 
-  it("rate cut earlier → lower unemployment (correct sign, lag-respecting)", () => {
-    // Cut 1.5pp starting in Q2 (early 2007).
+  it("a sustained feasible cut lowers unemployment toward the C5 response", () => {
+    // A 0.05pp cut fits above the floor in every quarter.
     const dev = Array(N_QUARTERS).fill(0);
-    for (let q = 2; q < N_QUARTERS; q++) dev[q] = -1.5;
+    for (let q = 2; q < N_QUARTERS; q++) dev[q] = -0.05;
     const r = applyDeviation(dev);
 
-    // C5 unemployment lag = 14 months ≈ 4.7 quarters. By Q12 (2010Q1),
-    // the response should be well past its half-life.
-    const lateGap = r.counterfactual[12].unemp - BASELINE[12].unemp;
-    expect(lateGap).toBeLessThan(-0.1); // cut → unemployment down
-
-    // And the gap is sign-consistent across the back half of the horizon.
-    for (let t = 16; t < N_QUARTERS; t++) {
-      expect(r.counterfactual[t].unemp - BASELINE[t].unemp).toBeLessThan(0);
-    }
+    const finalQuarter = N_QUARTERS - 1;
+    const finalGap = r.counterfactual[finalQuarter].unemp - BASELINE[finalQuarter].unemp;
+    expect(finalGap).toBeCloseTo(-0.005, 5);
   });
 
   it("transmission lag is respected: cut at q=10 doesn't move U-rate at q=10", () => {
@@ -80,13 +75,11 @@ describe("applyDeviation()", () => {
     expect(Math.abs(impactLate)).toBeGreaterThan(Math.abs(impactAtStep) * 3);
   });
 
-  it("rate cut → CPI eventually rises (sign-correct)", () => {
-    const dev = Array(N_QUARTERS).fill(-2);
+  it("a sustained feasible cut raises core inflation toward the C5 response", () => {
+    const dev = Array(N_QUARTERS).fill(-0.05);
     const r = applyDeviation(dev);
-    // CPI's lag is 18 months ≈ 6 quarters. By the end of the horizon
-    // we should see a clear inflationary deviation.
     const finalCpiGap = r.counterfactual[N_QUARTERS - 1].cpi - BASELINE[N_QUARTERS - 1].cpi;
-    expect(finalCpiGap).toBeGreaterThan(0.1);
+    expect(finalCpiGap).toBeCloseTo(0.01, 5);
   });
 
   it("aggregates the cumulative gaps with the right sign convention", () => {
@@ -110,8 +103,8 @@ describe("PRESETS dataset", () => {
       "actual",
       "cut-early",
       "cut-deeper",
-      "hold-zirp",
-      "no-rescue",
+      "floor",
+      "higher-rates",
     ]);
   });
 
@@ -135,8 +128,9 @@ describe("PRESETS dataset", () => {
     }
   });
 
-  it("'no-rescue' has all-non-negative deviations (tightening)", () => {
-    const p = PRESETS.find((x) => x.id === "no-rescue")!;
+  it("the higher-rates preset raises the effective rate in late 2008", () => {
+    const p = PRESETS.find((x) => x.id === "higher-rates")!;
     expect(p.deviation.every((v) => v >= 0)).toBe(true);
+    expect(applyDeviation(p.deviation).counterfactual[7].fedFunds).toBeCloseTo(BASELINE[7].fedFunds + 2);
   });
 });

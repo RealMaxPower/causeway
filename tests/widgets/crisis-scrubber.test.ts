@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EPISODES, STAGE_NAMES } from "@/components/widgets/crisis-scrubber/data";
+import { STAGES } from "@/components/widgets/crisis-funding/model";
 
 describe("crisis-scrubber data", () => {
-  it("exposes exactly six stage names", () => {
-    expect(STAGE_NAMES).toHaveLength(6);
+  it("shares the same six-stage sequence in the replay and funding exercise", () => {
+    expect(STAGE_NAMES).toEqual(["Build-up", "Complacency", "Trigger", "Panic", "Contagion", "Intervention"]);
+    expect(STAGES).toHaveLength(STAGE_NAMES.length);
   });
 
   it("includes the four canonical episodes", () => {
@@ -21,25 +23,14 @@ describe("crisis-scrubber data", () => {
         expect(s.window.length).toBeGreaterThan(2);
         expect(s.visible.length).toBeGreaterThan(20);
         expect(s.underneath.length).toBeGreaterThan(20);
-        expect(s.tell.length).toBeGreaterThan(20);
+        expect(s.evidence.length).toBeGreaterThan(20);
       }
     }
   });
 
-  it("every metric has exactly six values, one per stage", () => {
-    for (const ep of EPISODES) {
-      for (const m of ep.metrics) {
-        expect(m.vals).toHaveLength(6);
-        for (const v of m.vals) {
-          expect(Number.isFinite(v)).toBe(true);
-        }
-      }
-    }
-  });
-
-  it("every episode has at least four metrics so the right column has substance", () => {
-    for (const ep of EPISODES) {
-      expect(ep.metrics.length).toBeGreaterThanOrEqual(4);
-    }
+  it("distinguishes the date of the stock crash from the later banking panics", () => {
+    const depression = EPISODES.find((episode) => episode.name.startsWith("1929"))!;
+    expect(depression.stages[2].window).toBe("October 1929");
+    expect(depression.stages[3].window).toBe("1930–1931");
   });
 });

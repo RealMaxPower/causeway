@@ -38,5 +38,5 @@ test("uses the replay's stage order throughout F1", async ({ page }) => {
   await page.goto("/nodes/F1?l=2");
   await expect(page.getByText(/^Step \d\d · /)).toHaveText(STAGE_NAMES.map((label, index) => `Step 0${index + 1} · ${label}`));
   await page.goto("/nodes/F1?l=3");
-  await expect(page.locator('[id="F1:crisis-trigger-v1"]')).toBeVisible();
+  await expect(page.locator('[id="F1:contagion-v2"]')).toBeVisible();
 });
