@@ -428,17 +428,17 @@ export const TRACKS: Record<TrackLetter, Track> = {
     short: "Modern frontier",
     title: "The modern frontier",
     scope:
-      "Five nodes on the live arguments — what's contested right now and likely to matter for the next decade.",
+      "Six lessons on inequality, trade, energy, demographics, AI, and digital money, with evidence for the debates around them.",
     why: "Every track ends in a place where reasonable people disagree. Track G is where Causeway is honest about what's not settled.",
     nodes: [
       {
         id: "G1",
         title: "Inequality, properly",
         pocket:
-          "Inequality is a shape, not a number. The Lorenz curve sketches the shape — how much of the income the bottom 50% earn, the top 10%, the top 1%. The Gini compresses it into one digit and hides which slice is doing the inequality. Two countries can share a Gini and need opposite policies.",
-        layerSeconds: { 1: 45, 2: 240, 3: 150 },
-        learningObjective: "Read the distribution of incomes behind a summary inequality measure.",
-        interactionObjective: "Compare two Lorenz curves with similar summary values and different shapes.",
+          "The Lorenz curve shows how much income goes to people up to each rank. Compare two distributions with the same Gini and different shares for the bottom half and top tenth.",
+        layerSeconds: { 1: 45, 2: 210, 3: 150 },
+        learningObjective: "Use a Lorenz curve to identify income shares hidden by the Gini coefficient.",
+        interactionObjective: "Trace where two curves cross and compare the bottom-half and top-tenth shares at the same grouped Gini.",
         status: "ready",
         star: true,
       },
@@ -456,20 +456,20 @@ export const TRACKS: Record<TrackLetter, Track> = {
         id: "G2",
         title: "Energy transition as macro shock",
         pocket:
-          "A cleaner energy system is also a more capital-intensive one — front-loaded investment, back-loaded payoff. That's an inflation profile, not a deflation profile, regardless of which side you're rooting for.",
-        layerSeconds: { 1: 45, 2: 120, 3: 120 },
-        learningObjective: "Distinguish short-run investment costs from long-run operating costs.",
-        interactionObjective: "Compare the channels affecting prices at different points in an energy transition.",
+          "Replacing fuel use with equipment changes when costs come due. Compare investment, financing, fuel, and delivery costs during and after repayment.",
+        layerSeconds: { 1: 45, 2: 240, 3: 180 },
+        learningObjective: "Distinguish the cost of financing electricity supply from the cost of operating and delivering it.",
+        interactionObjective: "Vary fuel, financing, and delivery costs to see which supply costs less in each period.",
         status: "ready",
       },
       {
         id: "G3",
         title: "Demographics is destiny (slowly)",
         pocket:
-          "Aging is the slowest-moving variable in macro and the most predictable. It pushes labor up, savings up, real rates down, fiscal stress up. The whole world is getting older; the rates are different.",
-        layerSeconds: { 1: 45, 2: 180, 3: 120 },
-        learningObjective: "Explain how age structure changes labor supply and fiscal pressures.",
-        interactionObjective: "Compare populations at different ages and identify which pressures shift.",
+          "Age profiles shape the number of potential workers and the need for schools, pensions, and care. Employment and public program rules determine how those changes affect budgets.",
+        layerSeconds: { 1: 45, 2: 210, 3: 180 },
+        learningObjective: "Read age dependency ratios and identify the assumptions needed to infer employment or pension costs.",
+        interactionObjective: "Vary fertility, survival, and added working-age residents and compare their effects on age ratios.",
         status: "ready",
       },
       {

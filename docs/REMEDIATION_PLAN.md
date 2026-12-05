@@ -270,7 +270,7 @@ certainty. Reuse shared primitives without introducing another content registry.
 | 13 | Institutions part one | E2, E3 | [x] E1; [x] E2; [x] E3 |
 | 14 | Institutions part two | E4, E5 | [x] E4; [x] E5 |
 | 15 | Crises | F1 | [x] F1; [x] F2; [x] F3; [x] F4 |
-| 16 | Frontier part one | G2 | [ ] G1; [ ] G2; [ ] G3 |
+| 16 | Frontier part one | G2 | [x] G1; [x] G2; [x] G3 |
 | 17 | Frontier part two | G4, G5, G6 | [ ] G4; [ ] G5; [ ] G6 |
 | 18 | Practical decisions part one | Improve existing models | [ ] H1; [ ] H2; [ ] H3; [ ] H4 |
 | 19 | Practical decisions part two | Improve existing models | [ ] H5; [ ] H6; [ ] H7; [ ] H8; [ ] H9 |

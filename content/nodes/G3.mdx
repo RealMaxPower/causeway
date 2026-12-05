@@ -1,166 +1,77 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { Demographics } from "@/components/widgets/demographics";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "Demographics is the slowest and most predictable macro variable. Babies born this year are the working-age labor force 25 years from now — there is no policy that changes that arithmetic.",
-    sub: "Every major developed economy is aging in the same direction, at different speeds. The same regime, with different timing.",
+    lbl: "Age structure and economic choices",
+    text: "The age mix changes how many people could work and how many may use pensions or care. Employment, productivity, and program rules determine the effects on incomes and budgets.",
   },
+  relatedNodes: ["G1", "G4", "H2"],
+  reviewedOn: "2026-12-05",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Aging is the slowest-moving variable in macro and the most predictable.
-        It pushes labor up, savings up, real rates down, fiscal stress up. The
-        whole world is getting older; the rates are different.
-      </L1QA>
-      <L1QA question="Why should I care?">
-        Demographics work themselves into every other track. They shape labor
-        bargaining power, the real-rate floor, fiscal sustainability, and the
-        political coalition between young and old. Most decade-out macro
-        forecasts that ignore demographics turn out wrong; the ones that
-        center demographics tend to be right.
-      </L1QA>
+      <L1QA question="What is it?">When people live longer and fewer children are born, older groups can become a larger share of the population. Migration can also change the age mix.</L1QA>
+      <L1QA question="Why should I care?">The number of people at different ages helps anticipate demand for schools, jobs, and care. Whether an aging population brings higher wages or tighter public budgets depends on how many people work, how much they produce, and who qualifies for public benefits.</L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Working-age population trend (15–64)
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>US</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>slow growth (immig.)</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Japan</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>fell 15% since peak</dd>
-        <dt style={{ color: "var(--ink-2)" }}>China</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>now declining</dd>
-        <dt style={{ color: "var(--ink-2)" }}>India</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>still growing</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Africa</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>growing fast</dd>
+    <div>
+      <h3>Read the ages behind each number</h3>
+      <dl>
+        <dt>Working age</dt><dd>This lesson counts people aged 15–64. Some are studying or out of work, and some people work after 65.</dd>
+        <dt>Old-age dependency</dt><dd>The number of people aged 65 and over per 100 people aged 15–64.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Aging is durable, decade-long, much harder to reverse than to predict">
+  <L2 title="Compare age profiles and dependency ratios">
     <L2Grid>
-      <L2Step num="01" title="Where workforces are going">
-        <p className="lede">
-          Aging is the slowest-moving variable in macro and the most
-          predictable. Its implications run through every other track.
-        </p>
-        <p>
-          Working-age populations are shrinking in Japan, Germany, China,
-          Korea, Italy. Plateauing in the rest of Europe and most of East
-          Asia. Still growing in the US (slowly, via immigration), India,
-          and sub-Saharan Africa.
-        </p>
+      <L2Step num="01" title="Changing births changes the age mix">
+        <p className="lede">Select <strong>Lower fertility</strong>, which means fewer births per woman in this exercise. Compare the bars for children and older adults with the starting profile. A smaller share of children can coexist with a higher old-age dependency ratio.</p>
       </L2Step>
-
-      <L2Step num="02" title="The macro consequences">
-        <p>
-          <strong>Labor scarcity pushes wages up, savings rates push real
-          rates down, dependency ratios push fiscal stress up.</strong>
-          {" "}These are durable, decade-long forces, much harder to reverse
-          than to predict. The peak-then-decline of working-age populations
-          across developed economies is the dominant macro story of the
-          2020s–2040s.
-        </p>
+      <L2Step num="02" title="Change who survives or who moves">
+        <p>Raise the age at which the model assumes half of a birth cohort survives. More people then appear in older groups. Next compare <strong>Lower fertility</strong> with <strong>Add working-age adults</strong>. The exercise adds four people aged 20–45 per 100 starting residents. That increases the denominator of the old-age ratio with the older population held fixed.</p>
       </L2Step>
-
-      <L2Step num="03" title="The political consequence">
-        <p>
-          More spending on aging populations, less on the young, harder
-          fiscal politics every year. Every developed country is running
-          this script — different speeds, same direction. The political
-          coalitions between voters in their 60s+ and voters in their
-          20s–40s will be the defining domestic-politics frame for the
-          next two decades.
-        </p>
+      <L2Step num="03" title="Treat a profile and a projection as distinct evidence">
+        <p>The controls compare stylized snapshots. A dated population projection starts from a measured population and follows birth cohorts forward under explicit assumptions about births, deaths, and migration. A smaller cohort reaches working age years after the births occurred. This widget shows the age mix associated with sustained fertility and survival assumptions and a one-time addition of residents. Its controls have no calendar. <Cite id="un-world-population-prospects" /></p>
       </L2Step>
-
-      <Callout
-        title="If you're in your 30s in a developed country…"
-        link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
-      >
-        <p>
-          You&apos;ll work past 65 and pay higher taxes than your parents.
-          If you have skills aging populations need (medical, eldercare,
-          automation, asset management), your career has tailwinds. If
-          you&apos;re in sectors competing with young Indian or African
-          workforces, plan accordingly.
-        </p>
+      <Callout title="Check the assumptions behind retirement benefits" link={{ to: "/nodes/H2", text: "H2 · Saving in this regime" }}>
+        <p>When comparing retirement-income scenarios, look for the age of eligibility, how benefits are adjusted, and assumptions about contributors. An age ratio alone leaves each of those choices open.</p>
       </Callout>
     </L2Grid>
-
     <Demographics />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "un-world-population-prospects",
-            "goodhart-pradhan-demographic-reversal-2020",
-            "lee-mason-population-aging-2011",
-            "oecd-pensions-at-a-glance",
-          ]}
-        />
-      }
-    >
-      <h3>The demographic transition</h3>
-      <p>
-        Demographic transition theory (Thompson 1929, Notestein 1945)
-        describes the move from high-fertility / high-mortality to low /
-        low. Most of the world has now made the transition; the consequences
-        are still working through. The next few decades are about what
-        happens <em>after</em> the transition completes — sustained low
-        fertility, lengthening lifespans, age structures inverting.
-      </p>
-
-      <Debate question="Aging means slow growth — or productivity offsets?">
-        <DebateSide side="mainstream" who="● Stagnation">
-          <p>
-            Lower workforce, lower investment, lower demand. Japan as
-            preview. The total-economy growth numbers slow whether or not
-            per-capita numbers do.
-          </p>
+  <L3 title="Read a census and a projection side by side">
+    <L3Grid sources={<Sources ids={[
+      "ipss-japan-population-2023", "un-world-population-prospects", "carvalho-ferrero-nechio-rates-2016",
+      "goodhart-pradhan-aging-2017", "acemoglu-restrepo-aging-2017",
+    ]} />}>
+      <h3>Japan&apos;s 2020 census base and 2050 projection</h3>
+      <p>In Japan&apos;s 2020 census base, about 36.0 million residents were aged 65 or older and 75.1 million were aged 15–64, giving about 48 older adults per 100 people of working age. In the national institute&apos;s 2023 medium-fertility and medium-mortality projection for 2050, the respective counts are about 40.4 million and 55.5 million, making the ratio about 73. The census base is an estimate from historical counts. The later figure is conditional on the institute&apos;s assumptions. <Cite id="ipss-japan-population-2023" /></p>
+      <p>In a pension system funded from current contributions, a higher ratio can mean a larger bill per contributor if eligibility, employment rates, and benefits stay the same. In practice, productivity and participation can also change. Acemoglu and Restrepo found evidence linking faster aging to greater adoption of automation in their cross-country analysis. <Cite id="acemoglu-restrepo-aging-2017" /></p>
+      <Debate question="Can an aging population push real interest rates in either direction?">
+        <DebateSide side="mainstream" who="Carvalho, Ferrero, and Nechio · saving over a longer retirement">
+          <p>Their model links longer lives to more saving while working, as people plan for more years of retirement. In their calibrated demographic transition, this and changes in population growth put downward pressure on the equilibrium inflation-adjusted interest rate. <Cite id="carvalho-ferrero-nechio-rates-2016" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Adaptation">
-          <p>
-            Older societies invest more per worker, automate more
-            aggressively. Headline numbers obscure per-capita gains. The
-            stagnation framing confuses aggregate with per-capita; per-capita
-            growth in aging economies can remain healthy.
-          </p>
+        <DebateSide side="heterodox" who="Goodhart and Pradhan · fewer savers and workers">
+          <p>They emphasize a later phase in which more retirees draw on savings and the supply of workers grows more slowly. Their argument points toward upward pressure on real rates as the earlier expansion in global labor supply reverses. The balance depends on saving, investment, and how those cohorts behave. <Cite id="goodhart-pradhan-aging-2017" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        question="An aging population, all else equal, should push which combination of macro variables?"
+        assessmentKey="age-mix-v2"
+        question="A projected population has the same number of people aged 65 or older as before, but fewer people aged 15–64. What can you infer directly from the age counts?"
         options={[
-          {
-            label: "Labor scarcity, savings glut, real rates down, fiscal stress up.",
-            correct: true,
-            explain: "Right. Fewer workers → wage pressure (labor up). Older population saves more for retirement → savings supply up. Excess savings pushes real rates down. Promises to retirees + smaller working-age tax base → fiscal stress up. The combination is structural and predictable."
-          },
-          {
-            label: "Labor scarcity, real rates up, fiscal stress up.",
-            explain: "Half right. Labor scarcity does push wages up, and fiscal stress does rise. But real rates should fall, not rise — because the saving cohort is expanding faster than the dissaving (retired, drawing down) cohort, the savings glut dominates."
-          },
-          {
-            label: "Inflation surge, capital flight, currency depreciation.",
-            explain: "These can happen at the country level if policy responses are bad (e.g. monetising fiscal stress), but they're not the structural consequences of aging itself. The structural story is real-rate-down, not inflation-up."
-          }
+          { label: "There are more older adults per 100 people of working age. Employment and pension funding require additional information.", correct: true, explain: "The older population stays fixed while the denominator falls. The ratio alone describes ages, and the number of contributors depends on employment and program rules." },
+          { label: "The old-age dependency ratio stays fixed because the number of older adults stays fixed.", explain: "The ratio also depends on how many people are in the working-age group." },
+          { label: "Wages and real interest rates both rise because there are fewer people of working age.", explain: "That conclusion needs assumptions about hiring, productivity, saving, and investment. The population counts alone determine the age ratio." },
         ]}
-        seeAlso={{ href: "/nodes/G3?l=2", label: "the demographic mechanics in L2" }}
+        seeAlso={{ href: "/nodes/G3?l=2", label: "change the number of working-age residents" }}
       />
     </L3Grid>
   </L3>

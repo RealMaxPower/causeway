@@ -1,163 +1,80 @@
-/**
- * Demographics is destiny, slowly (G3).
- *
- * A stylised stable-population model. Set fertility, longevity, and net
- * immigration; the age structure (a population pyramid) and the dependency
- * ratios follow. The lesson is the node's thesis: these levers move the
- * structure only over decades, but the arithmetic — who supports the old —
- * is the most predictable macro variable there is.
- *
- * Illustrative, not a cohort projection: the shares come from a stable-
- * population approximation (survival schedule × growth-rate discounting +
- * working-age immigration). Pure compute.
- */
-
+/** Stylized age profiles for comparing assumptions without a calendar timeline. */
 export interface Inputs {
-  /** Total fertility rate (births per woman). 2.1 ≈ replacement. */
   tfr: number;
-  /** Life expectancy at birth (years). */
-  lifeExp: number;
-  /** Net working-age immigration intensity (0 = none). */
-  immigration: number;
+  halfSurvivalAge: number;
+  addedAdults: number;
 }
 
-export const DEFAULT_INPUTS: Inputs = { tfr: 2.1, lifeExp: 80, immigration: 1 };
+export const DEFAULT_INPUTS: Inputs = { tfr: 2.1, halfSurvivalAge: 80, addedAdults: 0 };
 
-export interface Preset {
-  id: string;
-  name: string;
-  blurb: string;
-  inputs: Inputs;
-}
+export const FIELDS = [
+  { key: "tfr", label: "Fertility", unit: "births per woman", min: 1, max: 4, step: 0.1 },
+  { key: "halfSurvivalAge", label: "Age at half survival", unit: "years", min: 60, max: 90, step: 1 },
+  { key: "addedAdults", label: "Added residents aged 20–45", unit: "per 100 starting residents", min: 0, max: 6, step: 0.5 },
+] as const;
 
-export const PRESETS: Preset[] = [
-  {
-    id: "replacement",
-    name: "Replacement (TFR 2.1)",
-    blurb: "Births roughly replace deaths. The pyramid is near-rectangular and the dependency ratio is stable — the demographic steady state most pension systems were designed around.",
-    inputs: { tfr: 2.1, lifeExp: 80, immigration: 1 },
-  },
-  {
-    id: "aging",
-    name: "Aging society (Japan, Italy)",
-    blurb: "Low fertility and long lives. The base narrows, the top widens, and the support ratio collapses — fewer workers per retiree every year. This is the regime every rich country is heading into, at different speeds.",
-    inputs: { tfr: 1.3, lifeExp: 85, immigration: 0 },
-  },
-  {
-    id: "young",
-    name: "Young & growing (Nigeria)",
-    blurb: "High fertility, shorter lives. A wide young base: heavy youth dependency now, but a potential demographic dividend in 20 years — if the jobs and schooling materialise.",
-    inputs: { tfr: 4.0, lifeExp: 64, immigration: 0 },
-  },
-  {
-    id: "immigration",
-    name: "Immigration offsets",
-    blurb: "Below-replacement fertility, but steady working-age immigration refills the middle of the pyramid. The support ratio holds up far better than fertility alone would predict — the one fast lever on a slow variable.",
-    inputs: { tfr: 1.5, lifeExp: 82, immigration: 4 },
-  },
+const LOWER_FERTILITY = { ...DEFAULT_INPUTS, tfr: 1.3 };
+
+export const PRESETS = [
+  { id: "starting", name: "Starting profile", inputs: DEFAULT_INPUTS },
+  { id: "aging", name: "Lower fertility", inputs: LOWER_FERTILITY },
+  { id: "young", name: "Higher fertility", inputs: { ...DEFAULT_INPUTS, tfr: 4 } },
+  { id: "migration", name: "Add working-age adults", inputs: { ...LOWER_FERTILITY, addedAdults: 4 } },
 ];
 
-export interface Band {
-  label: string;
-  lo: number;
-  hi: number;
-  share: number; // % of population
-  group: "young" | "working" | "old";
-}
+const WORKING_AGE = 15;
+const OLDER_AGE = 65;
+const LAST_AGE = 100;
+const FIRST_ADDED_AGE = 20;
+const LAST_ADDED_AGE = 45;
 
-export interface Result {
-  bands: Band[];
-  youngShare: number;
-  workShare: number;
-  oldShare: number;
-  /** (young + old) per 100 working-age. */
-  dependencyRatio: number;
-  /** old per 100 working-age. */
-  oldAgeDependency: number;
-  /** working-age per one 65+. */
-  supportRatio: number;
-  read: { tone: "green" | "gold" | "red"; label: string; verdict: string };
-}
+const AGE_BANDS = [
+  [0, 9],
+  [10, WORKING_AGE - 1],
+  [WORKING_AGE, 19],
+  [20, 29],
+  [30, 39],
+  [40, 49],
+  [50, 59],
+  [60, OLDER_AGE - 1],
+  [OLDER_AGE, 69],
+  [70, 79],
+  [80, LAST_AGE],
+] as const;
 
-const BAND_DEFS: [string, number, number][] = [
-  ["0–9", 0, 9],
-  ["10–19", 10, 19],
-  ["20–29", 20, 29],
-  ["30–39", 30, 39],
-  ["40–49", 40, 49],
-  ["50–59", 50, 59],
-  ["60–69", 60, 69],
-  ["70–79", 70, 79],
-  ["80+", 80, 100],
-];
+type Group = "young" | "working" | "older";
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-export function compute(inputs: Inputs): Result {
-  const { tfr, lifeExp, immigration } = inputs;
-  // Per-year population growth rate from fertility (≈ 30-year generation).
-  const r = Math.log(Math.max(0.5, tfr) / 2.1) / 30;
-
-  // Stable-population age density: survival × growth discounting + immigration.
-  const density: number[] = [];
-  for (let a = 0; a <= 100; a++) {
-    const survival = 1 / (1 + Math.exp((a - lifeExp) / 7));
-    const growth = Math.pow(1 + r, -a);
-    const imm = a >= 20 && a <= 45 ? immigration * 0.05 : 0;
-    density[a] = survival * growth + imm;
-  }
-  const total = density.reduce((s, v) => s + v, 0) || 1;
-
-  const bands: Band[] = BAND_DEFS.map(([label, lo, hi]) => {
-    let sum = 0;
-    for (let a = lo; a <= hi; a++) sum += density[a] ?? 0;
-    const mid = (lo + hi) / 2;
-    const group: Band["group"] = mid < 20 ? "young" : mid < 65 ? "working" : "old";
-    return { label, lo, hi, share: (sum / total) * 100, group };
+export function compute({ tfr, halfSurvivalAge, addedAdults }: Inputs) {
+  // Approximate the long-run mix of birth cohorts with a 30-year generation.
+  const growth = Math.log(tfr / 2.1) / 30;
+  const base = Array.from({ length: LAST_AGE + 1 }, (_, age) => {
+    const survival = 1 / (1 + Math.exp((age - halfSurvivalAge) / 7));
+    return survival * Math.exp(-growth * age);
   });
 
-  const share = (pred: (a: number) => boolean) => {
-    let sum = 0;
-    for (let a = 0; a <= 100; a++) if (pred(a)) sum += density[a];
-    return (sum / total) * 100;
+  const addedPerAge = sum(base) * (addedAdults / 100) / (LAST_ADDED_AGE - FIRST_ADDED_AGE + 1);
+  const ages = base.map((count, age) =>
+    age >= FIRST_ADDED_AGE && age <= LAST_ADDED_AGE ? count + addedPerAge : count,
+  );
+  const population = sum(ages);
+  const share = (first: number, last: number) => 100 * sum(ages.slice(first, last + 1)) / population;
+  const youngShare = share(0, WORKING_AGE - 1);
+  const workShare = share(WORKING_AGE, OLDER_AGE - 1);
+  const olderShare = share(OLDER_AGE, LAST_AGE);
+
+  const bands = AGE_BANDS.map(([first, last]) => {
+    const group: Group = first < WORKING_AGE ? "young" : first < OLDER_AGE ? "working" : "older";
+    return { label: last === LAST_AGE ? first + "+" : first + "–" + last, group, share: share(first, last) };
+  });
+
+  return {
+    bands,
+    youngShare,
+    workShare,
+    olderShare,
+    dependencyRatio: 100 * (youngShare + olderShare) / workShare,
+    oldAgeDependency: 100 * olderShare / workShare,
+    supportRatio: workShare / olderShare,
   };
-  const youngShare = share((a) => a < 20);
-  const workShare = share((a) => a >= 20 && a < 65);
-  const oldShare = share((a) => a >= 65);
-
-  const dependencyRatio = ((youngShare + oldShare) / workShare) * 100;
-  const oldAgeDependency = (oldShare / workShare) * 100;
-  const supportRatio = oldShare > 0 ? workShare / oldShare : Infinity;
-
-  let read: Result["read"];
-  if (oldAgeDependency > 40) {
-    read = {
-      tone: "red",
-      label: "aging fast",
-      verdict: `Only about ${supportRatio.toFixed(1)} workers per retiree. Pay-as-you-go pensions and health systems strain hard here — the bill falls on a shrinking workforce. No policy reverses it quickly; demographics is destiny, slowly.`,
-    };
-  } else if (youngShare > 38) {
-    read = {
-      tone: "gold",
-      label: "youth-heavy",
-      verdict:
-        "A wide young base means heavy youth dependency today — schools and jobs are the binding constraint. Get those right and this becomes a demographic dividend in two decades; get them wrong and it's unemployment.",
-    };
-  } else if (oldAgeDependency > 28) {
-    read = {
-      tone: "gold",
-      label: "aging",
-      verdict: `About ${supportRatio.toFixed(1)} workers per retiree and falling. The pressure is real but gradual — the window to adjust pension ages, savings, and immigration is now, while it's still slow.`,
-    };
-  } else {
-    read = {
-      tone: "green",
-      label: "balanced",
-      verdict: `A roughly balanced structure — about ${supportRatio.toFixed(1)} workers per retiree. The arithmetic supports the existing safety net, for now. Watch fertility: today's birth rate is the workforce 25 years out.`,
-    };
-  }
-
-  return { bands, youngShare, workShare, oldShare, dependencyRatio, oldAgeDependency, supportRatio, read };
-}
-
-export function fmt1(n: number): string {
-  return Number.isFinite(n) ? n.toFixed(1) : "∞";
 }
