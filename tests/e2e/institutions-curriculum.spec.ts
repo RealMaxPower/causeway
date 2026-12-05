@@ -86,10 +86,52 @@ test("the institution exercise explains choices and clears feedback when the cas
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("reserve holdings and currency turnover keep their dates and denominators when the measure changes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await openLayer(page, "E4", 2);
+  const widget = page.getByRole("region", { name: "Compare four currencies across two measures" });
+  const reading = widget.getByRole("status");
+  await expect(reading).toContainText("IMF COFER · 2026 Q2");
+  await expect(reading).toContainText("end of the quarter");
+  await expect(widget.getByText("56.70%", { exact: true })).toBeVisible();
+  await expect(widget.getByText("2.11%", { exact: true })).toBeVisible();
+  await widget.getByRole("radio", { name: "Reserve holdings" }).press("ArrowRight");
+  await expect(widget.getByRole("radio", { name: "FX trading" })).toBeChecked();
+  await expect(reading).toContainText("BIS Triennial Survey · April 2025");
+  await expect(reading).toContainText("add up to 200%");
+  await expect(widget.getByText("89.1%", { exact: true })).toBeVisible();
+  await expect(widget.getByText("8.6%", { exact: true })).toBeVisible();
+  await expect(widget.getByText("56.70%", { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("the same payment instruction can lead to settlement, blocking, or rejection", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await openLayer(page, "E5", 2);
+  const widget = page.getByRole("region", { name: "Follow one payment through a U.S. correspondent" });
+  const stages = widget.getByRole("status");
+  await expect(stages).toContainText("Payment settles");
+  await expect(stages).toContainText("The receiving bank credits the supplier.");
+
+  await widget.getByRole("radio", { name: "No applicable prohibition" }).press("ArrowRight");
+  await expect(stages).toContainText("The message arrives in every case.");
+  await expect(stages).toContainText("Funds are frozen");
+  await expect(stages).toContainText("holds the funds in a blocked account");
+
+  await widget.getByRole("radio", { name: "Blocking required", exact: true }).press("ArrowRight");
+  await expect(stages).toContainText("The message arrives in every case.");
+  await expect(stages).toContainText("Payment is rejected");
+  await expect(stages).toContainText("returns the funds to the sender");
+  await expect(stages.getByRole("heading", { name: "Funds are frozen" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 const checks = [
   { node: "E1", key: "starting-debt-v1", correct: /50% ratio rises and the 100% ratio falls/ },
   { node: "E2", key: "mandate-tradeoff-v2", correct: /The ECB can weigh the projected undershoot/ },
   { node: "E3", key: "domestic-standard-v1", correct: /jurisdiction puts the standard into law or regulation/ },
+  { node: "E4", key: "reserve-share-v2", correct: /smaller share of official portfolios and a larger share of trading/ },
+  { node: "E5", key: "reserve-custody-v2", correct: /owner still holds title, but the custodian cannot transfer/ },
 ];
 
 for (const { node, key, correct } of checks) {
