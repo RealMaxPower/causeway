@@ -1,184 +1,86 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { SanctionsPayment } from "@/components/widgets/sanctions-payment";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "Modern sanctions don't reach abroad through law — they reach abroad through dollar plumbing. Every cross-border dollar payment touches a US correspondent bank, and correspondent relationships are revocable.",
-    sub: "2022 was the first time a G20 country's central-bank reserves were frozen. Every reserve manager in the world noted it.",
+    lbl: "Where the rule applies",
+    text: "A payment message can reach the bank while a legal restriction still stops the transfer. Who handles the funds and which rules apply determine what happens next.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "First G20 central-bank reserves frozen", val: "2022", sub: "Russia · ~$300B in central-bank reserves immobilised after the invasion of Ukraine." },
-  ],
+  relatedNodes: ["A6", "E4", "H6"],
+  reviewedOn: "2026-12-04",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Modern financial sanctions aren&apos;t a separate enforcement system.
-        They&apos;re a feature of the dollar-clearing infrastructure — which
-        is why they reach so far. Every cross-border dollar transaction
-        touches a US bank, which makes US sanctions globally enforceable in
-        a way no other country&apos;s are.
+      <L1QA question="What is it?">
+        Financial sanctions are legal restrictions on specified dealings or assets. A bank may have to stop a payment or freeze property under the rules that apply to it. Banks that provide accounts and settlement services to other banks can be important points of enforcement. <Cite id="ofac-sanctions-scope" />
       </L1QA>
       <L1QA question="Why should I care?">
-        You may never see a sanction directly. You will see the consequences:
-        energy prices, exchange rates, the speed at which a war ends or
-        doesn&apos;t. The sanctions architecture is invisible plumbing with
-        very loud effects.
+        A bank may confirm that a payment instruction arrived before it posts the transfer. A freeze restricts what the owner can do with the property while ownership stays in place. These distinctions help you read headlines about a bank&apos;s messaging access or a central bank&apos;s reserves. <Cite id="ofac-blocked-property" /> <Cite id="bis-correspondent-banking-2016" />
       </L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        How dollar sanctions reach a non-US bank
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>1 · US bans US persons from dealing</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>primary</dd>
-        <dt style={{ color: "var(--ink-2)" }}>2 · US correspondents pull access</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>transmission</dd>
-        <dt style={{ color: "var(--ink-2)" }}>3 · Non-US bank chooses</dt>
-        <dd style={{ margin: 0, color: "var(--gold-deep)", fontFamily: "var(--cw-mono)" }}>exit sanctioned counterparty</dd>
-        <dt style={{ color: "var(--ink-2)" }}>4 · Sanctioned entity isolated</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>globally</dd>
+    <div>
+      <h3>What each step does</h3>
+      <dl>
+        <dt>Messaging</dt><dd>Banks exchange the instruction.</dd>
+        <dt>Legal review</dt><dd>A bank checks the parties, activity, and applicable rules.</dd>
+        <dt>Settlement</dt><dd>Banks change balances to complete a permitted transfer.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The architecture under the announcements">
+  <L2 title="Follow the instruction and the funds">
     <L2Grid>
-      <L2Step num="01" title="Correspondents are the chokepoint">
-        <p className="lede">
-          A non-US bank wanting to settle a dollar transaction must do so
-          through a correspondent at a US bank — there is no alternative.
-          That correspondent relationship is licensed by the Fed and Treasury,
-          and can be revoked.
-        </p>
+      <L2Step num="01" title="Separate the message from the account entries">
+        <p className="lede">A <strong>correspondent bank</strong> provides accounts or payment services to another bank. In this example, a buyer&apos;s bank and a supplier&apos;s bank both use the same U.S. correspondent. That bank can settle a permitted payment by changing the balances it holds for the two banks. Swift carries payment messages between institutions. The institutions handle the actual funds. Payment arrangements vary, so a price quoted in dollars is insufficient to identify which banks handle settlement. <Cite id="bis-correspondent-banking-2016" /></p>
       </L2Step>
-
-      <L2Step num="02" title="The transmission step">
-        <p>
-          When the US sanctions a foreign entity, it&apos;s telling US
-          correspondents: &quot;process anything for them and you lose your
-          license.&quot; Every non-US bank then has to choose between the
-          sanctioned counterparty and access to dollar clearing. They choose
-          dollar clearing every time. The sanctioned counterparty is
-          effectively isolated globally without anyone outside the US having
-          to sign a law.
-        </p>
+      <L2Step num="02" title="Keep the route fixed and change the rule">
+        <p>Choose each of the three cases below. The same instruction reaches the U.S. bank, which reviews the applicable rules. With sufficient funds and no restriction in the exercise, the account balances change and the supplier is paid. When the rule requires blocking, the bank holds the funds frozen. When the payment is prohibited and there is no interest in the property that requires blocking, the bank rejects it and returns the funds. Both restrictions stop the supplier receiving this payment. The outcomes differ in what happens to the funds. <Cite id="ofac-blocked-property" /> <Cite id="ofac-reject-or-block" /></p>
       </L2Step>
-
-      <L2Step num="03" title="Why secondary sanctions work">
-        <p>
-          <strong>This is why secondary sanctions work.</strong> It&apos;s
-          not extraterritorial law in the legal sense; it&apos;s the
-          gravitational pull of being able to settle in the world&apos;s
-          most-used currency. A foreign bank that wants to keep doing
-          dollar business has no real choice. The 2010s Iran sanctions and
-          2022 Russia sanctions are the canonical large-scale examples.
-        </p>
+      <L2Step num="03" title="Check who and what the rule covers">
+        <p>In the exercise, the U.S. bank has obligations under U.S. rules. Other obligations depend on the particular sanctions program and its scope. <strong>Secondary sanctions</strong> can expose a foreign institution to measures for specified dealings, such as limits on its access to U.S. correspondent accounts. For example, Treasury&apos;s guidance on one Russia-related authority explains that it can reach covered conduct in any currency. The exercise holds the parties&apos; jurisdiction and the payment route fixed so you can isolate the effect of each rule. <Cite id="ofac-sanctions-scope" /> <Cite id="ofac-foreign-bank-measures" /> <Cite id="ofac-foreign-bank-currency" asOf="2024-06-12" /></p>
       </L2Step>
-
-      <L2Step num="04" title="The 2022 reserve freeze, and what it changed">
-        <p>
-          The 2022 freeze of Russia&apos;s central bank reserves was
-          unprecedented — the first time a G20 member&apos;s sovereign
-          reserves were immobilised. Every reserve manager in the world
-          noticed; the longer-run effect on de-dollarisation incentives is
-          still being measured. The line that was crossed was not legal
-          — it was political and institutional.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Invisible plumbing with very loud effects."
-        link={{ to: "/nodes/A6", text: "A6 · Currency & the dollar" }}
-      >
-        <p>
-          You may never see a sanction directly. You will see the
-          consequences — energy prices, exchange rates, the speed at which
-          a war ends or doesn&apos;t. The sanctions architecture is invisible
-          plumbing; learning to read it is half of reading geopolitics
-          in 2026.
-        </p>
+      <Callout title="Separate a payment delay from exchange-rate exposure" link={{ to: "/nodes/H6", text: "H6 · Currency exposure you didn't know you had" }}>
+        <p>For a bill in another currency, check the due date, the currency, and whether the receiving account was credited. A payment delay can leave the bill outstanding while the cost of buying the foreign currency continues to move.</p>
       </Callout>
     </L2Grid>
+    <SanctionsPayment />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "zarate-treasurys-war-2013",
-            "drezner-united-states-of-sanctions-2021",
-            "ofac-sanctions-programs",
-            "bis-sanctions-monetary-system-2023",
-          ]}
-        />
-      }
-    >
-      <h3>The 9/11 inflection</h3>
-      <p>
-        Modern financial sanctions emerged after 9/11 — Treasury&apos;s
-        Office of Foreign Assets Control gained powers, and the post-2001
-        anti-terror finance framework opened the architecture. The Iran
-        sanctions of the 2010s and the Russia sanctions of 2022 are the
-        canonical large-scale uses. The 2022 freeze of Russia&apos;s central
-        bank reserves is unprecedented — first time a G20 country&apos;s
-        reserves were immobilised by sanction.
-      </p>
-
-      <Debate question="Effective tool — or strategically self-defeating?">
-        <DebateSide side="mainstream" who="● Effective">
-          <p>
-            Coercive without war. Achieves policy objectives at low cost in
-            lives. Iran behaved differently for years; Russia&apos;s economy
-            has narrowed materially. The toolkit works.
-          </p>
+  <L3 title="What happened to Russia's reserves in 2022?">
+    <L3Grid sources={<Sources ids={[
+      "ofac-sanctions-scope", "ofac-blocked-property", "ofac-reject-or-block",
+      "ofac-foreign-bank-measures", "ofac-foreign-bank-currency",
+      "bis-correspondent-banking-2016", "eu-financial-messaging-restrictions-2022",
+      "ofac-russia-sovereign-reserves-2022", "eu-immobilised-reserve-proceeds-2024",
+      "treasury-sanctions-review-2021", "gao-russia-sanctions-effectiveness-2025",
+    ]} />}>
+      <h3>Two jurisdictions restricted transactions in reserves</h3>
+      <p>After Russia&apos;s full-scale invasion of Ukraine, the United States and the European Union adopted separate legal measures. From February 28, 2022, the U.S. directive prohibited U.S. persons from undertaking covered transactions involving Russia&apos;s central bank. U.S. financial institutions were to reject covered transactions unless exempt or authorized. The EU also prohibited transactions related to managing the bank&apos;s reserves, immobilizing assets held by institutions covered by its rules. In both cases the holder&apos;s inability to transact followed from legal restrictions on institutions handling the assets. <Cite id="ofac-russia-sovereign-reserves-2022" asOf="2022-02-28" /> <Cite id="eu-immobilised-reserve-proceeds-2024" label="EU reserve measures" /></p>
+      <h3>Distinguish the reserves, the proceeds, and the messages</h3>
+      <p>Some securities held by European institutions paid interest or matured while the reserves were immobilized. Cash accumulated, and the institutions earned extraordinary profits on the balances. In May 2024 the EU approved a use for those net profits to support Ukraine. The decision concerned profits generated while the reserves were immobilized, a separate question from title to the original assets. An EU measure from March 2022 restricted financial messaging services such as Swift for designated banks. That measure addressed messaging access. The reserve measures addressed whether institutions could deal in the assets. <Cite id="eu-immobilised-reserve-proceeds-2024" label="EU use of net profits" asOf="2024-05-21" /> <Cite id="eu-financial-messaging-restrictions-2022" label="EU messaging restrictions" asOf="2022-03-01" /></p>
+      <Debate question="How should we judge the result of a sanctions program?">
+        <DebateSide side="mainstream" who="U.S. Treasury · set a policy objective">
+          <p>Treasury&apos;s 2021 review recommends specifying a goal, coordinating with other jurisdictions, and limiting harms to third parties. What counts as success depends on that goal. For example, limiting access to certain assets can be an immediate objective with a measurable result. <Cite id="treasury-sanctions-review-2021" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Counter-productive">
-          <p>
-            Frequent sanctioning incentivises non-dollar settlement. Long-run
-            cost: weakened reserve role. China, Russia, Iran building
-            parallel architectures — slowly, but persistently. The 2022
-            freeze accelerated that conversation.
-          </p>
+        <DebateSide side="heterodox" who="U.S. Government Accountability Office · measure the outcome">
+          <p>The GAO&apos;s 2025 review found that U.S. agencies tracking measures against Russia lacked targets for some outcomes they wanted to assess. To judge a broader outcome, researchers also need a comparison with what would plausibly have happened without the measures. War, prices, and other policies can all move the same indicators. <Cite id="gao-russia-sanctions-effectiveness-2025" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>The deeper observation</h3>
-      <p>
-        Sanctions only work because of dollar dominance. As dollar dominance
-        erodes — slowly, partially — the sanctions tool weakens too. The two
-        questions are inseparable: every use of sanctions is a tax on future
-        dollar dominance, and every weakening of dollar dominance is a tax
-        on future sanctions efficacy.
-      </p>
-
       <Check
-        question="Why are US sanctions globally enforceable in a way that, say, Swiss sanctions are not?"
+        assessmentKey="reserve-custody-v2"
+        question="A central bank owns bonds at a custodian. A new rule bars the custodian from transferring them without authorization. The custodian can still receive instructions. What changed?"
         options={[
-          {
-            label: "The US has the largest military, so non-compliant counterparties face real-world consequences.",
-            explain: "Military deterrence is part of the broader picture, but it's not how sanctions enforcement actually works. Banks comply with US sanctions even when no military threat exists — the mechanism is financial."
-          },
-          {
-            label: "Every cross-border dollar transaction clears through a US correspondent bank, so any participant in dollar payments is reachable by US law.",
-            correct: true,
-            explain: "Right. The plumbing is the leverage. Even a transaction between two non-US parties touches a US bank if it's in dollars, and that bank can be fined or de-licensed for non-compliance. This is what made Iran sanctions stick globally despite European opposition."
-          },
-          {
-            label: "International law treaties give US sanctions extraterritorial force.",
-            explain: "There's no treaty granting extraterritorial US sanctions authority — most allies object to it formally. The enforcement runs through banking infrastructure, not international law."
-          }
+          { label: "The owner still holds title, but the custodian cannot transfer the bonds without authorization.", correct: true, explain: "The rule restricts dealing in the assets. An instruction can arrive while the legal restriction continues to prevent a transfer." },
+          { label: "When the custodian receives the instruction, the transfer is complete.", explain: "A message tells the custodian what to do. Settlement requires the institutions to carry out the transfer." },
+          { label: "The bonds automatically become the property of the government that imposed the restriction.", explain: "The scenario describes a restriction on transferring the bonds. A change in ownership would require a separate legal act." },
         ]}
-        seeAlso={{ href: "/nodes/E5?l=2", label: "the dollar-clearing diagram in L2" }}
+        seeAlso={{ href: "/nodes/E5?l=2", label: "compare the three payment outcomes" }}
       />
     </L3Grid>
   </L3>
