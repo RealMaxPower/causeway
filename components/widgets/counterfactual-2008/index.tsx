@@ -24,10 +24,10 @@ export function Counterfactual2008() {
   const result = useMemo(() => applyDeviation(preset.deviation), [preset]);
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-label="Compare 2008 policy rate paths">
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          Counterfactual · what if the Fed had chosen differently?
+          Compare policy rate paths
         </div>
         <div className={styles.headBlurb}>{preset.blurb}</div>
       </div>
@@ -37,6 +37,7 @@ export function Counterfactual2008() {
           <button
             key={p.id}
             type="button"
+            aria-pressed={presetId === p.id}
             onClick={() => setPresetId(p.id)}
             className={`${styles.preset} ${
               presetId === p.id ? styles.presetActive : ""
@@ -49,9 +50,9 @@ export function Counterfactual2008() {
 
       <div className={styles.devStrip}>
         <div className={styles.devHead}>
-          Policy-rate deviation from history (percentage points)
+          Applied rate difference from history (percentage points)
         </div>
-        <DeviationStrip deviation={preset.deviation} />
+        <DeviationStrip deviation={result.counterfactual.map((point) => point.deviation)} />
         <div className={styles.devAxis}>
           {["2007", "2008", "2009", "2010", "2011", "2012"].map((y) => (
             <span key={y}>{y}</span>
@@ -59,7 +60,7 @@ export function Counterfactual2008() {
         </div>
       </div>
 
-      <div className={styles.summary}>
+      <div className={styles.summary} role="status">
         <SummaryCell
           label="Unemployment-quarters"
           value={formatPp(result.unemploymentGap)}
@@ -109,12 +110,14 @@ export function Counterfactual2008() {
         columns={[
           "Quarter", "Policy deviation (pp)", "Historical unemployment (%)", "Scenario unemployment (%)",
           "Historical core CPI (%)", "Scenario core CPI (%)", "Historical GDP growth (%)", "Scenario GDP growth (%)",
+          "Historical effective rate (%)", "Scenario effective rate (%)",
         ]}
         rows={result.counterfactual.map((point, index) => [
-          point.label, preset.deviation[index].toFixed(2),
+          point.label, point.deviation.toFixed(2),
           BASELINE[index].unemp.toFixed(2), point.unemp.toFixed(2),
           BASELINE[index].cpi.toFixed(2), point.cpi.toFixed(2),
           BASELINE[index].growth.toFixed(2), point.growth.toFixed(2),
+          BASELINE[index].fedFunds.toFixed(2), point.fedFunds.toFixed(2),
         ])}
       />
 
@@ -124,35 +127,30 @@ export function Counterfactual2008() {
         </summary>
         <div className={styles.methodologyBody}>
           <p>
-            The widget convolves your specified policy-rate deviation against
-            the C5 rate-transmission model — eight channels, each with a
-            documented lag and elasticity. Unemployment has a 14-month lag
-            and a +0.10 elasticity per 100bp hike; core CPI lags 18 months
-            with a −0.20 elasticity; the growth channel is approximated at
-            an 8-month lag, −1.0 per 100bp.
+            The scenario first applies a 0% floor to the nominal effective rate.
+            The strip, table, and outcome model all use the resulting difference
+            from the observed rate. Each change in that difference has a gradual
+            effect using fixed response sizes and lags. Unemployment and core
+            inflation use the C5 assumptions. Growth uses an illustrative
+            eight-month lag and a one-point reduction in annualized growth for
+            a sustained one-point rise in the rate.
           </p>
           <p>
-            <strong>Caveats.</strong> The C5 elasticities were calibrated for
-            normal regime transmission — not the zero-lower-bound, balance-sheet
-            crisis transmission of 2008-2010. The model will systematically
-            <em>undersell</em> the effect of interventions during periods when
-            the financial plumbing was actually broken (the QE channels, the
-            swap lines, the BTFP-equivalent). Treat the counterfactual lines
-            as <em>directional</em>, not as forecasts.
+            The exercise holds credit conditions, emergency lending, asset
+            purchases, and fiscal policy fixed. The paths illustrate the assumed
+            response to short rates. A sum of quarterly differences in annualized
+            growth is a comparison of growth rates across the exercise.
           </p>
           <p>
-            Baseline series come from FRED (FEDFUNDS, UNRATE, CPILFESL, GDPC1)
-            for 2007Q1–2012Q4. Counterfactual policy rates are clamped at
-            0% to respect the actual zero lower bound.
+            The baseline uses revised FRED observations for 2007Q1–2012Q4.
+            The effective rate averages the three monthly readings. Unemployment
+            and year-over-year core CPI use the last month of each quarter.
+            Real GDP growth is the reported seasonally adjusted annual rate.
           </p>
         </div>
       </details>
 
-      <div className={styles.foot}>
-        Small assumptions, large counterfactual differences.{" "}
-        <em>The whole point of the widget.</em>
-      </div>
-    </div>
+    </section>
   );
 }
 

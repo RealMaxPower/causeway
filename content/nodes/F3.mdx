@@ -1,163 +1,74 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { BubbleMeter } from "@/components/widgets/bubble-meter";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "You can't reliably call the top of a bubble — anyone who sells you timing is selling you something else. But you can size where it is: leverage, valuation, and credit growth all have public data.",
-    sub: "The honest response isn't \"sell everything\" or \"this time is different.\" It's position sizing — how much risk to carry through the late innings.",
+    lbl: "Price and funding risk",
+    text: "An expensive asset can fall when expectations change. Widespread borrowing can turn falling prices into a funding problem for lenders and borrowers.",
   },
+  relatedNodes: ["F1", "F2", "H8"],
+  reviewedOn: "2026-12-05",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        You can&apos;t reliably call the top, but you can size leverage,
-        valuation, and credit growth. Bubbles are visible as risk; the
-        timing is the part that&apos;s unknowable.
-      </L1QA>
-      <L1QA question="Why should I care?">
-        The actionable response isn&apos;t &quot;sell everything,&quot;
-        it&apos;s <em>position sizing</em>: less leverage, more cash,
-        shorter duration in risk assets. You give up some upside in
-        exchange for a less catastrophic downside. Over a long horizon
-        this trade is worth making.
-      </L1QA>
+      <L1QA question="What is it?">A bubble is a sustained rise in asset prices that may depend on buyers expecting to sell at even higher prices. The income or services the asset can deliver, such as earnings or rent, give you a benchmark for judging that rise.</L1QA>
+      <L1QA question="Why should I care?">High prices can expose holders to losses. Large debts or frequent refinancing can spread the effect to lenders and other borrowers. Recent borrowing gives you evidence about the possible damage and leaves the timing of any reversal uncertain.</L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Bubble sizing indicators
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Margin debt / GDP</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>vs 50y range</dd>
-        <dt style={{ color: "var(--ink-2)" }}>CAPE (Shiller P/E)</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>vs 50y range</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Credit growth (3y)</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>vs trend</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Cross-asset correlation</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>elevated late-cycle</dd>
+    <div>
+      <h3>Ask two questions</h3>
+      <dl>
+        <dt>What is priced in?</dt><dd>Compare prices with earnings, rents, or other relevant cash flows, allowing for changes in expected growth and risk.</dd>
+        <dt>How are purchases financed?</dt><dd>Look at debt, the speed of new borrowing, and how soon buyers need to renew their loans.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Size the bubble; don't try to time it">
+  <L2 title="Compare expensive assets with fragile funding">
     <L2Grid>
-      <L2Step num="01" title="Three things size up reliably">
-        <p className="lede">
-          Bubbles are visible as risk; the timing is the part that&apos;s
-          unknowable. Sizing is what you can do.
-        </p>
-        <p>
-          Three things size up reliably: <strong>leverage</strong> (debt
-          to GDP, margin debt, securities financing), <strong>valuation</strong>{" "}
-          (CAPE, price-to-earnings, price-to-rent), and <strong>credit
-          growth</strong> (year-on-year, adjusted for trend). All three
-          have public data; none of them are a secret.
-        </p>
+      <L2Step num="01" title="Read each signal separately">
+        <p className="lede"><strong>Valuation</strong> relates the price to a benchmark such as earnings. <strong>Leverage</strong> measures how much of a position is financed by borrowing. Credit growth tracks how quickly the stock of loans expands. A high reading on one can coexist with a low reading on another.</p>
       </L2Step>
-
-      <L2Step num="02" title="Timing is the part nobody owns">
-        <p>
-          When all three are at the high end of their historical range,
-          future returns are low and crash probability is elevated — but
-          timing varies from &quot;next month&quot; to &quot;six years.&quot;
-          This is the part that humbles forecasters. Confident dates are
-          marketing.
-        </p>
+      <L2Step num="02" title="Change the source of risk">
+        <p>Select <strong>High valuation alone</strong> and then <strong>Mortgage credit boom</strong>. In the second case, lower the leverage and credit growth readings. Watch when the separate credit pressure signal disappears. Price acceleration measures how quickly price gains are speeding up. Speculative attention represents interest from buyers seeking further price gains.</p>
       </L2Step>
-
-      <L2Step num="03" title="Position size, don't capitulate">
-        <p>
-          The actionable response isn&apos;t &quot;sell everything,&quot;
-          it&apos;s <strong>position sizing</strong>: less leverage, more
-          cash, shorter duration in risk assets. You give up some upside
-          in exchange for a less catastrophic downside. Over a long
-          horizon this trade is worth making — and it doesn&apos;t require
-          predicting the top.
-        </p>
+      <L2Step num="03" title="Read the score as a teaching index">
+        <p>The settings are judgments about a hypothetical market. The widget discloses its weights and shows its credit pressure rule separately. That flag can appear when the average of the two funding readings is high, even if the composite is moderate. Treat the score as a way to compare inputs. In historical data, credit growth has helped identify periods of banking vulnerability. <Cite id="schularick-taylor-credit-booms-2012" /></p>
       </L2Step>
-
-      <Callout
-        title="The chip count is sizable; the closing time is unknown."
-        link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}
-      >
-        <p>
-          If you&apos;re at the casino and the chips are getting easier to
-          come by, the game is later than you think. The chip count is
-          sizable; the closing time is unknown. Size positions, not
-          predictions.
-        </p>
+      <Callout title="Check what would force a sale" link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}>
+        <p>Compare a fall in the market value of your holdings with a deadline to raise cash. A loan renewal, a collateral call, or spending you already expect can make the same price drop harder to absorb.</p>
       </Callout>
     </L2Grid>
-
     <BubbleMeter />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "shiller-irrational-exuberance",
-            "reinhart-rogoff-this-time-different-2009",
-            "galbraith-short-history-financial-euphoria-1990",
-            "mackay-extraordinary-popular-delusions-1841",
-          ]}
-        />
-      }
-    >
-      <h3>The same pattern, again and again</h3>
-      <p>
-        Tulip Mania (1637), South Sea (1720), Mississippi (1720), Florida
-        real estate (1925), 1929, Japan (1989), dot-com (2000), US housing
-        (2007), crypto (2017, 2021). The composition changes; the pattern
-        doesn&apos;t — leverage build, valuation extreme, credit-fueled
-        story, then trigger.
-      </p>
-
-      <Debate question="Can bubbles be reliably identified before they pop?">
-        <DebateSide side="mainstream" who="● Identifiable">
-          <p>
-            Shiller: long-term valuation reverts; periods of extreme
-            deviation are bubbles. Some can be called by sizing — even if
-            timing can&apos;t be. The historical record shows recognisable
-            structural signatures.
-          </p>
+  <L3 title="Read similar scores and different exposures">
+    <L3Grid sources={<Sources ids={["nber-valuation-ratios-2001", "fama-asset-pricing-2013", "schularick-taylor-credit-booms-2012", "fcic-financial-crisis-report-2011"]} />}>
+      <h3>Two markets near 57</h3>
+      <p>Enter 100 for valuation, 20 each for leverage and credit growth, and 90 each for price acceleration and speculative attention. The index reads 56.4. Enter 35 for valuation, 85 each for leverage and credit growth, and 30 each for acceleration and attention. The index reads 58.2 and flags credit pressure. The first market raises questions about expected income and buyers&apos; willingness to carry the price. With the second, also check lenders&apos; exposure and when borrowers must refinance.</p>
+      <p>In the U.S. mortgage boom, loans were bundled into securities. Some institutions funded exposures to those securities through borrowing they had to renew frequently. This created a channel from mortgage performance to funding markets. The inquiry tracks these exposures separately from the movement in house prices. <Cite id="fcic-financial-crisis-report-2011" /></p>
+      <Debate question="What does a high valuation say about expected returns?">
+        <DebateSide side="mainstream" who="Eugene Fama · risk and expected returns">
+          <p>Fama explains that predictable returns can reflect changing compensation for risk. An interpretation depends on the model for what return investors should expect at that price. <Cite id="fama-asset-pricing-2013" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Unknowable">
-          <p>
-            Fama: by definition, you can&apos;t beat the market.
-            &quot;Bubble&quot; is post-hoc rationalisation. If they were
-            reliably identifiable, the identification would arbitrage them
-            away in real time.
-          </p>
+        <DebateSide side="heterodox" who="John Campbell and Robert Shiller · valuation evidence">
+          <p>Their historical study finds that valuation ratios forecast long-run stock price changes better than they forecast future earnings or dividend growth. This calls into question an explanation based entirely on faster growth in future cash flows. A sample association over long horizons leaves near-term timing open. <Cite id="nber-valuation-ratios-2001" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        question="What's the most accurate statement of Track F's bubble-detection claim?"
+        assessmentKey="credit-signals-v2"
+        question="Two markets have similar teaching scores. In one, expensive shares are mostly paid for in cash. In the other, lenders finance a fast-growing stock of loans that borrowers must frequently renew. Which next step follows?"
         options={[
-          {
-            label: "You can reliably call the top of a bubble using a combination of valuation metrics; the trick is patience.",
-            explain: "Track F is explicit that you CAN'T reliably call the top. Valuation can stay extreme for years longer than your conviction does (or your fund does)."
-          },
-          {
-            label: "You can size leverage, valuation, and credit growth to identify when bubble conditions are present, but the timing of the turn is unknowable.",
-            correct: true,
-            explain: "Right. The framing flips the question: bubble detection isn't market timing, it's risk sizing. Position accordingly, accept variance, don't claim foresight on the date."
-          },
-          {
-            label: "Bubbles are visible only after they pop; in real time you're indistinguishable from a permabear.",
-            explain: "Stronger claim than the framework supports. The conditions ARE visible; the pop date isn't. The middle ground (risk-sizing in real time) is the whole pedagogy."
-          }
+          { label: "Check rollover terms and lender exposures in the second market, where a price loss could spread through credit.", correct: true, explain: "Similar composite scores can conceal different funding arrangements. Renewal terms show who may have to raise cash after losses." },
+          { label: "Use the index to assign both markets the same probability of a crash next quarter.", explain: "The index combines judgment scores and has no estimated probabilities or timing model." },
+          { label: "Focus on the more expensive shares because the highest valuation identifies where lenders will pull back first.", explain: "Funding stress depends on the credit terms and exposures. Prices relative to earnings reveal a different part of the risk." },
         ]}
-        seeAlso={{ href: "/nodes/F3?l=2", label: "the leverage + valuation + credit-growth triple in L2" }}
+        seeAlso={{ href: "/nodes/F3?l=2", label: "change the credit readings" }}
       />
     </L3Grid>
   </L3>

@@ -2,20 +2,12 @@
 
 import { useId, useMemo, useState } from "react";
 import styles from "./bubble-meter.module.css";
-import { DEFAULT_INPUTS, PRESETS, compute, type Inputs } from "./model";
+import { CREDIT_THRESHOLD, DEFAULT_INPUTS, INDICATORS, PRESETS, compute, type Inputs } from "./model";
 
 function barTone(v: number): string {
   return v >= 70 ? "var(--cw-red)" : v >= 40 ? "var(--gold-deep)" : "var(--cw-green)";
 }
 
-/**
- * Bubble detection (F3 hero).
- *
- * Dial the public indicators (valuation, leverage, credit growth, price
- * acceleration, retail froth) and read the composite bubble-risk score. The
- * lesson is confluence — and that a credit-fuelled bubble is the one that
- * becomes a crisis.
- */
 export function BubbleMeter() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
   const [presetId, setPresetId] = useState<string>("");
@@ -37,15 +29,12 @@ export function BubbleMeter() {
   const toneClass = r.tone === "red" ? styles.red : r.tone === "gold" ? styles.gold : styles.green;
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-label="Compare bubble risk signals">
       <div className={styles.head}>
-        <span className={styles.headTitle}>
-          Bubble-o-meter · confluence, not a single tell
-          <span className={styles.tryPill}>Try the controls</span>
-        </span>
+        <h3 className={styles.headTitle}>Compare bubble risk signals</h3>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
-            <button key={p.id} type="button" onClick={() => applyPreset(p.id)}
+            <button key={p.id} type="button" onClick={() => applyPreset(p.id)} aria-pressed={presetId === p.id}
               className={`${styles.preset} ${presetId === p.id ? styles.presetActive : ""}`}>
               {p.name}
             </button>
@@ -57,12 +46,12 @@ export function BubbleMeter() {
 
       <div className={styles.body}>
         <div className={styles.vizCol}>
-          <div className={styles.gaugeRow}>
-            <div className={styles.score}>{Math.round(r.score)}</div>
+          <div className={styles.gaugeRow} role="status">
+            <div className={styles.score}>{r.score.toFixed(1)}</div>
             <div className={styles.gaugeMeta}>
               <span className={`${styles.bandChip} ${toneClass}`}>{r.band}</span>
-              {r.creditFuelled && <span className={styles.creditFlag}>credit-fuelled</span>}
-              <div className={styles.scoreLabel}>composite bubble risk · 0–100</div>
+              {r.creditPressure && <span className={styles.creditFlag}>Credit pressure</span>}
+              <div className={styles.scoreLabel}>Teaching index · 0–100</div>
             </div>
           </div>
           <div className={styles.gaugeTrack}>
@@ -81,29 +70,23 @@ export function BubbleMeter() {
             ))}
           </div>
 
-          <div className={styles.readVerdict}>{r.verdict}</div>
+          <div className={styles.readVerdict}>{r.reading}</div>
         </div>
 
         <div className={styles.controls}>
-          <SliderField label="Valuation vs history" value={inputs.valuation} onChange={(v) => update("valuation", v)} />
-          <SliderField label="Leverage funding it" value={inputs.leverage} onChange={(v) => update("leverage", v)} />
-          <SliderField label="Credit growth" value={inputs.creditGrowth} onChange={(v) => update("creditGrowth", v)} />
-          <SliderField label="Price acceleration" value={inputs.acceleration} onChange={(v) => update("acceleration", v)} />
-          <SliderField label="Retail froth / narrative" value={inputs.froth} onChange={(v) => update("froth", v)} />
+          {INDICATORS.map(({ key, label }) => (
+            <SliderField key={key} label={label} value={inputs[key]} onChange={(value) => update(key, value)} />
+          ))}
         </div>
       </div>
 
-      <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
-        <span>
-          No single dial proves a bubble — &quot;expensive&quot; isn&apos;t a
-          bubble, and a permabear is wrong most of the time. Risk lives in the
-          confluence, and especially in leverage: a credit-fuelled mania becomes
-          a crisis, an equity-funded one just de-rates. You can&apos;t time the
-          top, so the honest response is sizing the risk you carry, not calling it.
-        </span>
-      </div>
-    </div>
+      <details className={styles.foot}>
+        <summary>How the index is calculated</summary>
+        <p>Rate each signal from low (0) to high (100) for the hypothetical market. The inputs are judgment scores.</p>
+        <p>Weights are {INDICATORS.map(({ label, weight }) => label.toLowerCase() + " " + weight + "%").join(", ")}.</p>
+        <p>The four bands begin at 0, 30, 55, and 75. The separate credit pressure flag uses an average of leverage and credit growth above {CREDIT_THRESHOLD}. Both scales are teaching conventions.</p>
+      </details>
+    </section>
   );
 }
 
