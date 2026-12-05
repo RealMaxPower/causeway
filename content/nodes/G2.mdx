@@ -1,160 +1,78 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { EnergyTransition } from "@/components/widgets/energy-transition";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "The energy transition has an unusual economic shape: very high up-front capital cost, very low marginal cost once built. Solar panels are expensive to install; the electrons they produce after that are nearly free.",
-    sub: "That shape gives the transition two macro signatures at once — inflationary in the build-out decade, deflationary in the operating decades that follow.",
+    lbl: "The timing of energy costs",
+    text: "Replacing fuel use with equipment can move costs from each unit of energy produced to the cost of building and financing the equipment. The result depends on what it costs to build, connect, and operate the supply.",
   },
+  relatedNodes: ["C3", "H1", "H5"],
+  reviewedOn: "2026-12-05",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        A cleaner energy system is also a more capital-intensive one —
-        front-loaded investment, back-loaded payoff. That&apos;s an inflation
-        profile in the near term, not a deflation profile — regardless of
-        which side you&apos;re rooting for.
-      </L1QA>
-      <L1QA question="Why should I care?">
-        The transition is good, slow, and expensive — and the macro
-        consequence is the part most analysis underplays. Your electricity in
-        2040 will likely be cheaper in real terms; your bills between now
-        and 2040 will likely be higher. Plan financially for both phases.
-      </L1QA>
+      <L1QA question="What is it?">The energy transition changes what a power system pays for. A fuel-burning plant buys fuel as it runs. A wind or solar project spends much of its money before operation and can need storage, backup, or new connections to deliver electricity when people use it.</L1QA>
+      <L1QA question="Why should I care?">Upfront investment, financing, and fuel costs can move in different directions. The impact on what you pay also depends on your utility&apos;s network charges, contract, and tariff.</L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Transition macro signature
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Steel, copper, lithium</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>structural bid</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Skilled labor</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>shortage</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Capex / GDP</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>rising</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Real interest rates</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>structurally higher</dd>
+    <div>
+      <h3>Separate three costs</h3>
+      <dl>
+        <dt>Capital</dt><dd>The cost of building the equipment and financing that investment.</dd>
+        <dt>Operations</dt><dd>What the system pays to run and maintain equipment, including fuel where used.</dd>
+        <dt>Delivery</dt><dd>What it takes to connect and balance supply, including backup where needed.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Good, slow, and expensive — and inflationary for years">
+  <L2 title="Compare the cost of building and running electricity supply">
     <L2Grid>
-      <L2Step num="01" title="Renewables aren't cheaper today">
-        <p className="lede">
-          The energy transition is good, slow, and expensive. The macro
-          consequence — that&apos;s the part most analysis underplays.
-        </p>
-        <p>
-          Renewables have lower marginal cost than fossil fuels but higher
-          capital cost. The lifetime levelised costs are now competitive in
-          most geographies. The transition phase is decades of front-loaded
-          investment producing back-loaded payoff.
-        </p>
+      <L2Step num="01" title="Hold delivered electricity fixed">
+        <p className="lede">A fictional utility needs 1,000 megawatt-hours each year. A <strong>megawatt-hour</strong> is a unit of energy equal to 1,000 kilowatt-hours. The utility can keep a fuel-burning source or build a low-fuel source. For the new source, the model spreads the cost of construction over 20 equal annual financing payments.</p>
       </L2Step>
-
-      <L2Step num="02" title="Front-loaded capex is inflationary">
-        <p>
-          Front-loaded capex is <strong>inflationary</strong>: you&apos;re
-          consuming steel, copper, lithium, labor, and capital now to build
-          assets that pay off slowly. The real economy must reallocate from
-          current consumption to future production. Whenever a society does
-          that at scale, prices of the inputs rise.
-        </p>
+      <L2Step num="02" title="Change the price of fuel or financing">
+        <p>In the starting case, the existing source costs $75 per delivered megawatt-hour. The new source costs about $86 while it is being paid for and $25 afterward. Try <strong>Higher fuel cost</strong>, then <strong>Higher financing rate</strong>. The first raises the recurring cost of the existing supply. The second changes the annual payment on the new supply. These are assumed costs chosen to expose the mechanism. <Cite id="iea-electricity-generation-costs-2020" /></p>
       </L2Step>
-
-      <L2Step num="03" title="Both can be true at different horizons">
-        <p>
-          This is the opposite of the deflationary &quot;cheap energy in the
-          future&quot; story. Both can be true: cheaper energy in 2040, more
-          inflation between now and then. The transition has macro phases.
-          Conflating them produces bad forecasts in both directions.
-        </p>
+      <L2Step num="03" title="Add the costs of delivering at the right time">
+        <p>Choose <strong>Higher delivery cost</strong>. Paying for extra connections, storage, or backup can move the comparison even after financing ends. The model assigns the new supply a single cost for those services. A real system needs that cost estimated from local demand, weather, the grid, and other available generation. <Cite id="iea-integrating-solar-wind-2024" /></p>
       </L2Step>
-
-      <Callout
-        title="Plan financially for both transition phases."
-        link={{ to: "/nodes/H2", text: "H2 · Saving in this regime" }}
-      >
-        <p>
-          Your electricity bill in 2040 is likely lower than today (in real
-          terms). Your bills between now and 2040 are likely higher. Plan
-          financially for both phases — they don&apos;t have the same
-          investment implications. Commodities, real assets, and capex
-          beneficiaries are the transition winners; pure-play efficiency
-          plays are the end-state winners.
-        </p>
+      <Callout title="Compare the purchase cost and the running cost" link={{ to: "/nodes/H5", text: "H5 · Big-ticket purchases & their financing" }}>
+        <p>When comparing equipment with different energy needs, use the same expected usage and years of service. Check the purchase and financing costs alongside energy and maintenance. Compare a few plausible energy prices because savings depend on how the equipment will be used.</p>
       </Callout>
     </L2Grid>
+    <EnergyTransition />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "iea-world-energy-outlook",
-            "smil-energy-transitions-2010",
-            "bnef-lcoe",
-          ]}
-          entries={[
-            { who: "Kemp", title: "Energy economics", year: "various" },
-          ]}
-        />
-      }
-    >
-      <h3>Energy transitions take generations</h3>
-      <p>
-        Energy transitions historically take 50–100 years. Wood-to-coal
-        (1700s–1900s), coal-to-oil (1900s–1960s), oil-to-electrons (now–?).
-        Each is gradual; each has macro phases. The transition acceleration
-        in the 2020s is faster than past transitions but still measured in
-        decades, not quarters.
-      </p>
-
-      <Debate question="Is the transition deflationary or inflationary?">
-        <DebateSide side="mainstream" who="● End-state cheap">
-          <p>
-            Renewables undercut fossils permanently; once installed,
-            electricity is cheap. The long-run is deflationary for energy
-            costs. The transition pain is real but temporary.
-          </p>
+  <L3 title="From generation costs to prices people pay">
+    <L3Grid sources={<Sources ids={[
+      "iea-electricity-generation-costs-2020", "iea-integrating-solar-wind-2024", "irena-renewable-costs-2024",
+      "iea-electricity-market-2023", "bis-green-transitions-2024", "konradt-weder-carbon-prices-2023",
+    ]} />}>
+      <h3>Project costs and market prices tell different parts of the story</h3>
+      <p>IRENA estimates that the worldwide weighted average cost of generation from newly commissioned utility-scale solar fell from $417 per megawatt-hour in 2010 to $43 in 2024, in constant 2024 dollars. This is an average lifetime generation cost for projects built in each year. Financing, output, and installation costs differ by project. Electricity delivered on demand can also require balancing and grid services. <Cite id="irena-renewable-costs-2024" /> <Cite id="iea-integrating-solar-wind-2024" /></p>
+      <p>During Europe&apos;s 2022 energy shock, average wholesale electricity prices more than doubled from 2021. In markets where gas-fired generation often sets the wholesale price, costly fuel can raise the price even when existing generators using other sources still have similar operating costs. Bills respond through contracts and regulation, and changes in electricity prices are one component of overall inflation. <Cite id="iea-electricity-market-2023" /></p>
+      <Debate question="How much does pricing emissions change overall inflation?">
+        <DebateSide side="mainstream" who="Boehl, Budianto, and Takáts · modeled tax shock">
+          <p>In their model, a tax on conventional energy raises energy costs and broader inflation in the short run. Higher prices encourage investment and innovation in cleaner supply. The result depends on the model&apos;s policy and technology assumptions. <Cite id="bis-green-transitions-2024" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Capex inflation">
-          <p>
-            Decades of front-loaded investment produce inflation now,
-            deflation later. Both true at different horizons. The dominant
-            policy response (tighten into the capex shock) is the wrong
-            response; this is supply-side, not demand-side.
-          </p>
+        <DebateSide side="heterodox" who="Konradt and Weder di Mauro · observed tax changes">
+          <p>Looking at carbon taxes that Europe and Canada actually adopted, they find evidence of changes in relative prices and little average effect on headline inflation. The result covers the tax designs, sizes, and monetary responses in their sample. <Cite id="konradt-weder-carbon-prices-2023" /></p>
         </DebateSide>
       </Debate>
-
       <Check
-        question="Why does Causeway argue the energy transition is an inflationary shock, regardless of one's politics?"
+        assessmentKey="power-v2"
+        question="In the exercise, the utility pays a higher financing rate for the new project. Investment, delivery costs, and fuel costs stay fixed. What changes?"
         options={[
-          {
-            label: "Because clean energy is more expensive than fossil fuels, so consumer prices have to rise.",
-            explain: "At the running-cost level clean energy is now often CHEAPER (solar marginal cost is near zero). The inflation story isn't about end-use prices."
-          },
-          {
-            label: "Because building the new system is capital-intensive and front-loaded; you pay for it in higher capex and resource prices today, with the payoff in cheaper energy decades later — that profile is inflationary in the transition, deflationary afterwards.",
-            correct: true,
-            explain: "Right. The shape — front-loaded investment, back-loaded payoff — is inflationary regardless of whether the eventual destination is cheaper. Tightening monetary policy into this shock would crush the capex needed to get to the cheap-energy destination."
-          },
-          {
-            label: "Because climate disasters destroy supply, pushing prices up.",
-            explain: "Climate damages do exist, but that's separate from the transition mechanic. The argument here is about the capital cycle of building the new system, not about climate damages."
-          }
+          { label: "The new supply costs more during repayment. After repayment its modeled operating and delivery costs are unchanged.", correct: true, explain: "The financing rate increases the equal annual payment. Once the payments end, the remaining costs depend on operations and delivery." },
+          { label: "The existing supply becomes more expensive because the new project's financing rate raises its fuel cost.", explain: "The two inputs are independent in the exercise. The existing supply still pays the same fuel and operating costs." },
+          { label: "All household bills rise by the same amount for as long as the new equipment operates.", explain: "The model compares supply costs for two options. Bills also depend on tariffs, usage, and how the utility recovers costs." },
         ]}
-        seeAlso={{ href: "/nodes/G2?l=2", label: "the capex-profile chart in L2" }}
+        seeAlso={{ href: "/nodes/G2?l=2", label: "vary the financing rate and compare the two periods" }}
       />
     </L3Grid>
   </L3>

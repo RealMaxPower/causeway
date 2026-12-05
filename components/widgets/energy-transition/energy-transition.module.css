@@ -1,0 +1,41 @@
+.widget {
+  margin-top: 28px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+.head, .controls, .results, .assumptions { padding: clamp(14px, 3vw, 22px); }
+.head, .assumptions { background: var(--paper-2); }
+.head { border-radius: var(--r-md) var(--r-md) 0 0; border-bottom: 1px solid var(--rule); }
+.head h3 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.head p, .results p, .assumptions p { margin: 6px 0 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.presets button {
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  cursor: pointer;
+}
+.presets button[aria-pressed="true"] { background: var(--ink-surface); color: var(--ink-surface-fg); border-color: var(--ink-surface); }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.controls { display: grid; gap: 12px; }
+.field { min-width: 0; }
+.field > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.field span { font-family: var(--cw-mono); font-size: 0.82rem; color: var(--gold-deep); }
+.field input { display: block; width: 100%; min-height: 28px; margin: 2px 0 0; accent-color: var(--gold-deep); }
+.results { border-inline-start: 1px solid var(--rule); }
+.results table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.9rem; }
+.results caption { font-weight: 600; text-align: start; margin-bottom: 6px; }
+.results th, .results td { padding: 7px 4px; border-bottom: 1px solid var(--rule); text-align: start; vertical-align: top; }
+.results th { font-weight: 500; }
+.results td { font-family: var(--cw-mono); font-variant-numeric: tabular-nums; }
+.results p { margin-top: 12px; }
+.assumptions { border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-md) var(--r-md); }
+.assumptions summary { cursor: pointer; }
+
+@media (max-width: 880px) {
+  .body { grid-template-columns: 1fr; }
+  .results { border-inline-start: 0; border-top: 1px solid var(--rule); }
+}

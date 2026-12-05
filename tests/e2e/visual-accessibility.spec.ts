@@ -93,15 +93,14 @@ test("Lorenz data exposes every decile and updates after keyboard preset selecti
   const disclosure = page.getByText("Read chart data", { exact: true });
   await disclosure.focus();
   await disclosure.press("Enter");
-  const table = page.getByRole("table", { name: /Decile income shares and Lorenz curve/ });
+  const table = page.getByRole("table", { name: /Decile income shares and Lorenz curves/ });
   await expect(table.getByRole("row")).toHaveCount(12);
-  await expect(table.getByRole("row", { name: /^D1 / }).locator("th, td")).toHaveText(["D1", "1.5", "10.0", "1.5"]);
-  await expect(table.getByRole("row", { name: /^D10 / }).locator("th, td")).toHaveText(["D10", "34.0", "100.0", "100.0"]);
-  const sweden = page.getByRole("button", { name: "Sweden · 2022", exact: true });
-  await sweden.focus();
-  await sweden.press("Enter");
-  await expect(table).toHaveAccessibleName("Decile income shares and Lorenz curve · Sweden · 2022");
-  await expect(table.getByRole("row", { name: /^D1 / }).locator("th, td")).toHaveText(["D1", "3.5", "10.0", "3.5"]);
+  await expect(table.getByRole("row", { name: /^D1 / }).locator("th, td")).toHaveText(["D1", "10", "2", "2", "3", "3"]);
+  await expect(table.getByRole("row", { name: /^D10 / }).locator("th, td")).toHaveText(["D10", "100", "27", "100", "35", "100"]);
+  const topTenth = page.getByRole("button", { name: "Top tenth gets more", exact: true });
+  await topTenth.press("Enter");
+  await expect(table).toHaveAccessibleName("Decile income shares and Lorenz curves · Top tenth gets more");
+  await expect(table.getByRole("row", { name: /^D1 / }).locator("th, td")).toHaveText(["D1", "10", "3", "3"]);
 });
 
 test("duration chart data includes month zero and all 24 months and follows portfolio inputs", async ({ page }) => {

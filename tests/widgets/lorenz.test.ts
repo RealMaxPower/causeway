@@ -1,92 +1,41 @@
 import { describe, expect, it } from "vitest";
-import {
-  COUNTRIES,
-  giniFromDeciles,
-  lorenzPoints,
-} from "@/components/widgets/lorenz/model";
+import { DISTRIBUTIONS, giniFromDeciles, lorenzPoints } from "@/components/widgets/lorenz/model";
 
 describe("lorenz model", () => {
-  describe("giniFromDeciles", () => {
-    it("returns 0 for perfect equality", () => {
-      const equal = Array(10).fill(10);
-      expect(giniFromDeciles(equal)).toBeCloseTo(0, 2);
-    });
-
-    it("returns close to 1 for extreme concentration", () => {
-      const concentrated = [0, 0, 0, 0, 0, 0, 0, 0, 0, 100];
-      const g = giniFromDeciles(concentrated);
-      expect(g).toBeGreaterThan(0.85);
-      expect(g).toBeLessThan(1);
-    });
-
-    it("Sweden has lower Gini than Brazil", () => {
-      const sweden = COUNTRIES.find((c) => c.name.startsWith("Sweden"))!;
-      const brazil = COUNTRIES.find((c) => c.name.startsWith("Brazil"))!;
-      expect(giniFromDeciles(sweden.deciles)).toBeLessThan(
-        giniFromDeciles(brazil.deciles),
-      );
-    });
-
-    it("South Africa has the highest Gini in the dataset", () => {
-      const all = COUNTRIES.map((c) => ({ name: c.name, gini: giniFromDeciles(c.deciles) }));
-      const sorted = [...all].sort((a, b) => b.gini - a.gini);
-      expect(sorted[0].name).toMatch(/South Africa/);
-    });
+  it("gives a grouped Gini of zero to equal deciles", () => {
+    expect(giniFromDeciles(Array(10).fill(10))).toBeCloseTo(0, 10);
   });
 
-  describe("lorenzPoints", () => {
-    it("starts at (0, 0)", () => {
-      const sweden = COUNTRIES[0];
-      const pts = lorenzPoints(sweden.deciles);
-      expect(pts[0]).toEqual({ x: 0, y: 0 });
-    });
-
-    it("ends at (1, ~1)", () => {
-      const sweden = COUNTRIES[0];
-      const pts = lorenzPoints(sweden.deciles);
-      const last = pts[pts.length - 1];
-      expect(last.x).toBe(1);
-      // Decile dataset is approximate (postwar income shares from various
-      // sources); allow ~1% slop from exactly 1.0.
-      expect(last.y).toBeGreaterThan(0.99);
-      expect(last.y).toBeLessThanOrEqual(1.01);
-    });
-
-    it("is monotonically non-decreasing in y", () => {
-      for (const country of COUNTRIES) {
-        const pts = lorenzPoints(country.deciles);
-        for (let i = 1; i < pts.length; i++) {
-          expect(pts[i].y).toBeGreaterThanOrEqual(pts[i - 1].y);
-        }
-      }
-    });
+  it("gives a grouped Gini of 0.9 when all income goes to the top decile", () => {
+    expect(giniFromDeciles([0, 0, 0, 0, 0, 0, 0, 0, 0, 100])).toBeCloseTo(0.9, 10);
   });
 
-  describe("COUNTRIES dataset", () => {
-    it("each country's deciles sum to ~100 (allowing 1pp slop in the source data)", () => {
-      for (const country of COUNTRIES) {
-        const sum = country.deciles.reduce((s, v) => s + v, 0);
-        expect(sum).toBeGreaterThanOrEqual(99);
-        expect(sum).toBeLessThanOrEqual(101);
-      }
-    });
+  it("normalizes rounded shares to an endpoint of one and preserves the Gini under rescaling", () => {
+    const shares = [1, 3, 6];
+    const points = lorenzPoints(shares);
+    expect(points[0]).toEqual({ x: 0, y: 0 });
+    expect(points[2].y).toBeCloseTo(0.4, 10);
+    expect(points.at(-1)).toEqual({ x: 1, y: 1 });
+    expect(giniFromDeciles(shares)).toBeCloseTo(giniFromDeciles([10, 30, 60]), 10);
+  });
 
-    it("provides six country snapshots", () => {
-      expect(COUNTRIES).toHaveLength(6);
-    });
+  it("has a crossing pair with the same grouped Gini and different bottom and top shares", () => {
+    const [lowerHalf, topShare] = DISTRIBUTIONS;
+    const first = lorenzPoints(lowerHalf.deciles);
+    const second = lorenzPoints(topShare.deciles);
+    expect(first[5].y).toBe(0.20);
+    expect(second[5].y).toBe(0.25);
+    expect(first[9].y).toBe(0.73);
+    expect(second[9].y).toBe(0.65);
+    expect(giniFromDeciles(lowerHalf.deciles)).toBeCloseTo(0.398, 10);
+    expect(giniFromDeciles(topShare.deciles)).toBeCloseTo(0.398, 10);
+  });
 
-    it("top-1 share is always between 5% and 25%", () => {
-      for (const c of COUNTRIES) {
-        expect(c.top1).toBeGreaterThanOrEqual(5);
-        expect(c.top1).toBeLessThanOrEqual(25);
-      }
-    });
-
-    it("median/mean ratio is always less than 1 (right-skewed)", () => {
-      for (const c of COUNTRIES) {
-        expect(c.median).toBeLessThan(1);
-        expect(c.median).toBeGreaterThan(0);
-      }
-    });
+  it("uses ten ranked income shares that sum to 100 for each example", () => {
+    for (const { deciles } of DISTRIBUTIONS) {
+      expect(deciles).toHaveLength(10);
+      expect(deciles.reduce((sum, share) => sum + share, 0)).toBe(100);
+      expect(deciles).toEqual([...deciles].sort((first, second) => first - second));
+    }
   });
 });
