@@ -243,6 +243,27 @@
 }
 
 /* Schedule table */
+.title {
+  margin: 0;
+  font: inherit;
+}
+
+.pathCosts {
+  padding: 14px 22px;
+  border-block: 1px solid var(--rule);
+}
+
+.pathCosts p { margin: 0 0 8px; }
+.pathCosts dl { margin: 0; }
+.pathCosts dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 5px;
+}
+.pathCosts dd { margin: 0; font-family: var(--cw-mono); }
+
 .schedule {
   padding: 0 20px 18px 20px;
   border-top: 1px solid var(--rule);
@@ -375,6 +396,7 @@
   .summary { padding: 16px; gap: 12px; }
   .spot { font-size: 24px; }
   .schedule { padding: 0 16px 16px 16px; }
+  .pathCosts { padding-inline: 16px; }
   .scheduleGrid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
   .scheduleCell { padding: 8px 6px; }
   .foot { padding: 10px 16px; text-align: left; }

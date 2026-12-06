@@ -1,194 +1,73 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { LeverageStress } from "@/components/widgets/leverage-stress";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "Good debt funds something that appreciates (a home, a degree that pays, a working business) at a fixed real rate you can carry. Bad debt is short-term, high-rate, and funds consumption — a credit-card balance carried month to month is the canonical example.",
-    sub: "The trap most households fall into: building good-debt mental models around bad-debt behavior. \"I can borrow at 6% and invest at 8%\" fails most five-year windows once tax, vol, and life shocks are real.",
+    lbl: "Test the payment",
+    text: "Borrowing amplifies changes in your equity. Whether you can keep the position through a shock depends on the contract, the cash coming in, and the cash the loan requires.",
   },
-  relatedNodes: ["H3", "H8", "F1"],
+  relatedNodes: ["H3", "H5", "H8"],
+  reviewedOn: "2026-12-06",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Borrowing against an appreciating asset at a fixed real rate is one of
-        the most powerful tools available to a normal household — and the most
-        overused, on the wrong assets. The same instrument (debt) becomes a
-        wealth multiplier or a wealth drain depending on what you borrow
-        against and at what term.
+      <L1QA question="What changes when I borrow?">
+        You owe scheduled payments even when income or the asset’s value falls. Equity is the value left after the debt. A price decline can consume a large share of that equity when you started with a small down payment.
       </L1QA>
-      <L1QA question="Why should I care?">
-        Most personal-finance content moralises debt as &quot;bad&quot; or
-        &quot;good&quot; categorically. The honest framing is structural: the
-        right kind, at the right rate, against the right asset, multiplies
-        wealth. The wrong kind drains it — and the trap is using good-debt
-        mental models to justify bad-debt behavior.
+      <L1QA question="Which part of the loan should I stress-test?">
+        Check what can change the payment and what can force a sale. A fixed rate keeps scheduled principal and interest steady. A changing rate can raise required payments, while a brokerage lender can require more collateral after a price drop.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Debt · sorted
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Mortgage on owner-occupied</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>good</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Federal student loans</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>context-dependent</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Auto loans</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>borderline</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Credit-card carry</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>bad</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Margin / payday</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>very bad</dd>
-      </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="The most misunderstood lever in personal finance">
+  <L2 title="Test cash flow and collateral under the same shock">
     <L2Grid>
-      <L2Step num="01" title="Good debt">
-        <p className="lede">
-          Debt is the most misunderstood lever in personal finance. The right
-          kind, at the right rate, against the right asset, is a wealth
-          multiplier. The wrong kind is a wealth drain.
-        </p>
-        <p>
-          <strong>Good debt</strong> is borrowing against an asset that
-          appreciates faster than the real interest rate, with a long fixed
-          term. Mortgages are the canonical case (see{" "}
-          <a href="/nodes/H3" style={{ color: "var(--gold-deep)" }}>H3</a> for
-          the full mechanism); some education debt qualifies; some business
-          debt qualifies. The asset works for you while the debt slowly
-          erodes in real terms.
-        </p>
+      <L2Step num="01" title="Separate the payment from the asset price">
+        <p>Increase rate stress for a fixed mortgage and watch the monthly principal and interest. Switch to floating terms, which reset at the new rate in this exercise. Then lower the asset price independently and check what is left after subtracting the loan balance. <Cite id="cfpb-fixed-adjustable-mortgage" /></p>
       </L2Step>
-
-      <L2Step num="02" title="Bad debt">
-        <p>
-          <strong>Bad debt</strong> is short-term high-rate debt against
-          assets that depreciate, or against consumption. Credit-card carry
-          is the canonical case — 20%+ rates against goods you&apos;ve
-          already consumed. Auto debt against a depreciating car is
-          borderline: the rate is moderate but the underlying loses value
-          throughout the loan.
-        </p>
+      <L2Step num="02" title="Add the bills you still have to pay">
+        <p>Enter essential monthly bills besides the modeled payment and reduce take-home income. Compare cash after bills and payment before and after the shock. For a rental, compare net operating income (rent after vacancy and operating costs) with debt service, the required loan payments.</p>
       </L2Step>
-
-      <L2Step num="03" title="The trap">
-        <p>
-          The trap is using good-debt mental models to justify bad-debt
-          behavior. &quot;I can borrow at 6% and invest at 8%&quot; is true
-          on average and <em>wrong in any specific 5-year window</em>. The
-          asymmetry: a 5-year window of 20% drawdown wipes out a decade of
-          the spread. Use leverage on assets you&apos;d own anyway, at terms
-          that survive bad scenarios.
-        </p>
+      <L2Step num="03" title="Check the collateral rule">
+        <p>The margin example uses a loan against securities. It applies a minimum equity share, called a maintenance requirement. Increase the asset loss until equity falls below that share. The broker can demand more collateral or sell securities under the account terms, even if you can pay the interest. <Cite id="sec-margin-accounts" /></p>
       </L2Step>
-
-      <L2Step num="04" title="The math is unforgiving">
-        <p>
-          If you&apos;re paying credit-card interest while also investing,
-          you&apos;re earning negative real returns on the gap. A typical
-          household with $5,000 in credit-card balance at 22% and $5,000 in
-          a 7% index fund is <em>losing money</em> to the spread on a
-          dollar-for-dollar basis. The math is unforgiving; the mental
-          accounting that lets it persist is not.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Pay the cards first. The math is unforgiving."
-        link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}
-      >
-        <p>
-          If you&apos;re paying credit-card interest while also investing,
-          you&apos;re earning negative real returns on the gap. Pay the
-          cards first; the investing math only starts working once you stop
-          subsidising the credit-card carry.
-        </p>
+      <Callout title="Ask what a setback does to the actual payment" link={{ to: "/nodes/H3", text: "H3 · Housing as a financial decision" }}>
+        <p>Check which payments can change, how caps and fees work, and how long your cash reserves could cover a shortfall. An asset’s expected return cannot pay a bill before that return arrives.</p>
       </Callout>
     </L2Grid>
-
     <LeverageStress />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "nyfed-household-debt",
-            "fed-survey-consumer-finances",
-            "mian-sufi-house-of-debt-2014",
-            "bogle-little-book-common-sense-2007",
-          ]}
-        />
-      }
-    >
-      <h3>The household-leverage arc</h3>
-      <p>
-        Household leverage rose continuously from 1945 to 2008, peaked at the
-        crisis, has been deleveraging since. The composition shifted: less
-        mortgage, more student debt, more auto debt. The structural over-use
-        of unsecured short-term debt is uniquely American among developed
-        countries — credit cards as a default consumption-smoothing tool is
-        not a global norm.
-      </p>
-
-      <Debate question="How much leverage should a household carry?">
-        <DebateSide side="mainstream" who="● Use leverage carefully">
-          <p>
-            Long-term wealth requires it. Mortgage + retirement contributions
-            + maybe one investment property. The 30-year fixed prepayable
-            mortgage is one of the most generous instruments ever extended
-            to retail; using it is not optional if you can.
-          </p>
+  <L3 title="When cash and equity point in different directions">
+    <L3Grid sources={<Sources ids={["cfpb-fixed-adjustable-mortgage", "sec-margin-accounts", "foote-mortgage-equity-2008", "ganong-noel-mortgage-liquidity-2018"]} />}>
+      <h3>Same payment, different room in the budget</h3>
+      <p>The model’s $400,000 mortgage at 6.5% with 30 years remaining costs about $2,528 per month in principal and interest. At $8,000 of take-home pay and $4,000 in other essential bills, about $1,472 is left. A 20% loss of income leaves $6,400 and a shortfall of about $128 a month, even if the fixed principal and interest are unchanged. Property taxes or insurance can also change total housing costs.</p>
+      <h3>Margin uses a different constraint</h3>
+      <p>A $200,000 securities account with a $100,000 margin loan starts with 50% equity. A 35% drop leaves $130,000 of assets and $30,000 of equity, about 23%. A selected 30% maintenance requirement would be breached. The model holds the loan balance constant through the shock. Actual broker requirements and timing vary. <Cite id="sec-margin-accounts" /></p>
+      <Debate label="Household debt distress" question="What explains when a mortgage becomes hard to carry?">
+        <DebateSide side="equity" who="Foote, Gerardi and Willen · the value of the collateral">
+          <p>Their early-1990s Massachusetts evidence shows that many borrowers with negative housing equity kept their homes. A low asset value makes a sale or refinance harder, while foreclosure depends on additional circumstances. <Cite id="foote-mortgage-equity-2008" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Avoid beyond mortgage">
-          <p>
-            Outside of mortgage, no leverage. Margin of safety matters more
-            than expected return. Sleep at night. The variance reduction is
-            worth more than the spread you&apos;d earn from being levered up.
-          </p>
+        <DebateSide side="liquidity" who="Ganong and Noel · money available for the payment">
+          <p>In a Great Recession mortgage modification program, changes that reduced the required payment mattered more for measured defaults than certain changes to principal that left near-term payments intact. The finding comes from a specific program and highlights the importance of cash timing. <Cite id="ganong-noel-mortgage-liquidity-2018" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>The deeper rule</h3>
-      <p>
-        Use leverage on assets you&apos;d own anyway, at terms that survive
-        bad scenarios. The two preconditions are joint: levering an asset
-        you wouldn&apos;t otherwise own is gambling; levering an asset you
-        would own but at terms that fail in stress is bankruptcy. The
-        American mortgage satisfies both: most homeowners would own a home
-        anyway; the 30-year fixed structure survives almost any rate
-        scenario without changing your monthly payment.
-      </p>
-
+      <p>This is a one-period stress test. Balance repayment, fees, reserves, changing expenses and the duration of an income loss also affect the outcome over time. The budget bands and rental cushion are illustrative thresholds.</p>
       <Check
-        question="A household considers borrowing against home equity to buy a second property at a 7% rate. Per Track H, what makes this decision well-structured?"
+        assessmentKey="loan-cash-buffer-v2"
+        question="A household has a fixed mortgage payment of $2,528, other essential bills of $4,000, and stressed monthly take-home pay of $6,400. The home value also falls. What does the exercise show?"
         options={[
-          {
-            label: "If the household would own the second property without the leverage (i.e. the borrowing is sized to amplify a position they'd already take), AND the financing terms survive a stress scenario (rate hikes, loss of income, asset decline).",
-            correct: true,
-            explain: "Right. Both conditions matter. Borrowing to take a position you wouldn't otherwise hold IS speculation, not leverage; borrowing on terms that break in stress IS bankruptcy risk, not leverage. The well-structured case satisfies both."
-          },
-          {
-            label: "If the expected return on the second property exceeds the 7% borrowing cost.",
-            explain: "Necessary but not sufficient. The expected-return calculation doesn't capture stress scenarios — what happens if rates rise to 9%, or the property loses 20% of value, or income drops? Leverage that fails any of those is poorly structured even at positive expected return."
-          },
-          {
-            label: "If the household has a comfortable cash buffer to cover payments in case rents underperform.",
-            explain: "Cash buffer is part of stress-testing but doesn't address the 'would own anyway' criterion. A speculative position with a fat cash buffer is still speculative."
-          }
+          { label: "Scheduled principal and interest stay the same, with a monthly cash shortfall of $128.", correct: true, explain: "Subtract $2,528 and $4,000 from $6,400. The fixed contract keeps the loan payment in place, and the lower income is insufficient for those bills." },
+          { label: "The scheduled loan payment rises because the home value falls.", explain: "The asset-price shock affects equity. The fixed-rate loan’s scheduled principal and interest follow its contract." },
+          { label: "The fixed rate keeps the household’s remaining cash unchanged.", explain: "A fixed rate stabilizes the loan payment. The household still has less income to cover the payment and its other bills." },
         ]}
-        seeAlso={{ href: "/nodes/H7?l=2", label: "the debt-decision framework in L2" }}
+        seeAlso={{ href: "/nodes/H7?l=2", label: "change essential bills and take-home pay" }}
       />
     </L3Grid>
   </L3>

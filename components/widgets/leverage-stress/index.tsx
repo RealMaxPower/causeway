@@ -44,10 +44,12 @@ export function LeverageStress() {
   const [followRegime, setFollowRegime] = useState(false);
 
   const assetId = useId();
+  const titleId = useId();
   const loanId = useId();
   const aprId = useId();
   const termId = useId();
   const incomeId = useId();
+  const essentialsId = useId();
   const rateStressId = useId();
   const assetStressId = useId();
   const incomeStressId = useId();
@@ -84,7 +86,22 @@ export function LeverageStress() {
 
   const margin = inputs.kind === "margin-loan";
   const rental = inputs.kind === "rental-property";
+  const household = !margin && !rental;
   const percent = (value: number) => Number.isFinite(value) ? `${value.toFixed(1)}%` : "—";
+  const rows: [string, string, string, boolean?][] = [
+    [margin ? "Monthly interest" : "Monthly principal and interest", formatMoney(result.basePayment), formatMoney(result.stressedPayment)],
+    ["Loan / asset value", percent(result.ltv), percent(result.stressedLtv), result.stressedLtv > 100],
+    rental
+      ? ["Rental income / payment", coverage(result.baseDscr), coverage(result.stressedDscr), result.stressedDscr < 1]
+      : [margin ? "Interest / take-home pay" : "Payment / take-home pay",
+        percent(result.basePaymentToIncome), percent(result.stressedPaymentToIncome), result.stressedPaymentToIncome > 40],
+  ];
+  if (household) rows.push(["Cash after bills and payment", budgetMoney.format(result.baseCashAfterBills),
+    budgetMoney.format(result.stressedCashAfterBills), result.stressedCashAfterBills < 0]);
+  if (margin) rows.push([`Equity / assets (minimum ${inputs.maintenanceMarginPct}%)`,
+    percent(result.baseEquityPct), percent(result.stressedEquityPct), result.marginCall]);
+  rows.push(["Equity", formatMoney(inputs.assetValue - inputs.loanAmount),
+    formatMoney(result.stressedEquity), result.stressedUnderwater]);
 
   const tone = verdictTone(result.verdict);
   const verdictClass =
@@ -95,26 +112,9 @@ export function LeverageStress() {
         : `${styles.verdict} ${styles.verdictRed}`;
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <span className={styles.headTitle}>
-          Leverage stress-tester · does this position survive?
-          <span
-            style={{
-              marginLeft: 10,
-              padding: "2px 7px",
-              borderRadius: 999,
-              border: "1px solid var(--gold)",
-              color: "var(--gold-deep)",
-              background: "var(--gold-wash)",
-              fontFamily: "var(--cw-mono)",
-              fontSize: 10,
-              letterSpacing: "0.08em",
-            }}
-          >
-            Try the controls
-          </span>
-        </span>
+        <h3 id={titleId} className={styles.headTitle}>Stress-test a loan</h3>
       </div>
 
       <div className={styles.assetPicker}>
@@ -263,6 +263,16 @@ export function LeverageStress() {
             </div>
           </div>
 
+          {household && <div className={styles.field}>
+            <label htmlFor={essentialsId} className={styles.fieldLabel}>Other essential monthly bills</label>
+            <div className={styles.fieldRow}>
+              <input id={essentialsId} type="number" inputMode="decimal" min={0} max={INCOME_LIMIT} step={1}
+                value={inputs.monthlyEssentials} className={styles.input}
+                onChange={(event) => update("monthlyEssentials", clampMoney(event.currentTarget.valueAsNumber, INCOME_LIMIT))} />
+              <span className={styles.unit}>USD</span>
+            </div>
+          </div>}
+
           <div className={styles.sectionLabel}>Stress scenario</div>
 
           <div className={styles.field}>
@@ -353,52 +363,27 @@ export function LeverageStress() {
         </div>
 
         <div className={styles.results}>
-          <div className={verdictClass}>{result.verdict.replace("-", " ")}</div>
-          <p className={styles.explanation}>{result.explanation}</p>
-
-          <div className={styles.compareTable}>
-            <div className={styles.compareHead}>Metric</div>
-            <div className={styles.compareHead}>Base</div>
-            <div className={styles.compareHead}>Under stress</div>
-
-            <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>{margin ? "Monthly interest" : "Monthly principal + interest"}</div>
-            <div className={styles.compareCell}>{formatMoney(result.basePayment)}</div>
-            <div className={styles.compareCell}>{formatMoney(result.stressedPayment)}</div>
-
-            <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>LTV</div>
-            <div className={styles.compareCell}>{percent(result.ltv)}</div>
-            <div className={`${styles.compareCell} ${result.stressedLtv > 100 ? styles.compareCellRed : ""}`}>
-              {percent(result.stressedLtv)}
+          <div role="status" aria-label="Stress test result">
+            <div className={verdictClass}>
+              {result.verdict === "broken" ? "Stress threshold crossed"
+                : result.verdict === "tight" ? "Limited cushion" : "Within example thresholds"}
             </div>
-
-            {rental ? <>
-              <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>DSCR · NOI / payment</div>
-              <div className={styles.compareCell}>{result.basePayment === 0 ? "No payment" : `${result.baseDscr.toFixed(2)}×`}</div>
-              <div className={`${styles.compareCell} ${result.stressedDscr < 1 ? styles.compareCellRed : ""}`}>
-                {result.stressedPayment === 0 ? "No payment" : `${result.stressedDscr.toFixed(2)}×`}
-              </div>
-            </> : <>
-              <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>{margin ? "Interest / take-home" : "Payment / take-home"}</div>
-              <div className={styles.compareCell}>{percent(result.basePaymentToIncome)}</div>
-              <div className={`${styles.compareCell} ${result.stressedPaymentToIncome > 40 ? styles.compareCellRed : ""}`}>
-                {percent(result.stressedPaymentToIncome)}
-              </div>
-            </>}
-
-            {margin && <>
-              <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>Equity / assets · minimum {inputs.maintenanceMarginPct}%</div>
-              <div className={styles.compareCell}>{percent(result.baseEquityPct)}</div>
-              <div className={`${styles.compareCell} ${result.marginCall ? styles.compareCellRed : ""}`}>
-                {percent(result.stressedEquityPct)}
-              </div>
-            </>}
-
-            <div className={`${styles.compareCell} ${styles.compareCellLabel}`}>Equity</div>
-            <div className={styles.compareCell}>{formatMoney(inputs.assetValue - inputs.loanAmount)}</div>
-            <div className={`${styles.compareCell} ${result.stressedUnderwater ? styles.compareCellRed : ""}`}>
-              {formatMoney(result.stressedEquity)}
-            </div>
+            <p className={styles.explanation}>{result.explanation}</p>
           </div>
+          <table className={styles.compareTable} aria-label="Loan stress comparison">
+            <thead><tr>
+              <th scope="col" className={styles.compareHead}>Metric</th>
+              <th scope="col" className={styles.compareHead}>Base</th>
+              <th scope="col" className={styles.compareHead}>Under stress</th>
+            </tr></thead>
+            <tbody>{rows.map(([label, base, stress, warning]) => (
+              <tr key={label}>
+                <th scope="row" className={`${styles.compareCell} ${styles.compareCellLabel}`}>{label}</th>
+                <td className={styles.compareCell}>{base}</td>
+                <td className={`${styles.compareCell} ${warning ? styles.compareCellRed : ""}`}>{stress}</td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
       </div>
 
@@ -406,6 +391,12 @@ export function LeverageStress() {
         <span className={styles.footLabel}>Model assumptions ▸</span>
         <span>{result.assumptions}</span>
       </div>
-    </div>
+    </section>
   );
+}
+
+const budgetMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+function coverage(dscr: number): string {
+  return dscr === Infinity ? "No payment" : `${dscr.toFixed(2)}×`;
 }

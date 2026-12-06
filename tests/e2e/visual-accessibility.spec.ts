@@ -111,12 +111,14 @@ test("duration chart data includes month zero and all 24 months and follows port
   await disclosure.focus();
   await disclosure.press("Enter");
   await expect(table.getByRole("row")).toHaveCount(26);
-  await expect(table.getByRole("row").nth(1).locator("th, td")).toHaveText(["0", "0.00", "0.00", "0.00", "0.00"]);
+  await expect(table.getByRole("row").nth(1).locator("th, td")).toHaveText(["0", "0.00", "0.00", "0.00", "0.00", "0.00"]);
   const finalMonth = table.getByRole("row", { name: /^24 / });
   await expect(finalMonth.getByRole("cell").nth(0)).toHaveText("-2.25");
   await expect(finalMonth.getByRole("cell").nth(1)).toHaveText("31.50");
+  await expect(finalMonth.getByRole("cell").last()).toHaveText("13.50");
   await page.getByRole("spinbutton", { name: "Target duration (y)", exact: true }).fill("0");
   await expect(finalMonth.getByRole("cell").nth(1)).toHaveText("9.00");
+  await expect(finalMonth.getByRole("cell").last()).toHaveText("13.50");
 });
 
 test("counterfactual chart data exposes quarterly deviations and both series", async ({ page }) => {

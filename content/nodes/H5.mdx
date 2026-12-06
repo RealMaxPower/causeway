@@ -1,171 +1,71 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { PurchaseCalc } from "@/components/widgets/purchase-calc";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "Big-purchase prices move in a layer most buyers never see: dealer incentives, financing APR, lease residuals. Sticker price is the headline; the invisible layer is where the actual decision happens.",
-    sub: "Across the cycle, six months of patience on a non-urgent big-ticket item is usually worth 5–15%. Twelve months rarely beats six — diminishing returns kick in fast.",
+    lbl: "Compare the offers",
+    text: "A rebate lowers the purchase price. A lower loan rate reduces interest. The better quote depends on what you finance, for how long, and what waiting would cost.",
   },
-  heroStatsLabel: "By the numbers",
-  heroStats: [
-    { lbl: "Typical savings from waiting six months on a non-urgent big purchase", val: "5–15%", sub: "Approximate, across the cycle · authoritative band, not a guarantee." },
-  ],
+  relatedNodes: ["H3", "H7", "H1"],
+  reviewedOn: "2026-12-06",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Big-ticket purchases (autos, appliances, furniture) operate on two price
-        layers. List prices are sticky — manufacturers don&apos;t like changing
-        them. Dealer incentives, financing APR, and lease subsidies are the real
-        adjustment mechanism, and they move with inventory and credit conditions.
+      <L1QA question="Where does the sticker price stop helping?">
+        It gives you a starting point. Subtract negotiated discounts and any rebate you qualify for, then account for the down payment and interest on the remaining loan.
       </L1QA>
-      <L1QA question="Why should I care?">
-        Watch the invisible layer, not the headline list. That&apos;s where 80%
-        of the variation in what you actually pay lives. For non-urgent purchases,
-        six months of patience usually beats today&apos;s transaction by 5–15%.
+      <L1QA question="Can a cheaper payment cost more overall?">
+        Yes. A longer term can spread a similar loan into smaller payments while adding interest. Compare cash due, required monthly payment, and total cost, including the extra expense of waiting if you delay.
       </L1QA>
-    </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Big-ticket buying · by cycle phase
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Late expansion</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>expensive · wait if possible</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Early recession</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>good incentives · still high APR</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Mid-recovery</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>best window</dd>
-      </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Watch the invisible price layer">
+  <L2 title="Compare a rebate with a lower loan rate">
     <L2Grid>
-      <L2Step num="01" title="Two price layers">
-        <p className="lede">
-          Big-ticket purchases operate on visible and invisible price layers.
-          Watch the invisible layer.
-        </p>
-        <p>
-          List prices are sticky — manufacturers don&apos;t like changing them
-          frequently (the canonical &quot;menu cost&quot; example in New
-          Keynesian macro). Dealer incentives — cash back, low APR financing,
-          lease subsidies — are the real adjustment mechanism, and they move
-          with inventory and credit conditions.
-        </p>
+      <L2Step num="01" title="Get two comparable quotes">
+        <p>Start with the same good, equipment and loan term. A cash rebate and a promotional rate can be separate offers. Ask which terms can be combined, which depend on approval, and which fees still apply.</p>
       </L2Step>
-
-      <L2Step num="02" title="The cycle determines the gap">
-        <p>
-          <strong>In late expansions</strong>: low incentives, high financing
-          rates, full pricing power for dealers. <strong>In early recessions</strong>:
-          incentives blow out, dealers desperate, financing rates still
-          elevated but dealers absorb some.{" "}
-          <strong>Mid-recovery</strong>: the best balance — incentives still
-          real, financing rates falling. This is the window.
-        </p>
+      <L2Step num="02" title="Compare both payments and totals">
+        <p>In the exercise, the reference has a rebate. Choose <strong>Lower rate without rebate</strong> and compare the negotiated price and total modeled cost. Then extend the loan term while leaving the rate and down payment alone. Predict what happens to the monthly payment and total interest before moving the slider.</p>
       </L2Step>
-
-      <L2Step num="03" title="Patience math">
-        <p>
-          For a non-urgent big purchase, six months of patience usually beats
-          today&apos;s transaction by 5–15% all-in. Twelve months is rarely
-          better than six — diminishing returns on waiting, and the personal
-          cost of using your old car/fridge/sofa for another half year starts
-          to add up.
-        </p>
+      <L2Step num="03" title="Put a price on waiting">
+        <p>If the editable offer represents buying later, add expenses you would incur only by waiting, such as a temporary rental or repair. A future rebate and rate are assumptions until you have a quote. Save the editable terms as the reference when you want to compare against a different offer.</p>
       </L2Step>
-
-      <Callout
-        title="If you can wait six months, you usually should."
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
-      >
-        <p>
-          Watch the invisible price layer (financing APR, dealer incentives,
-          lease residuals) — not the headline list. That&apos;s where 80% of
-          the variation in what you actually pay lives. The cycle phase tells
-          you which way the layer is moving.
-        </p>
+      <Callout title="Keep the payment within the budget you can carry" link={{ to: "/nodes/H7", text: "H7 · Debt, used well" }}>
+        <p>Compare the price, amount financed, term, fees and total payments on the actual offers. Annual percentage rate (APR) can include borrowing fees. The exercise uses a fixed annual interest rate for its installments and leaves fees out. <Cite id="cfpb-auto-loan-offers" /></p>
       </Callout>
     </L2Grid>
-
     <PurchaseCalc />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "mankiw-small-menu-costs-1985",
-            "manheim-used-vehicle-index",
-            "bea-consumer-spending",
-            "edmunds-true-cost-to-own",
-          ]}
-        />
-      }
-    >
-      <h3>Sticky prices, fast incentives</h3>
-      <p>
-        Sticky list prices are the canonical example in New Keynesian macro
-        (Mankiw 1985). The empirical literature on auto incentives shows
-        large, fast adjustment around recessions: list prices barely budge,
-        but cash-back-equivalent value swings 5–15% within a few quarters of
-        a cycle turn.
-      </p>
-
-      <Debate question="Should households actively time big purchases?">
-        <DebateSide side="mainstream" who="● Wait">
-          <p>
-            Patience is rewarded. If non-urgent, wait. The transaction window
-            is long; the price gap is real. The savings exceed most household
-            hedging in absolute dollars.
-          </p>
+  <L3 title="When the cheaper quote changes">
+    <L3Grid sources={<Sources ids={["cfpb-auto-loan-offers", "busse-auto-promotions-2006"]} />}>
+      <h3>One sticker price, two ways to finance</h3>
+      <p>Both examples start at $40,000 with a 3% negotiated discount, $5,000 down and 60 monthly payments. The $1,500 rebate and 6.9% loan give a $37,300 purchase price and about $43,283 including interest. The 3.9% loan without the rebate gives a higher purchase price of $38,800 and a lower total of about $42,257. An extra $1,200 of waiting costs would bring the later total to about $43,457, above the first offer.</p>
+      <Debate label="Compare what changes" question="Is the bigger promotion the better deal?">
+        <DebateSide side="discount" who="Busse and coauthors · how much of the rebate reaches the buyer">
+          <p>The authors compared customer rebates with incentives paid to dealers in historical auto transactions. Buyers captured more of the advertised customer rebates in their sample. The comparison shows why the actual negotiated price matters when a manufacturer announces a promotion. <Cite id="busse-auto-promotions-2006" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Don't time">
-          <p>
-            Decision frictions cost more than rate gaps for most households.
-            Don&apos;t over-engineer. The mental energy spent reading
-            incentive cycles is worth more than the savings for most people.
-          </p>
+        <DebateSide side="financing" who="Consumer Financial Protection Bureau · what the loan adds">
+          <p>The bureau’s examples show how a smaller monthly installment can accompany more interest over a longer loan. A discount at purchase can coexist with a higher total cost after financing. <Cite id="cfpb-auto-loan-offers" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>The honest middle ground</h3>
-      <p>
-        For one or two big purchases over a decade, timing is worth it. For
-        frequent transactions, the overhead dominates the benefit. The skill
-        is to know which of your big purchases are non-urgent enough to time
-        and to set a six-month watch window on those — without making it a
-        hobby.
-      </p>
-
+      <p>The worked comparison uses nominal dollars and assumes the loan is kept through payoff. Taxes, dealer fees, operating costs, resale and the value of keeping cash available can change the decision. For a sale before payoff, compare the balance still due on each loan at the sale date as well as the payments made.</p>
       <Check
-        question="You're shopping for a new car. The list price has barely moved in six months. What should you actually be watching?"
+        assessmentKey="wait-cost-v2"
+        question="The later offer would save $1,026 on purchase price plus interest. Waiting requires a $1,200 rental that you avoid by buying now. With everything else equal, which total is lower?"
         options={[
-          {
-            label: "MSRP and competitor MSRP — the headline numbers tell you when discounts have arrived.",
-            explain: "List price moves slowly and lags the actual negotiating environment by months. By the time MSRP cuts are announced, the dealer-incentive window is usually closing."
-          },
-          {
-            label: "Dealer incentives, manufacturer rebates, and financing rates (APR) — they move fast and they're what determines the all-in cost. List price is the slow signal; the second pair is the live one.",
-            correct: true,
-            explain: "Right. A 1pp APR cut on a $40K six-year auto loan saves $1,200; a manufacturer rebate runs another $1,500-3,000. Together they easily exceed any list-price negotiation. Watch the second pair."
-          },
-          {
-            label: "Used-car prices — they're the leading indicator for new-car incentives.",
-            explain: "Used-car prices DO correlate with new-car inventory pressure, but they're a leading indicator for dealers, not for you as buyer. You still need to watch the incentives + APR pair directly."
-          }
+          { label: "Buying now costs about $174 less.", correct: true, explain: "The later offer saves $1,026 on the purchase and loan, then adds $1,200 in rental costs." },
+          { label: "Buying later always costs less after a rate drop.", explain: "The lower rate affects interest. The rental adds to the later option’s total." },
+          { label: "The totals are equal because the sticker prices match.", explain: "Different loan rates, rebates and waiting costs can change the total even with the same sticker price." },
         ]}
-        seeAlso={{ href: "/nodes/H5?l=2", label: "the financing-cost breakdown in L2" }}
+        seeAlso={{ href: "/nodes/H5?l=2", label: "change the extra cost of waiting" }}
       />
     </L3Grid>
   </L3>

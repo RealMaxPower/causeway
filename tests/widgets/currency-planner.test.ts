@@ -29,19 +29,19 @@ describe("currency planner's illustrative data", () => {
   });
 
   it.each([
-    ["EUR", 1000, 11 / 23, 0.935, 100000 / 93, 200000 / 187, "middle", "staged"],
-    ["JPY", 100000, 47 / 56, 133, 12500 / 19, 100000 / 133, "upper", "aggressive"],
-    ["MXN", 5000, 11 / 41, 20.4, 10000 / 37, 12500 / 51, "lower", "wait"],
+    ["EUR", 1000, 11 / 23, 0.935, 100000 / 93, 200000 / 187, "middle"],
+    ["JPY", 100000, 47 / 56, 133, 12500 / 19, 100000 / 133, "upper"],
+    ["MXN", 5000, 11 / 41, 20.4, 10000 / 37, 12500 / 51, "lower"],
   ] as const)("%s uses distance within bounds and a midpoint cost scenario", (
-    currencyCode, amount, position, midpoint, exampleCost, midpointCost, band, strategy,
+    currencyCode, amount, position, midpoint, exampleCost, midpointCost, band,
   ) => {
-    const result = plan({ currencyCode, amount, monthsToTrip: 6 });
+    const result = plan({ ...DEFAULT_INPUTS, currencyCode, amount });
     expect(result.rangePosition).toBeCloseTo(position, 12);
     expect(result.rangeMidpoint).toBeCloseTo(midpoint, 12);
     expect(result.usdCostAtExampleRate).toBeCloseTo(exampleCost, 10);
     expect(result.usdCostAtMidpoint).toBeCloseTo(midpointCost, 10);
     expect(result.rangeBand).toBe(band);
-    expect(result.strategy).toBe(strategy);
+    expect(result.strategy).toBe("staged");
   });
 
   it("default EUR costs and rounded allocations have independently calculated values", () => {
@@ -154,6 +154,37 @@ describe("whole-unit schedules", () => {
       expect(() => plan({ ...DEFAULT_INPUTS, monthsToTrip: months })).toThrow(RangeError);
     }
     expect(() => buildSchedule(1000, 6, "unknown" as Strategy)).toThrow(RangeError);
+  });
+});
+
+describe("hypothetical deadline paths", () => {
+  it("prices each schedule slice at its month and the remaining option at the deadline", () => {
+    const result = plan({ ...DEFAULT_INPUTS, monthsToTrip: 2, amount: 1000, deadlineChangePct: -20 });
+    expect(result.schedule[0].rate).toBe(0.93);
+    expect(result.schedule[1].rate).toBeCloseTo(0.837, 10);
+    expect(result.schedule.map(({ units }) => units)).toEqual([500, 500]);
+    expect(result.deadlineRate).toBeCloseTo(0.744, 10);
+    expect(result.usdCostOfSchedule).toBeCloseTo(1135.005973715651, 9);
+    expect(result.usdCostAtDeadline).toBeCloseTo(1344.086021505376, 9);
+  });
+
+  it("retains a chosen allocation as the direction reverses, and reverses the cost ordering", () => {
+    const falling = plan({ ...DEFAULT_INPUTS, deadlineChangePct: -30 }, "wait");
+    const rising = plan({ ...DEFAULT_INPUTS, deadlineChangePct: 30 }, "wait");
+    expect(rising.schedule.map(({ units }) => units)).toEqual(falling.schedule.map(({ units }) => units));
+    expect(falling.usdCostOfSchedule).toBeGreaterThan(falling.usdCostAtExampleRate);
+    expect(falling.usdCostOfSchedule).toBeLessThan(falling.usdCostAtDeadline);
+    expect(rising.usdCostOfSchedule).toBeLessThan(rising.usdCostAtExampleRate);
+    expect(rising.usdCostOfSchedule).toBeGreaterThan(rising.usdCostAtDeadline);
+  });
+
+  it("keeps all schedules equivalent when the rate is fixed", () => {
+    for (const strategy of strategies) {
+      const result = plan({ ...DEFAULT_INPUTS, deadlineChangePct: 0 }, strategy);
+      expect(result.usdCostOfSchedule).toBeCloseTo(result.usdCostAtExampleRate, 9);
+      expect(result.usdCostAtDeadline).toBe(result.usdCostAtExampleRate);
+    }
+    expect(() => plan({ ...DEFAULT_INPUTS, deadlineChangePct: -31 })).toThrow(RangeError);
   });
 });
 

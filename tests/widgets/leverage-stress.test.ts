@@ -209,6 +209,25 @@ describe("leverage-stress model", () => {
     }
   });
 
+  it("finds a shortfall even on a fixed loan below the payment-share screen", () => {
+    const result = compute({ ...DEFAULT_INPUTS, monthlyEssentials: 4000, incomeStressPct: 20, rateStressBp: 200 });
+    expect(result.stressedPayment).toBe(result.basePayment);
+    expect(result.stressedPaymentToIncome).toBeLessThan(40);
+    expect(result.baseCashAfterBills).toBe(1471.73);
+    expect(result.stressedCashAfterBills).toBe(-128.27);
+    expect(result.verdict).toBe("broken");
+  });
+
+  it("distinguishes an exactly balanced stressed budget from a one-cent shortfall", () => {
+    const loan = { ...DEFAULT_INPUTS, loanAmount: 36_000, apr: 0, termMonths: 360,
+      monthlyIncome: 1000, monthlyEssentials: 700, incomeStressPct: 20 };
+    expect(compute(loan).stressedCashAfterBills).toBe(0);
+    expect(compute(loan).verdict).toBe("tight");
+    const below = compute({ ...loan, monthlyEssentials: 700.01 });
+    expect(below.stressedCashAfterBills).toBe(-0.01);
+    expect(below.verdict).toBe("broken");
+  });
+
   it("zero debt and zero income do not create NaN ratios or a phantom margin call", () => {
     for (const kind of kinds) {
       const result = compute({ ...inputsForAsset(kind), loanAmount: 0, assetValue: 0, monthlyIncome: 0 });

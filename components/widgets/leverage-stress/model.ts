@@ -63,6 +63,8 @@ export interface Inputs {
   termMonths: number;
   /** Take-home pay, or rental NOI after vacancy/operating costs, before debt. */
   monthlyIncome: number;
+  /** Other essential monthly payments for the household examples. */
+  monthlyEssentials: number;
   /** Required equity / securities value, percent; used only for margin loans. */
   maintenanceMarginPct: number;
   rateStressBp: number;
@@ -76,7 +78,7 @@ export function inputsForAsset(kind: AssetKind): Inputs {
     kind, assetValue: template.defaultAssetValue,
     loanAmount: template.defaultAssetValue * template.defaultLtv / 100,
     apr: template.defaultRate, rateType: template.defaultRateType,
-    termMonths: template.defaultTerm, monthlyIncome: template.defaultIncome,
+    termMonths: template.defaultTerm, monthlyIncome: template.defaultIncome, monthlyEssentials: 0,
     maintenanceMarginPct: 30, rateStressBp: 0, assetStressPct: 0, incomeStressPct: 0,
   };
 }
@@ -114,6 +116,8 @@ export interface Result {
   stressedLtv: number;
   basePaymentToIncome: number;
   stressedPaymentToIncome: number;
+  baseCashAfterBills: number;
+  stressedCashAfterBills: number;
   /** NOI / debt service; relevant only for rental property. */
   baseDscr: number;
   stressedDscr: number;
@@ -134,6 +138,8 @@ export function compute(inputs: Inputs): Result {
     monthlyIncome: clampMoney(inputs.monthlyIncome, INCOME_LIMIT),
   };
   const margin = inputs.kind === "margin-loan";
+  const household = inputs.kind === "primary-home" || inputs.kind === "consumer";
+  const essentials = household ? clampMoney(inputs.monthlyEssentials, INCOME_LIMIT) : 0;
   const floating = margin || inputs.rateType === "floating";
   const effectiveStressedApr = inputs.apr + (floating ? inputs.rateStressBp / 100 : 0);
   const payment = (apr: number) => margin
@@ -150,6 +156,8 @@ export function compute(inputs: Inputs): Result {
   const stressedEquityPct = stressedAssetValue > 0 ? 100 - stressedLtv : inputs.loanAmount > 0 ? -Infinity : 0;
   const basePaymentToIncome = paymentShare(basePayment, inputs.monthlyIncome);
   const stressedPaymentToIncome = paymentShare(stressedPayment, stressedIncome);
+  const baseCashAfterBills = Math.round((inputs.monthlyIncome - essentials - basePayment) * 100) / 100;
+  const stressedCashAfterBills = Math.round((stressedIncome - essentials - stressedPayment) * 100) / 100;
   const baseDscr = basePayment > 0 ? inputs.monthlyIncome / basePayment : Infinity;
   const stressedDscr = stressedPayment > 0 ? stressedIncome / stressedPayment : Infinity;
   // Compare dollar equity to dollar maintenance: equality meets the requirement.
@@ -180,9 +188,15 @@ export function compute(inputs: Inputs): Result {
     } else {
       explanation = "Rental net operating income covers at least 1.25× debt service, with nonnegative equity. This clears the example's cash-flow cushion, not every lender's requirements.";
     }
+  } else if (household && stressedCashAfterBills < 0) {
+    verdict = "broken";
+    explanation = "Take-home income falls short of essential bills plus the scheduled payment under this stress. This is a monthly cash shortfall in the example.";
   } else if (stressedPaymentToIncome > BUDGET_BROKEN_PCT) {
     verdict = "broken";
-    explanation = "The payment exceeds the example's 60% of take-home-income budget limit. This signals a cash-flow shortfall in this model, not an automatic default or liquidation.";
+    explanation = "The payment exceeds the example's 60% of take-home-income screen. That leaves less than 40% for everything else.";
+  } else if (household && stressedCashAfterBills === 0) {
+    verdict = "tight";
+    explanation = "Stressed income exactly covers essential bills and the scheduled payment, leaving no cash cushion.";
   } else if (stressedPaymentToIncome > BUDGET_TIGHT_PCT || stressedUnderwater ||
       (margin && inputs.loanAmount > 0 && withinMarginBuffer)) {
     verdict = "tight";
@@ -206,11 +220,12 @@ export function compute(inputs: Inputs): Result {
       : "Fixed: market-rate stress leaves principal and interest payments unchanged.";
   const criterion = inputs.kind === "rental-property"
     ? "Rental income means NOI after vacancy and operating costs, before debt service. DSCR = NOI / payment; 1.00× breaks even, 1.25× is an illustrative cushion."
-    : "The 40% / 60% take-home-income bands are illustrative budget limits, not lender DTI rules; other debts and living costs are not modeled.";
+    : "The 40% / 60% take-home-income bands are teaching examples, not lender DTI rules."
+      + (household ? " Essential bills are held fixed under stress and can include other debts and housing expenses." : "");
   const assumptions = `${financing} ${criterion} Balances are held constant during the shock. Loan payments exclude fees, taxes and insurance; example rates are not current quotes.`;
 
   return { basePayment, stressedPayment, effectiveStressedApr, ltv, stressedLtv,
-    basePaymentToIncome, stressedPaymentToIncome, baseDscr, stressedDscr,
+    basePaymentToIncome, stressedPaymentToIncome, baseCashAfterBills, stressedCashAfterBills, baseDscr, stressedDscr,
     baseEquityPct, stressedEquityPct, stressedEquity, stressedUnderwater, marginCall,
     verdict, explanation, assumptions };
 }

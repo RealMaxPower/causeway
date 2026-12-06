@@ -7,8 +7,8 @@
  *
  * This widget simulates a 24-month horizon. The user picks:
  *   - a starting + target duration (e.g. 2y → 10y)
- *   - one of three stagger strategies (go-now / staggered / wait-for-confirmation)
- *   - one of three rate scenarios (cuts on time / delayed / higher-for-longer)
+ *   - one of four duration schedules, including an unchanged baseline
+ *   - one of three paths for bond yields
  *
  * The model produces total return, max drawdown, and a month-by-month
  * portfolio-duration path for each strategy under the chosen scenario.
@@ -17,7 +17,7 @@
 
 export const HORIZON_MONTHS = 24;
 
-export type StrategyId = "go-now" | "stagger" | "wait-confirmation";
+export type StrategyId = "go-now" | "stagger" | "wait-confirmation" | "hold";
 export type ScenarioId = "on-time" | "delayed" | "higher-for-longer";
 
 export interface Strategy {
@@ -29,18 +29,23 @@ export interface Strategy {
 export const STRATEGIES: Strategy[] = [
   {
     id: "go-now",
-    name: "Go now (all in)",
+    name: "Change now",
     blurb: "Move to target duration at month 0. Takes the full price effect of both yield rises and falls; carry is the same for every strategy.",
   },
   {
     id: "stagger",
-    name: "Stagger over 12 months",
+    name: "Make four changes",
     blurb: "Move one quarter of the duration gap at months 0, 3, 6 and 9. Spreads the timing of the change without guaranteeing a better outcome.",
   },
   {
     id: "wait-confirmation",
-    name: "Wait for confirmation",
-    blurb: "Keep starting duration through the first monthly yield cut, then move one sixth of the gap in each of the following six months.",
+    name: "Wait for yields to fall",
+    blurb: "After the first monthly yield decline, move one sixth of the gap in each of the following six months.",
+  },
+  {
+    id: "hold",
+    name: "Keep starting duration",
+    blurb: "Keep the starting exposure for all 24 months as a comparison.",
   },
 ];
 
@@ -57,20 +62,20 @@ export interface Scenario {
 const SCENARIO_PATHS: Omit<Scenario, "confirmMonth">[] = [
   {
     id: "on-time",
-    name: "Cuts on time",
-    blurb: "Six monthly yield cuts end in months 7–12 (200bp total); smaller cuts end in months 13–18 (25bp total). There is no modeled price rally before these yield changes occur.",
+    name: "Yields fall in month 7",
+    blurb: "Bond yields fall by 2 percentage points across months 7–12 and by another quarter point across months 13–18.",
     rateChanges: buildOnTime(),
   },
   {
     id: "delayed",
-    name: "Cuts after month 12",
-    blurb: "Yields rise 60bp through month 12, then fall 200bp in six monthly steps ending in months 13–18. Carry may offset some or all of the early price losses.",
+    name: "Yields rise, then fall",
+    blurb: "Bond yields rise 0.60 percentage points through month 12 and then fall 2 points across months 13–18. Carry may offset some or all of the early price losses.",
     rateChanges: buildDelayed(),
   },
   {
     id: "higher-for-longer",
-    name: "No cuts · yields rise",
-    blurb: "Yields rise 45bp over the first 18 months, then stay flat. There is no cut to confirm. Longer duration loses more on price; total return also includes carry.",
+    name: "Yields rise, then hold",
+    blurb: "Bond yields rise 0.45 percentage points over the first 18 months, then stay flat. Longer duration loses more on price. Total return also includes carry.",
     rateChanges: buildHigherForLonger(),
   },
 ];
@@ -176,14 +181,12 @@ export function simulateStrategy(
     points.push({ month: m + 1, duration: dur, monthlyReturn, cumReturn: cum });
   }
 
-  const finalDuration = durationAt(strategy, HORIZON_MONTHS - 1, inputs, scenario);
-
   return {
     strategy: STRATEGIES.find((s) => s.id === strategy)!,
     points,
     totalReturn: cum,
     maxDrawdown: maxDD,
-    finalDuration,
+    finalDuration: points[points.length - 1].duration,
   };
 }
 
@@ -191,6 +194,7 @@ export function simulateStrategy(
  * Returns the portfolio duration in month m under the given strategy.
  * - go-now: target from m=0
  * - stagger: four equal steps at the start of months 0, 3, 6 and 9
+ * - hold: unchanged starting duration
  * - wait-confirmation: observe the first cut, then take six equal monthly steps
  *   starting with the following month; no position uses a future yield change.
  */
@@ -206,6 +210,8 @@ function durationAt(
     return targetDuration;
   }
 
+  if (strategy === "hold") return startDuration;
+
   if (strategy === "stagger") {
     // 4 chunks at months 0, 3, 6, 9; each adds 25% of the gap.
     const gap = targetDuration - startDuration;
@@ -220,7 +226,6 @@ function durationAt(
   return startDuration + (steps / 6) * (targetDuration - startDuration);
 }
 
-/** Convenience: simulate all three strategies under the chosen scenario. */
 export function simulateAll(inputs: Inputs): StrategyResult[] {
   return STRATEGIES.map((s) => simulateStrategy(s.id, inputs));
 }

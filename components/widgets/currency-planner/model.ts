@@ -2,8 +2,8 @@
  * Offline currency-conversion illustration (H6).
  * Rates and bounds are teaching inputs, not observed market prices. Range
  * position and midpoint describe those bounds only; neither is a percentile,
- * a historical median, nor a forecast. The schedule is fixed, not contingent
- * on future exchange-rate movements.
+ * a historical median, nor a forecast. A chosen schedule is fixed across
+ * hypothetical exchange-rate paths.
  */
 export interface Currency {
   code: string;
@@ -33,6 +33,7 @@ export type Strategy = "aggressive" | "staged" | "wait";
 export type RangeBand = "lower" | "middle" | "upper";
 export const MAX_AMOUNT = 10_000_000;
 export const MAX_MONTHS = 18;
+export const MAX_DEADLINE_CHANGE_PCT = 30;
 
 export interface Inputs {
   currencyCode: string;
@@ -40,12 +41,15 @@ export interface Inputs {
   amount: number;
   /** Whole months until the deadline, 1–18 inclusive. */
   monthsToTrip: number;
+  /** Illustrative change in foreign units per USD from now to the deadline. */
+  deadlineChangePct: number;
 }
 
 export const DEFAULT_INPUTS: Inputs = {
   currencyCode: "EUR",
   amount: 5000,
   monthsToTrip: 6,
+  deadlineChangePct: -10,
 };
 
 export interface ScheduleSlice {
@@ -68,7 +72,10 @@ export interface Plan {
   usdCostAtExampleRate: number;
   /** Hypothetical cost at the bounds' midpoint; no reversion is assumed. */
   usdCostAtMidpoint: number;
-  schedule: ScheduleSlice[];
+  deadlineRate: number;
+  usdCostAtDeadline: number;
+  usdCostOfSchedule: number;
+  schedule: (ScheduleSlice & { rate: number; usdCost: number })[];
   advice: string;
 }
 
@@ -117,22 +124,34 @@ export function describeSchedule(schedule: readonly ScheduleSlice[], strategy: S
   return `${shape} The first two slots (now and next month) contain ${openingShare}% of the total, rounded. All units are allocated by month ${schedule.length - 1}, one month before the deadline.`;
 }
 
-export function plan(inputs: Inputs): Plan {
+export function plan(inputs: Inputs, strategy: Strategy = "staged"): Plan {
   const currency = CURRENCIES.find((item) => item.code === inputs.currencyCode);
   if (!currency) throw new RangeError("Unknown currency; no substitute conversion was calculated.");
   const { exampleRate, rangeLow, rangeHigh } = currency;
   if (![exampleRate, rangeLow, rangeHigh].every((value) => Number.isFinite(value) && value > 0) || rangeHigh <= rangeLow) {
     throw new RangeError("Illustrative rates and bounds must be finite, positive and ordered.");
   }
+  if (!Number.isFinite(inputs.deadlineChangePct) || Math.abs(inputs.deadlineChangePct) > MAX_DEADLINE_CHANGE_PCT) {
+    throw new RangeError("Deadline rate change is outside the displayed range.");
+  }
   const rangePosition = (exampleRate - rangeLow) / (rangeHigh - rangeLow);
   const rangeMidpoint = (rangeLow + rangeHigh) / 2;
   const rangeBand: RangeBand = rangePosition >= 2 / 3 ? "upper" : rangePosition <= 1 / 3 ? "lower" : "middle";
-  const strategy: Strategy = rangeBand === "upper" ? "aggressive" : rangeBand === "lower" ? "wait" : "staged";
-  const schedule = buildSchedule(inputs.amount, inputs.monthsToTrip, strategy);
+  const allocations = buildSchedule(inputs.amount, inputs.monthsToTrip, strategy);
+  const rateAt = (month: number) =>
+    exampleRate * (1 + inputs.deadlineChangePct / 100 * month / inputs.monthsToTrip);
+  const deadlineRate = rateAt(inputs.monthsToTrip);
+  const schedule = allocations.map((slice) => {
+    const rate = rateAt(slice.month);
+    return { ...slice, rate, usdCost: slice.units / rate };
+  });
   return {
     currency, exampleRate, rangePosition, rangeMidpoint, rangeBand, strategy,
     usdCostAtExampleRate: inputs.amount / exampleRate,
     usdCostAtMidpoint: inputs.amount / rangeMidpoint,
+    deadlineRate,
+    usdCostAtDeadline: inputs.amount / deadlineRate,
+    usdCostOfSchedule: schedule.reduce((sum, slice) => sum + slice.usdCost, 0),
     schedule,
     advice: describeSchedule(schedule, strategy),
   };

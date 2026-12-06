@@ -19,11 +19,12 @@ describe("duration-stagger model", () => {
       expect(HORIZON_MONTHS).toBe(24);
     });
 
-    it("includes three strategies and three scenarios", () => {
+    it("includes an unchanged strategy alongside the three timing choices", () => {
       expect(STRATEGIES.map((s) => s.id)).toEqual([
         "go-now",
         "stagger",
         "wait-confirmation",
+        "hold",
       ]);
       expect(SCENARIOS.map((s) => s.id)).toEqual([
         "on-time",
@@ -40,7 +41,7 @@ describe("duration-stagger model", () => {
     });
 
     it("findScenario looks up by id", () => {
-      expect(findScenario("on-time")?.name).toBe("Cuts on time");
+      expect(findScenario("on-time")?.name).toBe("Yields fall in month 7");
       expect(findScenario("nope")).toBeUndefined();
     });
   });
@@ -105,13 +106,14 @@ describe("duration-stagger model", () => {
   });
 
   describe("simulateAll()", () => {
-    it("returns exactly three strategy results", () => {
+    it("returns all four strategy results", () => {
       const all = simulateAll(DEFAULT_INPUTS);
-      expect(all).toHaveLength(3);
+      expect(all).toHaveLength(4);
       expect(all.map((r) => r.strategy.id)).toEqual([
         "go-now",
         "stagger",
         "wait-confirmation",
+        "hold",
       ]);
     });
 
@@ -142,15 +144,16 @@ describe("duration-stagger model", () => {
   describe("independently calculated returns and drawdowns", () => {
     it.each([
       // Fixed 9% carry plus each duration schedule's exposure to yield changes.
-      ["on-time", [31.5, 29.5, 133 / 6], [0, 0, 0]],
-      ["delayed", [23, 24.8, 277 / 15], [1.5, 45 / 100.75, 0]],
-      ["higher-for-longer", [4.5, 5.4, 8.1], [0, 0, 0]],
+      ["on-time", [31.5, 29.5, 133 / 6, 13.5], [0, 0, 0, 0]],
+      ["delayed", [23, 24.8, 277 / 15, 11.8], [1.5, 45 / 100.75, 0, 0]],
+      ["higher-for-longer", [4.5, 5.4, 8.1, 8.1], [0, 0, 0, 0]],
     ] as const)("%s defaults have hand-calculated outcomes", (scenarioId, returns, drawdowns) => {
       const results = simulateAll({ ...DEFAULT_INPUTS, scenarioId });
       results.forEach((result, index) => {
         expect(result.totalReturn).toBeCloseTo(returns[index], 10);
         expect(result.maxDrawdown).toBeCloseTo(drawdowns[index], 10);
-        expect(result.finalDuration).toBe(scenarioId === "higher-for-longer" && index === 2 ? 2 : 10);
+        const unchanged = index === 3 || (scenarioId === "higher-for-longer" && index === 2);
+        expect(result.finalDuration).toBe(unchanged ? 2 : 10);
       });
     });
 
@@ -236,6 +239,7 @@ describe("duration-stagger model", () => {
       for (const result of results) expect(result.totalReturn).toBeCloseTo(97.5, 10);
       expect(results[1].points).toEqual(results[0].points);
       expect(results[2].points).toEqual(results[0].points);
+      expect(results[3].points).toEqual(results[0].points);
     });
 
     it("rejects nonfinite and out-of-range model inputs", () => {
@@ -251,10 +255,10 @@ describe("duration-stagger model", () => {
     expect(html).toContain("added without compounding");
     expect(html).toContain("same fixed carry");
     expect(html).toContain("percentage fall from prior peak wealth");
-    expect(html).toContain("first cut is observed at month 7");
-    expect(html).toContain("monthly yield cuts end in months 7–12");
+    expect(html).toContain("first fall at the end of month 7");
+    expect(html).toContain("across months 7–12");
     expect(html.match(/>m24</g)).toHaveLength(2);
     expect(html).not.toContain(">m23<");
-    expect(html.match(/d="M 38 /g)).toHaveLength(4);
+    expect(html.match(/d="M 38 /g)).toHaveLength(5);
   });
 });

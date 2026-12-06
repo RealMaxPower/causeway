@@ -1,13 +1,7 @@
 /**
  * Crypto portfolio sizer (H9).
  *
- * H9's pedagogy: two honest readings of bitcoin coexist:
- *   - tail-risk asset (no cashflow, regulation-killable, 80%-drawdown-prone)
- *   - reserve-asset candidate (fixed supply, network effects, debasement hedge)
- * Sizing differs by an order of magnitude. The discipline is sizing such
- * that the portfolio survives whichever reading turns out to be wrong.
- *
- * Pure compute.
+ * Compare hypothetical returns and variance separately from a portfolio stress.
  */
 
 export interface Inputs {
@@ -25,6 +19,8 @@ export interface Inputs {
   reserveVolPct: number;
   /** Drawdown stress scenario applied to crypto, % (0–100). */
   drawdownPct: number;
+  /** Simultaneous loss on the rest of the portfolio, % (0–100). */
+  restDrawdownPct: number;
   /** Rest-of-portfolio (non-crypto) annualised vol, %. */
   restVolPct: number;
 }
@@ -37,6 +33,7 @@ export const DEFAULT_INPUTS: Inputs = {
   reserveReturnPct: 25,
   reserveVolPct: 70,
   drawdownPct: 80,
+  restDrawdownPct: 0,
   restVolPct: 12,
 };
 
@@ -63,17 +60,19 @@ export interface ReadingResult {
   portfolioVolPct: number;
   /** Expected portfolio return under this reading, %. */
   portfolioReturnPct: number;
-  /** Dollar drawdown if crypto falls by the stress drawdown %. */
-  drawdownDollar: number;
-  /** Drawdown as a % of total portfolio. */
-  drawdownPortfolioPct: number;
 }
 
 export interface Result {
   tail: ReadingResult;
   reserve: ReadingResult;
+  stress: {
+    cryptoLoss: number;
+    otherLoss: number;
+    portfolioLoss: number;
+    portfolioLossPct: number;
+  };
   /** Verdict tone. */
-  verdict: "within-limits" | "risk-concentrated" | "small-allocation" | "large-stress-loss" | "no-portfolio";
+  verdict: "within-limits" | "risk-concentrated" | "large-stress-loss" | "no-portfolio";
   /** One-line explanation of the verdict. */
   explanation: string;
 }
@@ -101,18 +100,12 @@ function computeReading(
   const riskSharePct = totalVar > 0 ? (cryptoVar / totalVar) * 100 : 0;
   const restRiskSharePct = totalVar > 0 ? (restVar / totalVar) * 100 : 0;
 
-  const drawdownDollar = cryptoNav * (inputs.drawdownPct / 100);
-  // The rest of the portfolio is held flat in this isolated stress scenario.
-  const drawdownPortfolioPct = alloc * inputs.drawdownPct;
-
   return {
     expectedDollar,
     riskSharePct,
     restRiskSharePct,
     portfolioVolPct,
     portfolioReturnPct,
-    drawdownDollar,
-    drawdownPortfolioPct,
   };
 }
 
@@ -125,9 +118,16 @@ export function compute(inputs: Inputs): Result {
     inputs.reserveVolPct,
   );
 
-  // Illustrative flags, not calibrated suitability or solvency thresholds.
-  // Use both readings: users can make either one the more volatile scenario.
-  const tailDrawdownPct = tail.drawdownPortfolioPct;
+  const cryptoLossPct = inputs.allocationPct * inputs.drawdownPct / 100;
+  const otherLossPct = (100 - inputs.allocationPct) * inputs.restDrawdownPct / 100;
+  const portfolioLossPct = cryptoLossPct + otherLossPct;
+  const stress = {
+    cryptoLoss: inputs.portfolio * cryptoLossPct / 100,
+    otherLoss: inputs.portfolio * otherLossPct / 100,
+    portfolioLoss: inputs.portfolio * portfolioLossPct / 100,
+    portfolioLossPct,
+  };
+  // Compare both readings against the same illustrative thresholds.
   const maxRiskSharePct = Math.max(tail.riskSharePct, reserve.riskSharePct);
 
   let verdict: Result["verdict"];
@@ -136,21 +136,18 @@ export function compute(inputs: Inputs): Result {
   if (inputs.portfolio === 0) {
     verdict = "no-portfolio";
     explanation = "No portfolio value entered. Dollar outcomes are zero; percentage results describe the hypothetical allocation only.";
-  } else if (tailDrawdownPct > STRESS_LOSS_LIMIT_PCT) {
+  } else if (portfolioLossPct > STRESS_LOSS_LIMIT_PCT) {
     verdict = "large-stress-loss";
-    explanation = `A crypto loss of ${inputs.drawdownPct}% costs ${tailDrawdownPct.toFixed(1)}% of this portfolio if other holdings stay flat. That exceeds this illustration's ${STRESS_LOSS_LIMIT_PCT}% stress-loss flag; whether it is affordable depends on the investor's circumstances.`;
+    explanation = `The chosen shocks produce a ${portfolioLossPct.toFixed(1)}% portfolio loss, above the example's ${STRESS_LOSS_LIMIT_PCT}% flag.`;
   } else if (maxRiskSharePct > RISK_SHARE_LIMIT_PCT) {
     verdict = "risk-concentrated";
     explanation = `Crypto accounts for up to ${maxRiskSharePct.toFixed(1)}% of modelled portfolio variance across the two readings, above this illustration's ${RISK_SHARE_LIMIT_PCT}% concentration flag. This assumes zero correlation with other holdings.`;
-  } else if (inputs.allocationPct < 0.5) {
-    verdict = "small-allocation";
-    explanation = `At ${inputs.allocationPct.toFixed(1)}% allocation, the specified crypto stress costs ${tailDrawdownPct.toFixed(1)}% of the portfolio. The dollar results show how much each return scenario contributes; a small weight can still matter to its owner.`;
   } else {
     verdict = "within-limits";
-    explanation = `The specified crypto stress costs ${tailDrawdownPct.toFixed(1)}% of the portfolio; its largest modelled variance share is ${maxRiskSharePct.toFixed(1)}%. Both are within this illustration's ${STRESS_LOSS_LIMIT_PCT}% loss and ${RISK_SHARE_LIMIT_PCT}% concentration limits. These checks do not establish that an allocation is suitable or losses recoverable.`;
+    explanation = `Loss and crypto's share of variance are within the example's ${STRESS_LOSS_LIMIT_PCT}% loss and ${RISK_SHARE_LIMIT_PCT}% concentration thresholds. What a household can absorb depends on its cash needs and reserves.`;
   }
 
-  return { tail, reserve, verdict, explanation };
+  return { tail, reserve, stress, verdict, explanation };
 }
 
 export function formatMoney(n: number): string {
@@ -169,7 +166,6 @@ export function verdictTone(
   switch (v) {
     case "within-limits":
       return "green";
-    case "small-allocation":
     case "risk-concentrated":
     case "no-portfolio":
       return "gold";
