@@ -15,29 +15,15 @@ import {
   type Inputs,
 } from "./model";
 
-/** Fed inflation target — used as the reference point for debasement-hedge boost. */
+/** The Lab uses 2% as its illustrative inflation reference. */
 const INFLATION_TARGET = 2.0;
-/** Neutral fed-funds reference for the tight-policy drag. */
+/** Illustrative federal funds rate reference used in the Lab. */
 const NEUTRAL_FED_FUNDS = 3.5;
 /** Reserve-asset return boost per 1pp inflation above target (debasement-hedge thesis). */
 const RESERVE_BOOST_PER_PP = 2;
 /** Tail-risk return drag per 1pp fed-funds above neutral (cost-of-capital). */
 const TAIL_DRAG_PER_PP = 3;
 
-/**
- * Crypto portfolio sizer (H9 hero).
- *
- * Two honest readings of bitcoin coexist — tail-risk and reserve-asset.
- * Drag the allocation; the two columns show what the portfolio looks like
- * under each reading. Descriptive flags compare the results with explicit
- * illustrative limits; they do not assess suitability or survivability.
- *
- * Lab-mode reader: when wrapped in a RegimeProvider, the regime shifts the
- * effective return assumptions used by compute(). High inflation strengthens
- * the reserve-asset case (debasement hedge); tight policy weakens the
- * tail-risk case (speculative assets de-rate at higher cost of capital).
- * Outside the provider, behaviour is unchanged.
- */
 export function CryptoSizer() {
   const regime = useRegime();
   const reserveBoost = regime
@@ -50,6 +36,7 @@ export function CryptoSizer() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
   const [followRegime, setFollowRegime] = useState(false);
 
+  const titleId = useId();
   const portfolioId = useId();
   const allocId = useId();
   const tailReturnId = useId();
@@ -57,6 +44,7 @@ export function CryptoSizer() {
   const reserveReturnId = useId();
   const reserveVolId = useId();
   const drawdownId = useId();
+  const otherLossId = useId();
   const followId = useId();
 
   // When "follow" is on, the two return sliders lock to the regime-implied
@@ -92,26 +80,9 @@ export function CryptoSizer() {
         : `${styles.verdict} ${styles.verdictRed}`;
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <span className={styles.headTitle}>
-          Crypto sizer · compare both readings
-          <span
-            style={{
-              marginLeft: 10,
-              padding: "2px 7px",
-              borderRadius: 999,
-              border: "1px solid var(--gold)",
-              color: "var(--gold-deep)",
-              background: "var(--gold-wash)",
-              fontFamily: "var(--cw-mono)",
-              fontSize: 10,
-              letterSpacing: "0.08em",
-            }}
-          >
-            Try the controls
-          </span>
-        </span>
+        <h3 id={titleId} className={styles.headTitle}>Test bitcoin exposure in a portfolio</h3>
       </div>
 
       {regime && (
@@ -166,7 +137,7 @@ export function CryptoSizer() {
           <div className={styles.field}>
             <div className={styles.sliderHead}>
               <label htmlFor={allocId} className={styles.fieldLabel}>
-                Crypto allocation
+                Bitcoin allocation
               </label>
               <span className={styles.sliderValue}>
                 {inputs.allocationPct.toFixed(1)}%
@@ -189,10 +160,10 @@ export function CryptoSizer() {
           <div className={styles.field}>
             <div className={styles.sliderHead}>
               <label htmlFor={drawdownId} className={styles.fieldLabel}>
-                Tail drawdown scenario
+                Bitcoin loss in the stress scenario
               </label>
               <span className={styles.sliderValue}>
-                −{inputs.drawdownPct}%
+                {inputs.drawdownPct}%
               </span>
             </div>
             <input
@@ -207,6 +178,16 @@ export function CryptoSizer() {
               }
               className={styles.range}
             />
+          </div>
+
+          <div className={styles.field}>
+            <div className={styles.sliderHead}>
+              <label htmlFor={otherLossId} className={styles.fieldLabel}>Other holdings loss in the stress scenario</label>
+              <span className={styles.sliderValue}>{inputs.restDrawdownPct}%</span>
+            </div>
+            <input id={otherLossId} type="range" min={0} max={100} step={5}
+              value={inputs.restDrawdownPct} aria-valuetext={inputs.restDrawdownPct + "%"}
+              onChange={(event) => update("restDrawdownPct", event.currentTarget.valueAsNumber)} className={styles.range} />
           </div>
 
           <div className={styles.readingPair}>
@@ -336,98 +317,66 @@ export function CryptoSizer() {
         </div>
 
         <div className={styles.results}>
-          <div className={verdictClass}>
-            Illustration: {result.verdict.replaceAll("-", " ")}
+          <div role="status" aria-label="Portfolio stress result">
+            <div className={verdictClass}>
+              {result.verdict === "no-portfolio" ? "Zero portfolio value"
+                : result.verdict === "large-stress-loss" ? "Stress loss above example threshold"
+                : result.verdict === "risk-concentrated" ? "Variance above example threshold"
+                : "Within example thresholds"}
+            </div>
+            <p className={styles.explanation}>{result.explanation}</p>
+            <dl className={styles.stress}>
+              <div><dt>Loss from bitcoin</dt><dd>{formatMoney(result.stress.cryptoLoss)}</dd></div>
+              <div><dt>Loss from other holdings</dt><dd>{formatMoney(result.stress.otherLoss)}</dd></div>
+              <div><dt>Total portfolio loss</dt><dd>
+                {formatMoney(result.stress.portfolioLoss)} ({result.stress.portfolioLossPct.toFixed(1)}%)
+              </dd></div>
+            </dl>
           </div>
-          <p className={styles.explanation}>{result.explanation}</p>
 
-          <div className={styles.compareTable}>
-            <div className={styles.compareHead}>Metric</div>
-            <div className={`${styles.compareHead} ${styles.compareHeadTail}`}>
-              Tail-risk
-            </div>
-            <div
-              className={`${styles.compareHead} ${styles.compareHeadReserve}`}
-            >
-              Reserve
-            </div>
-
-            <div
-              className={`${styles.compareCell} ${styles.compareCellLabel}`}
-            >
-              Crypto return (1y scenario)
-            </div>
-            <div
-              className={`${styles.compareCell} ${result.tail.expectedDollar < 0 ? styles.compareCellRed : ""}`}
-            >
-              {formatMoney(result.tail.expectedDollar)}
-            </div>
-            <div
-              className={`${styles.compareCell} ${result.reserve.expectedDollar > 0 ? styles.compareCellGreen : ""}`}
-            >
-              {formatMoney(result.reserve.expectedDollar)}
-            </div>
-
-            <div
-              className={`${styles.compareCell} ${styles.compareCellLabel}`}
-            >
-              Portfolio return (1y scenario)
-            </div>
-            <div className={styles.compareCell}>
-              {result.tail.portfolioReturnPct.toFixed(1)}%
-            </div>
-            <div className={styles.compareCell}>
-              {result.reserve.portfolioReturnPct.toFixed(1)}%
-            </div>
-
-            <div
-              className={`${styles.compareCell} ${styles.compareCellLabel}`}
-            >
-              Crypto share of variance
-            </div>
-            <div
-              className={`${styles.compareCell} ${result.tail.riskSharePct > RISK_SHARE_LIMIT_PCT ? styles.compareCellRed : ""}`}
-            >
-              {result.tail.portfolioVolPct > 0 ? `${result.tail.riskSharePct.toFixed(1)}%` : "—"}
-            </div>
-            <div
-              className={`${styles.compareCell} ${result.reserve.riskSharePct > RISK_SHARE_LIMIT_PCT ? styles.compareCellRed : ""}`}
-            >
-              {result.reserve.portfolioVolPct > 0 ? `${result.reserve.riskSharePct.toFixed(1)}%` : "—"}
-            </div>
-
-            <div
-              className={`${styles.compareCell} ${styles.compareCellLabel}`}
-            >
-              Drawdown if BTC −{inputs.drawdownPct}%
-            </div>
-            <div
-              className={`${styles.compareCell} ${styles.compareCellRed}`}
-            >
-              −{result.tail.drawdownPortfolioPct.toFixed(1)}% of port
-            </div>
-            <div
-              className={`${styles.compareCell} ${styles.compareCellRed}`}
-            >
-              −{result.reserve.drawdownPortfolioPct.toFixed(1)}% of port
-            </div>
-          </div>
+          <table className={styles.compareTable}>
+            <caption>One-year return and volatility assumptions</caption>
+            <thead><tr>
+              <th scope="col" className={styles.compareHead}>Metric</th>
+              <th scope="col" className={`${styles.compareHead} ${styles.compareHeadTail}`}>Tail-risk</th>
+              <th scope="col" className={`${styles.compareHead} ${styles.compareHeadReserve}`}>Reserve</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row" className={`${styles.compareCell} ${styles.compareCellLabel}`}>Bitcoin contribution</th>
+                {[result.tail, result.reserve].map((reading, index) => (
+                  <td key={index} className={styles.compareCell}>{formatMoney(reading.expectedDollar)}</td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className={`${styles.compareCell} ${styles.compareCellLabel}`}>Portfolio return</th>
+                <td className={styles.compareCell}>{result.tail.portfolioReturnPct.toFixed(1)}%</td>
+                <td className={styles.compareCell}>{result.reserve.portfolioReturnPct.toFixed(1)}%</td>
+              </tr>
+              <tr>
+                <th scope="row" className={`${styles.compareCell} ${styles.compareCellLabel}`}>Crypto share of variance</th>
+                {[result.tail, result.reserve].map((reading, index) => (
+                  <td key={index} className={`${styles.compareCell} ${reading.riskSharePct > RISK_SHARE_LIMIT_PCT ? styles.compareCellRed : ""}`}>
+                    {reading.portfolioVolPct > 0 ? reading.riskSharePct.toFixed(1) + "%" : "—"}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
       <div className={styles.foot}>
         <span className={styles.footLabel}>Assumptions ▸</span>
         <span>
-          Correlation with other holdings is fixed at zero. Risk share is
-          weighted crypto variance divided by total variance, equivalent to
-          its relative contribution to volatility under this assumption.
-          Other holdings assume {REST_RETURN_PCT}% annual return and {inputs.restVolPct}%
-          volatility; they stay flat in the crypto-only drawdown stress.
-          Returns and regime adjustments are illustrative assumptions. Correlations
-          and simultaneous losses in other assets can change the outcome.
+          The variance comparison assumes zero correlation with other holdings.
+          A share of variance measures contribution to volatility under that assumption.
+          Other holdings assume {REST_RETURN_PCT}% annual return and {inputs.restVolPct}% volatility.
+          The separate stress applies both specified losses at once to their starting weights,
+          with no trading or fees. Returns and Lab adjustments are hypothetical inputs.
         </span>
       </div>
-    </div>
+    </section>
   );
 }
 

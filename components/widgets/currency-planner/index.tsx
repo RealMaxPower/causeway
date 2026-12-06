@@ -7,6 +7,7 @@ import {
   DATA_NOTICE,
   DEFAULT_INPUTS,
   MAX_AMOUNT,
+  MAX_DEADLINE_CHANGE_PCT,
   MAX_MONTHS,
   bandTone,
   formatCurrency,
@@ -14,22 +15,23 @@ import {
   plan,
   strategyLabel,
   type Inputs,
+  type Strategy,
 } from "./model";
 
-/**
- * Currency travel planner (H6 hero).
- *
- * Pick the currency you need + how much + when. The widget plots an
- * illustrative rate within illustrative bounds and shows a fixed schedule.
- * It does not fetch live prices or forecast a future exchange-rate move.
- */
+const strategies: Strategy[] = ["aggressive", "staged", "wait"];
+const rateFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 });
+
 export function CurrencyPlanner() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
+  const [strategy, setStrategy] = useState<Strategy>("staged");
+  const titleId = useId();
   const currencyId = useId();
   const amountId = useId();
   const monthsId = useId();
+  const strategyId = useId();
+  const deadlineId = useId();
 
-  const result = useMemo(() => plan(inputs), [inputs]);
+  const result = useMemo(() => plan(inputs, strategy), [inputs, strategy]);
   const tone = bandTone(result.rangeBand);
   const bandClass =
     tone === "red"
@@ -48,9 +50,9 @@ export function CurrencyPlanner() {
     : difference < 0 ? `${formatUSD(-difference)} less at the example rate` : "Same rounded USD cost";
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <span>Currency travel planner · an illustrative schedule</span>
+        <h3 id={titleId} className={styles.title}>Compare when to buy foreign currency</h3>
         <span className={styles.strategyTag}>
           {inputs.amount === 0 ? "No conversion" : inputs.monthsToTrip === 1 ? "One purchase now" : strategyLabel(result.strategy)}
         </span>
@@ -125,6 +127,22 @@ export function CurrencyPlanner() {
               <span>9 mo</span>
               <span>18 mo</span>
             </div>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={strategyId} className={styles.fieldLabel}>Schedule shape</label>
+            <select id={strategyId} value={strategy} disabled={inputs.monthsToTrip === 1}
+              onChange={(event) => setStrategy(event.currentTarget.value as Strategy)} className={styles.select}>
+              {strategies.map((item) => <option key={item} value={item}>{strategyLabel(item)}</option>)}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <div className={styles.sliderHead}>
+              <label htmlFor={deadlineId} className={styles.fieldLabel}>Change in foreign units per USD by deadline</label>
+              <span className={styles.sliderValue}>{inputs.deadlineChangePct > 0 ? "+" : ""}{inputs.deadlineChangePct}%</span>
+            </div>
+            <input id={deadlineId} type="range" min={-MAX_DEADLINE_CHANGE_PCT} max={MAX_DEADLINE_CHANGE_PCT} step={1}
+              value={inputs.deadlineChangePct} aria-valuetext={inputs.deadlineChangePct + "%"}
+              onChange={(event) => update("deadlineChangePct", event.currentTarget.valueAsNumber)} className={styles.range} />
           </div>
         </div>
 
@@ -202,6 +220,15 @@ export function CurrencyPlanner() {
         </div>
       </div>
 
+      <div className={styles.pathCosts} role="status" aria-label="USD cost across schedules">
+        <p>The deadline rate is {rateFormat.format(result.deadlineRate)} {inputs.currencyCode} per USD in this path.</p>
+        <dl>
+          <div><dt>Buy all now</dt><dd>{formatUSD(result.usdCostAtExampleRate)}</dd></div>
+          <div><dt>Use the chosen schedule</dt><dd>{formatUSD(result.usdCostOfSchedule)}</dd></div>
+          <div><dt>Buy all at deadline</dt><dd>{formatUSD(result.usdCostAtDeadline)}</dd></div>
+        </dl>
+      </div>
+
       <div className={styles.schedule}>
         <div className={styles.scheduleHead}>
           <span>Example monthly allocations ({inputs.currencyCode})</span>
@@ -219,6 +246,7 @@ export function CurrencyPlanner() {
               <div className={styles.scheduleShare}>
                 ≈{(s.share * 100).toFixed(1)}%
               </div>
+              <div className={styles.scheduleShare}>{formatUSD(s.usdCost)}</div>
               <div className={styles.scheduleBarWrap}>
                 <div
                   className={styles.scheduleBar}
@@ -236,12 +264,11 @@ export function CurrencyPlanner() {
       </div>
 
       <div className={styles.foot}>
-        This example uses earlier purchases in the upper third of the range,
-        later purchases in the lower third, and even purchases in the middle.
-        Allocations use whole foreign-currency units; displayed shares are rounded.
-        The range midpoint is not a historical median or a forecast.
-        Costs exclude fees and conversion spreads. Check provider quotes before converting.
+        The rate moves in equal monthly steps from the example rate to the deadline rate.
+        The chosen schedule stays fixed along that path. Allocations use whole foreign-currency units.
+        Shares and monthly dollar costs are rounded, so displayed costs can differ from the total by a few cents.
+        The range midpoint is not a historical median or a forecast. Costs exclude fees, spreads and interest.
       </div>
-    </div>
+    </section>
   );
 }

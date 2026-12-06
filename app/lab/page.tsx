@@ -138,10 +138,10 @@ export default function LabPage() {
             className="text-sm text-ink-3 leading-relaxed max-w-2xl mt-4 mb-8"
             style={{ fontFamily: "var(--cw-serif)" }}
           >
-            The two widgets below couple to the regime&apos;s inflation and
-            unemployment axes. Regime-assets snaps to one of four canonical
-            quadrants; crypto-sizer shifts its return assumptions to reflect
-            the implied debasement and cost-of-capital picture.
+            The stock-and-bond comparison uses the Lab&apos;s inflation and
+            unemployment levels. The bitcoin exercise uses inflation and
+            the federal funds rate to adjust its illustrative one-year returns.
+            Set the losses for the portfolio stress separately.
           </p>
 
           <div className="grid grid-cols-1 gap-10">

@@ -14,21 +14,13 @@ import {
   type StrategyResult,
 } from "./model";
 
-/**
- * Duration stagger simulator (H8 hero).
- *
- * Pick a rate scenario (cuts on time / delayed / higher-for-longer), set
- * a starting and target duration, and compare three strategies side-by-side:
- * go-now (all in), stagger (4 chunks over 12 months), wait-for-confirmation
- * (hold short until cuts confirm). Outputs total return, max drawdown, and
- * final duration for each.
- */
 export function DurationStagger() {
   const [inputs, setInputs] = useState<Inputs>(DEFAULT_INPUTS);
 
   const startId = useId();
   const targetId = useId();
   const carryId = useId();
+  const titleId = useId();
 
   const scenario = findScenario(inputs.scenarioId);
   const results = useMemo(() => simulateAll(inputs), [inputs]);
@@ -44,21 +36,13 @@ export function DurationStagger() {
     setInputs((p) => ({ ...p, scenarioId: id }));
   }
 
-  // Find the best total-return strategy (for the gold "best" pip).
-  const bestIdx = results.reduce(
-    (bestI, r, i) => (r.totalReturn > results[bestI].totalReturn ? i : bestI),
-    0,
-  );
-
   return (
-    <div className={styles.widget}>
-      <div className={styles.head}>
-        Duration stagger · three strategies, one rate scenario
-      </div>
+    <section className={styles.widget} aria-labelledby={titleId}>
+      <h3 id={titleId} className={styles.head}>Compare four bond-duration choices</h3>
 
       <div className={styles.controls}>
         <div className={styles.controlGroup}>
-          <div className={styles.controlLabel}>Rate scenario</div>
+          <div className={styles.controlLabel}>Bond-yield path</div>
           <div className={styles.scenarioRow}>
             {SCENARIOS.map((s) => (
               <button
@@ -138,8 +122,8 @@ export function DurationStagger() {
         <div className={styles.blurb}>
           {scenario.blurb}{" "}
           {scenario.confirmMonth === null
-            ? "The wait strategy keeps its starting duration throughout."
-            : `The first cut is observed at month ${scenario.confirmMonth}; the wait strategy then takes six monthly steps toward its target.`}
+            ? "The wait schedule keeps its starting duration throughout."
+            : `Bond yields first fall at the end of month ${scenario.confirmMonth}. The waiting schedule starts changing duration the next month.`}
         </div>
       )}
 
@@ -153,36 +137,10 @@ export function DurationStagger() {
         </div>
         <div>
           <div className={styles.chartHead}>
-            <span>Additive cumulative return (%) · all three strategies</span>
+            <span>Additive cumulative return (%)</span>
             <span style={{ color: "var(--ink-3)" }}>24 months →</span>
           </div>
           <ReturnChart results={results} />
-          <div className={styles.legend}>
-            <span>
-              <span
-                className={styles.legendDot}
-                style={{ background: "var(--cw-red)" }}
-                aria-hidden
-              />
-              Go now
-            </span>
-            <span>
-              <span
-                className={styles.legendDot}
-                style={{ background: "var(--gold-deep)" }}
-                aria-hidden
-              />
-              Stagger
-            </span>
-            <span>
-              <span
-                className={styles.legendDot}
-                style={{ background: "var(--cw-blue)" }}
-                aria-hidden
-              />
-              Wait for confirmation
-            </span>
-          </div>
         </div>
       </div>
 
@@ -196,19 +154,18 @@ export function DurationStagger() {
       />
 
       <div className={styles.results}>
-        <div className={styles.resultsHead}>
-          Outcomes · 24-month horizon under the chosen scenario
-        </div>
-        <div className={styles.resultsTable}>
-          <div className={styles.resultsCellHead}>Strategy</div>
-          <div className={styles.resultsCellHead}>Additive return</div>
-          <div className={styles.resultsCellHead}>Max drawdown (% of peak)</div>
-          <div className={styles.resultsCellHead}>Final duration</div>
-
-          {results.map((r, i) => (
-            <ResultRow key={r.strategy.id} result={r} isBest={i === bestIdx} />
-          ))}
-        </div>
+        <table className={styles.resultsTable}>
+          <caption className={styles.resultsHead}>Outcomes over 24 months</caption>
+          <thead><tr>
+            <th scope="col" className={styles.resultsCellHead}>Schedule</th>
+            <th scope="col" className={styles.resultsCellHead}>Additive return</th>
+            <th scope="col" className={styles.resultsCellHead}>Max drawdown</th>
+            <th scope="col" className={styles.resultsCellHead}>Final duration</th>
+          </tr></thead>
+          <tbody>
+            {results.map((result) => <ResultRow key={result.strategy.id} result={result} />)}
+          </tbody>
+        </table>
       </div>
 
       <div className={styles.foot}>
@@ -224,40 +181,19 @@ export function DurationStagger() {
           guarantee the best return or the smallest loss.
         </span>
       </div>
-    </div>
+    </section>
   );
 }
 
-interface ResultRowProps {
-  result: StrategyResult;
-  isBest: boolean;
-}
-
-function ResultRow({ result, isBest }: ResultRowProps) {
+function ResultRow({ result }: { result: StrategyResult }) {
   const ret = result.totalReturn;
-  const retClass =
-    ret >= 0
-      ? `${styles.resultsCell} ${styles.resultsCellGreen}`
-      : `${styles.resultsCell} ${styles.resultsCellRed}`;
-  const labelClass = isBest
-    ? `${styles.resultsCell} ${styles.resultsCellLabel} ${styles.resultsCellLabelBest}`
-    : `${styles.resultsCell} ${styles.resultsCellLabel}`;
+  const tone = ret >= 0 ? styles.resultsCellGreen : styles.resultsCellRed;
   return (
-    <>
-      <div className={labelClass}>
-        {result.strategy.name}
-        {isBest && <span className={styles.bestPip}>best</span>}
-      </div>
-      <div className={retClass}>
-        {ret > 0 ? "+" : ""}
-        {ret.toFixed(1)}%
-      </div>
-      <div className={`${styles.resultsCell} ${styles.resultsCellRed}`}>
-        {result.maxDrawdown > 0 ? "−" : ""}{result.maxDrawdown.toFixed(1)}%
-      </div>
-      <div className={`${styles.resultsCell} ${styles.resultsCellInk}`}>
-        {result.finalDuration.toFixed(1)}y
-      </div>
-    </>
+    <tr>
+      <th scope="row" className={`${styles.resultsCell} ${styles.resultsCellLabel}`}>{result.strategy.name}</th>
+      <td className={`${styles.resultsCell} ${tone}`}>{ret > 0 ? "+" : ""}{ret.toFixed(1)}%</td>
+      <td className={styles.resultsCell}>{result.maxDrawdown.toFixed(1)}%</td>
+      <td className={styles.resultsCell}>{result.finalDuration.toFixed(1)}y</td>
+    </tr>
   );
 }
