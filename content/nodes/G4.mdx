@@ -1,172 +1,76 @@
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
+import { AiWork } from "@/components/widgets/ai-work";
 
 export const meta = {
   heroClaim: {
-    lbl: "The live debate",
-    text: "Credible economists put the net employment effect of AI anywhere from a mild productivity boost to a civilization-defining labor shock. The direction (some substitution will happen) is agreed; everything else — magnitude, distribution, speed — is wide open.",
-    sub: "On a question this contested, the honest framing is personal hedging, not personal betting.",
+    lbl: "Tasks, hours, and jobs",
+    text: "AI can reduce the time needed for a task. What happens to jobs depends on who performs the remaining work, how much demand changes, and how employers organize the work.",
   },
+  relatedNodes: ["G3", "H4", "C1"],
+  reviewedOn: "2026-12-06",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        The honest answer about AI and labor: nobody knows. The dishonest
-        answers come from anyone with a confident number. Track G holds the
-        disagreement up to the light instead of resolving it.
-      </L1QA>
-      <L1QA question="Why should I care?">
-        Decisions about career, education, and skill investment depend on
-        beliefs about which way the AI wave runs. The right strategy under
-        uncertainty isn&apos;t paralysis — it&apos;s hedging: build skills
-        in both the substitutable and complementary layers, and watch where
-        the data lands over the next five years.
-      </L1QA>
+      <L1QA question="What is it?">Jobs contain several tasks. An AI assistant can draft a reply that someone checks and sends. A system can also take over some replies and leave workers with the exceptions.</L1QA>
+      <L1QA question="Why should I care?">Getting more done in an hour can change what gets hired, taught, or paid for. Whether an employer needs fewer hours also depends on how much work customers want done.</L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 18, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 12 }}>
-        Where the disagreement lives
-      </div>
-      <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr auto", gap: "10px 16px", fontFamily: "var(--cw-serif)" }}>
-        <dt style={{ color: "var(--ink-2)" }}>Direction (substitution real)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-green)", fontFamily: "var(--cw-mono)" }}>broad agreement</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Magnitude (% jobs affected)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>10–80% (!)</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Speed (years to transition)</dt>
-        <dd style={{ margin: 0, color: "var(--ink)", fontFamily: "var(--cw-mono)" }}>5–25</dd>
-        <dt style={{ color: "var(--ink-2)" }}>Distribution (who gains)</dt>
-        <dd style={{ margin: 0, color: "var(--cw-red)", fontFamily: "var(--cw-mono)" }}>highly contested</dd>
+    <div>
+      <h3>Keep three measures separate</h3>
+      <dl>
+        <dt>Task exposure</dt><dd>How much of the work a tool could help with or take over.</dd>
+        <dt>Productivity</dt><dd>Useful output per unit of input, such as resolved cases per paid hour.</dd>
+        <dt>Employment</dt><dd>The number of people employed. Employers can also adjust hours, hiring, or pay.</dd>
       </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="What we know, what we don't, what to do anyway">
+  <L2 title="Compare tasks, demand, and labor hours">
     <L2Grid>
-      <L2Step num="01" title="What we know">
-        <p className="lede">
-          We&apos;re inside the change. The honest position is uncertainty
-          about magnitudes, with strong priors about direction.
-        </p>
-        <p>
-          AI substitutes for some cognitive tasks (writing, coding, analysis,
-          customer service). It complements others. The substitution is
-          happening faster than most prior automation waves; the
-          complementation is also faster. Both forces are real and visible
-          in 2026 data.
-        </p>
+      <L2Step num="01" title="Change one part of a job">
+        <p className="lede">Start with <strong>Automate routine requests</strong> and the same number of cases. The tool substitutes for people on some routine replies. Agents still handle unusual problems and correct mistakes. The team can spend some of the time saved on those tasks.</p>
       </L2Step>
-
-      <L2Step num="02" title="What we don't know">
-        <p>
-          The net employment effect, the distribution of gains, the
-          transition speed. Estimates from credible economists span
-          &quot;mild productivity boost&quot; to &quot;civilization-defining
-          shift,&quot; often citing the same data. The spread is genuinely
-          this wide — and pretending otherwise costs trust.
-        </p>
+      <L2Step num="02" title="Ask who checks the work">
+        <p>Choose <strong>Help agents draft replies</strong>. The tool complements the agent by proposing a draft while the agent retains responsibility for the response. Compare the time saved on drafting with the time spent checking it. Count cases that stay resolved alongside speed. <Cite id="ai-work-support-2025" /></p>
       </L2Step>
-
-      <L2Step num="03" title="The dishonest answers are the confident ones">
-        <p>
-          <strong>The dishonest answers are the confident ones.</strong>
-          {" "}Track G holds the disagreement up rather than resolving it.
-          Personal positioning under this kind of uncertainty should hedge,
-          not bet — and the hedge has an asymmetric upside.
-        </p>
+      <L2Step num="03" title="Change the number of customers">
+        <p>Keep the drafting tool and select <strong>More cases</strong>. Cases may still take less time each while the firm uses those savings to handle more demand. To infer staffing, compare changes in the total number of cases, checking time, and paid hours. To infer pay, examine actual wages and how the employer shares gains.</p>
       </L2Step>
-
-      <Callout
-        title="If you can build the AI-as-tool layer, the upside is asymmetric."
-        link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}
-      >
-        <p>
-          If you can build skill in the AI-as-tool layer (using it to do
-          more), you have asymmetric upside. If your job is the
-          substitutable layer (the same task done many times),
-          the downside risk is real and you should plan for it. The skill
-          is being on the complement side of the equation.
-        </p>
+      <Callout title="Find out how junior workers learn" link={{ to: "/nodes/H4", text: "H4 · Career, by sector cyclicality" }}>
+        <p>When comparing roles, ask which tasks the employer has automated and which tasks new hires still get to practice. Look for who reviews work, how staff get feedback, and what responsibilities lead to the next role.</p>
       </Callout>
     </L2Grid>
+    <AiWork />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="History, debate, sources">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "frey-osborne-future-of-employment-2013",
-            "acemoglu-restrepo-tasks-automation-2022",
-            "brynjolfsson-productivity-jcurve-2019",
-            "korinek-ai-economic-growth",
-          ]}
-        />
-      }
-    >
-      <h3>Every prior automation wave told us not to worry</h3>
-      <p>
-        Every prior automation wave produced doomsday predictions and net
-        job creation; we don&apos;t know if AI fits the same pattern or
-        breaks it. The cotton gin (1793), Luddites (1810s), automation
-        panic of the 1960s, internet (1990s) all featured similar
-        arguments. The base rate says: panic was wrong. The honest answer
-        says: the base rate may not apply when the substitute is cognitive
-        labor at this speed.
-      </p>
-
-      <Debate question="Same pattern as prior waves — or this time different?">
-        <DebateSide side="mainstream" who="● Net positive">
-          <p>
-            Same as prior automation. Productivity gains create new
-            categories. Transition pain real but temporary. Acemoglu and
-            Restrepo&apos;s tasks framework leans this direction at most
-            time horizons.
-          </p>
+  <L3 title="Read productivity, hours, and hiring as separate evidence">
+    <L3Grid sources={<Sources ids={["ai-work-support-2025", "ai-denmark-hours-2026", "ai-entry-hiring-2026"]} />}>
+      <h3>A customer support rollout measured cases per hour</h3>
+      <p>Brynjolfsson, Li, and Raymond studied the introduction of a tool that suggested responses to 5,172 support agents. In the published 2025 study, access raised issues resolved per hour by 15% on average. Less experienced agents gained more, and experienced agents saw smaller speed gains with some loss of quality. These are outcomes from one workplace using one tool. <Cite id="ai-work-support-2025" /></p>
+      <h3>Look for changes at the hiring margin</h3>
+      <p>A firm can offer its current employees the same paid hours and hire fewer new people. A study of average hours among existing workers and a study of entry-level hiring can therefore return different signals. It matters whether researchers observe who actually adopted a tool or use the tasks in an occupation to estimate exposure.</p>
+      <Debate question="What early changes do labor records show?">
+        <DebateSide side="mainstream" who="Humlum and Vestergaard · Danish earnings and hours">
+          <p>The March 2026 revision links chatbot adoption surveys to Danish labor records. The authors find changes in what people do at work and estimate little change in earnings or recorded hours in the occupations they studied. Their estimates rule out effects larger than 2% on those outcomes two years after ChatGPT launched. <Cite id="ai-denmark-hours-2026" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Different">
-          <p>
-            This wave is faster and broader. Cognitive work is most of
-            developed-economy employment; substitution is much wider than
-            prior waves. The transition&apos;s political feasibility, not
-            just its economic logic, is the real question.
-          </p>
+        <DebateSide side="heterodox" who="Brynjolfsson, Chandar, and Chen · U.S. entry-level hiring">
+          <p>The August 2026 revision tracks U.S. payroll data through June 2026. It finds that employment for workers aged 22–25 in more exposed occupations lagged employment for their less exposed peers, mainly through slower hiring. The authors report a descriptive pattern. Differences that predate AI adoption make the size of any causal effect uncertain. <Cite id="ai-entry-hiring-2026" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>What honest analysis says, in 2026</h3>
-      <p>
-        The honest answer is: real productivity gains in narrow domains
-        (coding, writing, analysis, customer service); real displacement
-        in those domains too; net employment effect not yet visible at
-        aggregate scale; distribution of gains skewed toward
-        capital-and-skill owners. None of these is yet a confident
-        prediction; all are observable trends. Stay close to the data, not
-        to the louder commentators.
-      </p>
-
       <Check
-        question="A commentator predicts that AI will eliminate 40% of white-collar jobs within ten years. How should Track G have you read this?"
+        assessmentKey="task-mix-v2"
+        question="A translation firm uses AI to produce first drafts faster. Total orders rise and people still check every draft. What evidence would best tell you whether the firm now needs fewer staff hours?"
         options={[
-          {
-            label: "Take it seriously and reposition immediately — the prediction's specificity suggests careful modeling.",
-            explain: "Specificity isn't evidence of rigor; in genuinely uncertain domains, confident numbers are usually evidence of the opposite. Nobody has the data to make this prediction with that precision."
-          },
-          {
-            label: "Dismiss it as alarmism — past automation predictions consistently overstated displacement.",
-            explain: "Track G doesn't take the dismissive position either. The honest answer is the framework can't yet support either confident prediction; observable trends matter, but so does humility about timing and magnitude."
-          },
-          {
-            label: "The number is dishonest by construction — no one has the data to make that prediction with that precision. Focus on observable trends (sector-level adoption, task composition shifts, wage premia) rather than aggregate forecasts.",
-            correct: true,
-            explain: "Right. The honest position is the trends are real and worth tracking; the specific numbers are a marketing exercise. Anyone selling you a precise displacement figure is selling something."
-          }
+          { label: "Compare how many orders it completes and the total staff hours that go into drafting and checking.", correct: true, explain: "Both the number of orders and the paid time needed for each order affect total labor hours." },
+          { label: "Use the minutes saved on each first draft to estimate the percentage drop in total staff hours.", explain: "That calculation leaves out checking time and the increase in orders." },
+          { label: "Compare pay before and after adoption to measure the number of hours the firm needs.", explain: "Pay can change for many reasons. Total staff hours measure labor input more directly." },
         ]}
-        seeAlso={{ href: "/nodes/G4?l=2", label: "the trends-vs-predictions breakdown in L2" }}
+        seeAlso={{ href: "/nodes/G4?l=2", label: "change the number of customer cases" }}
       />
     </L3Grid>
   </L3>
