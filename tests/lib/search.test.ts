@@ -139,6 +139,9 @@ describe("searchNodes", () => {
       ["G1", "retained corporate earnings"],
       ["G2", "wholesale electricity"],
       ["G3", "census base"],
+      ["G4", "resolved cases"],
+      ["G5", "reserve quality"],
+      ["G6", "washing machines"],
     ])("indexes the body of %s for %s", (id, query) => {
       const hit = searchNodes(query, 44).find((result) => result.node?.id === id);
       expect(hit?.matchedField).toBe("body");

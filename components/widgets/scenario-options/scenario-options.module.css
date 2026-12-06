@@ -1,0 +1,46 @@
+.fieldset {
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fieldset legend {
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--gold-deep);
+}
+
+.option:has(input:checked) {
+  border-color: var(--gold-deep);
+  box-shadow: inset 0 0 0 1px var(--gold-deep);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 2px;
+}
