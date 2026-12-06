@@ -33,10 +33,8 @@ test.describe("Mobile viewport", () => {
 
   test("H1 page loads and renders the regime composer", async ({ page }) => {
     await page.goto("/nodes/H1?l=2");
-    // The widget renders the "Try the controls" badge we added.
-    await expect(page.getByText(/Try the controls/i).first()).toBeVisible();
-    // Slider controls are present and reachable.
-    const inflationSlider = page.locator('input[type="range"]').first();
+    const widget = page.getByRole("region", { name: "Regime composer" });
+    const inflationSlider = widget.getByRole("slider", { name: "Inflation · CPI YoY" });
     await expect(inflationSlider).toBeVisible();
   });
 

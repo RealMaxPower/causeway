@@ -12,6 +12,7 @@ describe("regime-composer single-period scenarios", () => {
     expect(result).not.toHaveProperty("confirming");
     expect(result).not.toHaveProperty("confidence");
     for (const axis of result.axes) {
+      expect(axis.comparison).toBeUndefined();
       expect(axis).not.toHaveProperty("confirms");
       expect(axis).not.toHaveProperty("trend");
       expect(axis.verdict).not.toMatch(/trending|disinflating|complete|post-restrictive|turning point/i);
@@ -69,6 +70,26 @@ describe("regime-composer single-period scenarios", () => {
     expect(labor.level.reference).toContain("4.5–5.5%");
     expect(labor.level.reference).toContain("not an estimate of full employment");
     expect(credit.level.reference).toContain("positive means net tightening; negative means net easing");
+  });
+});
+
+describe("regime-composer paired illustrations", () => {
+  it("keeps credit tightening when the positive balance falls", () => {
+    const earlier = { inflation: 11, fedFunds: 11, unemployment: 6, sloos: 30 };
+    const later = { inflation: 8, fedFunds: 2.5, unemployment: 3.6, sloos: 25 };
+    const { axes, headline } = compose(later, earlier);
+    expect(headline).toBe("Two hypothetical snapshots");
+    expect(axes[0].comparison).toEqual({ earlier: 11, points: -3 });
+    expect(axes[2].comparison?.points).toBeCloseTo(-2.4);
+    expect(axes[3].comparison).toEqual({ earlier: 30, points: -5 });
+    expect(axes[3].verdict).toBe("Banks report net tightening.");
+  });
+
+  it("distinguishes equal levels with a supplied comparison from missing levels", () => {
+    expect(compose(DEFAULT_INPUTS, DEFAULT_INPUTS).axes.every(
+      (axis) => axis.comparison?.points === 0,
+    )).toBe(true);
+    expect(compose(DEFAULT_INPUTS).axes.every((axis) => axis.comparison === undefined)).toBe(true);
   });
 });
 

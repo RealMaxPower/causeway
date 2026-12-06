@@ -1,405 +1,183 @@
 "use client";
 
-import { useState, useMemo, useId } from "react";
+import { useId, useMemo, useState } from "react";
+import { ChartData } from "@/components/widgets/chart-data";
 import styles from "./rent-vs-own.module.css";
-import {
-  PRESETS,
-  formatMoney,
-  simulateH3,
-  type ScenarioInputs,
-} from "./model";
+import { PRESETS, formatMoney, simulateH3, type ScenarioInputs, type YearPoint } from "./model";
 
-const W = 520;
-const H = 280;
-const PAD = 50;
-
-interface SliderProps {
+interface Field {
+  key: keyof ScenarioInputs;
   label: string;
-  v: number;
-  setV: (n: number) => void;
   min: number;
   max: number;
   step: number;
-  fmt: (n: number) => string;
-  tone?: "gold" | "own" | "mkt" | "rent";
+  format?: (value: number) => string;
 }
 
-function Slider({ label, v, setV, min, max, step, fmt, tone = "gold" }: SliderProps) {
-  const valueClass =
-    tone === "own"
-      ? styles.sliderValueOwn
-      : tone === "mkt"
-        ? styles.sliderValueMkt
-        : tone === "rent"
-          ? styles.sliderValueRent
-          : styles.sliderValue;
-  const rangeClass =
-    tone === "own"
-      ? styles.rangeOwn
-      : tone === "mkt"
-        ? styles.rangeMkt
-        : tone === "rent"
-          ? styles.rangeRent
-          : styles.range;
+const CORE_FIELDS: readonly Field[] = [
+  { key: "price", label: "Purchase price", min: 150, max: 1500, step: 25, format: (v) => formatMoney(v * 1000) },
+  { key: "dp", label: "Down payment", min: 0, max: 50, step: 5 },
+  { key: "mortRate", label: "Fixed rate at purchase", min: 0, max: 10, step: 0.25 },
+  { key: "rent", label: "Monthly rent for a comparable home", min: 1000, max: 6000, step: 100, format: (v) => "$" + v },
+  { key: "years", label: "Years held", min: 1, max: 30, step: 1, format: (v) => v + (v === 1 ? " year" : " years") },
+];
+
+const ASSUMPTION_FIELDS: readonly Field[] = [
+  { key: "buyCostPct", label: "Buyer closing costs (% of purchase price)", min: 0, max: 10, step: 0.5 },
+  { key: "carryCostPct", label: "Annual owner costs (% of purchase price)", min: 0, max: 8, step: 0.1 },
+  { key: "saleCostPct", label: "Selling costs (% of sale price)", min: 0, max: 12, step: 0.5 },
+  { key: "hpiGrow", label: "Annual home price growth", min: -5, max: 8, step: 0.25 },
+  { key: "rentGrow", label: "Annual rent growth", min: -2, max: 8, step: 0.25 },
+  { key: "mktRet", label: "Annual investment return", min: -5, max: 12, step: 0.25 },
+];
+
+const RATE_FIELD: Field = { key: "mktRate", label: "Comparison rate at the selected year", min: 0, max: 10, step: 0.25 };
+const percent = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+
+function Slider({ field, value, onChange }: { field: Field; value: number; onChange: (v: number) => void }) {
   const id = useId();
+  const formatted = (field.format ?? percent)(value);
+
   return (
-    <div className={styles.sliderGroup}>
-      <div className={styles.sliderHead}>
-        <label htmlFor={id} className={styles.sliderLabel}>
-          {label}
-        </label>
-        <span className={valueClass}>{fmt(v)}</span>
+    <div className={styles.field}>
+      <div className={styles.fieldLabel}>
+        <label htmlFor={id}>{field.label}</label>
+        <span>{formatted}</span>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={v}
-        onChange={(e) => setV(parseFloat(e.target.value))}
-        className={rangeClass}
-      />
+      <input id={id} type="range" min={field.min} max={field.max} step={field.step}
+        value={value} aria-valuetext={formatted} onChange={(event) => onChange(Number(event.target.value))} />
     </div>
   );
 }
 
-/**
- * Rent-vs-own — the H3 hero widget. 9 inputs, 5 historical presets, line
- * chart of cumulative net wealth for owner vs renter over the holding
- * period. Plus the headline mortgage-embedded-value readout that makes the
- * "your fixed-rate loan is itself an asset" insight visible.
- *
- * Pure state. The simulation is a pure function in model.ts.
- */
-export function RentVsOwn() {
-  const p0 = PRESETS[0];
-  const [presetName, setPresetName] = useState<string>(p0.name);
-  const [inputs, setInputs] = useState<ScenarioInputs>({
-    price: p0.price,
-    dp: p0.dp,
-    mortRate: p0.mortRate,
-    mktRate: p0.mktRate,
-    rent: p0.rent,
-    hpiGrow: p0.hpiGrow,
-    rentGrow: p0.rentGrow,
-    mktRet: p0.mktRet,
-    years: p0.years,
-  });
-
-  function applyPreset(name: string) {
-    const p = PRESETS.find((x) => x.name === name);
-    if (!p) return;
-    setPresetName(name);
-    setInputs({
-      price: p.price,
-      dp: p.dp,
-      mortRate: p.mortRate,
-      mktRate: p.mktRate,
-      rent: p.rent,
-      hpiGrow: p.hpiGrow,
-      rentGrow: p.rentGrow,
-      mktRet: p.mktRet,
-      years: p.years,
-    });
-  }
-
-  function update<K extends keyof ScenarioInputs>(key: K, value: number) {
-    setInputs((prev) => ({ ...prev, [key]: value }));
-    setPresetName(""); // dirty: no preset active any more
-  }
-
-  const sim = useMemo(() => simulateH3(inputs), [inputs]);
-  const final = sim.path[sim.path.length - 1];
-  const ownWins = final.ownNet - final.rentNet;
-
-  const maxVal = Math.max(...sim.path.flatMap((p) => [p.ownNet, p.rentNet]), 100000);
-  const minVal = Math.min(...sim.path.flatMap((p) => [p.ownNet, p.rentNet]), 0);
-  const xFor = (yr: number) =>
-    PAD + ((yr - 1) / Math.max(1, inputs.years - 1)) * (W - 2 * PAD);
-  const yFor = (v: number) =>
-    H - PAD - ((v - minVal) / (maxVal - minVal)) * (H - 2 * PAD);
-  const ownPath = sim.path
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${xFor(pt.y)} ${yFor(pt.ownNet)}`)
-    .join(" ");
-  const rentPath = sim.path
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${xFor(pt.y)} ${yFor(pt.rentNet)}`)
-    .join(" ");
-
-  const activeNote = presetName
-    ? PRESETS.find((p) => p.name === presetName)?.note ?? ""
-    : "Custom scenario — adjust inputs to see how each lever changes the outcome.";
+function WealthChart({ path }: { path: YearPoint[] }) {
+  const width = 520;
+  const height = 235;
+  const pad = 46;
+  const years = path.length;
+  const values = path.flatMap((point) => [point.ownNet, point.rentNet]);
+  const min = Math.min(0, ...values);
+  const max = Math.max(1, ...values);
+  const x = (year: number) => pad + (year - 1) / Math.max(1, years - 1) * (width - 2 * pad);
+  const y = (wealth: number) => height - pad - (wealth - min) / (max - min) * (height - 2 * pad);
+  const line = (key: "ownNet" | "rentNet") => path.map((point) => x(point.y) + "," + y(point[key])).join(" ");
+  const final = path[years - 1];
 
   return (
-    <div className={styles.widget}>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Ending wealth by year in dollars">
+      {[min, (min + max) / 2, max].map((value) => (
+        <g key={value}>
+          <line x1={pad} x2={width - pad} y1={y(value)} y2={y(value)} stroke="var(--rule-strong)" />
+          <text x={pad - 5} y={y(value) + 4} textAnchor="end" fill="var(--ink-2)" fontSize="12">{formatMoney(value)}</text>
+        </g>
+      ))}
+      {[...new Set([1, Math.ceil(years / 2), years])].map((year) => (
+        <text key={year} x={x(year)} y={height - pad + 17} textAnchor="middle" fill="var(--ink-2)" fontSize="12">
+          {year}
+        </text>
+      ))}
+      <text x={width / 2} y={height - 5} textAnchor="middle" fill="var(--ink-2)" fontSize="12">Years held</text>
+      <polyline points={line("ownNet")} stroke="var(--cw-green)" strokeWidth="2.5" fill="none" />
+      <polyline points={line("rentNet")} stroke="var(--cw-blue)" strokeWidth="2.5" strokeDasharray="5 3" fill="none" />
+      <circle cx={x(final.y)} cy={y(final.ownNet)} r="3" fill="var(--cw-green)" />
+      <circle cx={x(final.y)} cy={y(final.rentNet)} r="3" fill="var(--cw-blue)" />
+    </svg>
+  );
+}
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+export function RentVsOwn() {
+  const titleId = useId();
+  const [preset, setPreset] = useState<string>(PRESETS[0].name);
+  const [inputs, setInputs] = useState<ScenarioInputs>(PRESETS[0]);
+  const sim = useMemo(() => simulateH3(inputs), [inputs]);
+  const final = sim.path[sim.path.length - 1];
+
+  function update(key: keyof ScenarioInputs, value: number) {
+    setInputs((prev) => ({ ...prev, [key]: value }));
+    setPreset("");
+  }
+
+  const field = (item: Field) => (
+    <Slider key={item.key} field={item} value={inputs[item.key]} onChange={(value) => update(item.key, value)} />
+  );
+  const difference = Math.round(final.ownNet - final.rentNet);
+  const comparison = difference === 0
+    ? "Both paths end with the same modeled wealth to the nearest dollar."
+    : (difference > 0 ? "Owning" : "Renting") + " ends with " + dollars.format(Math.abs(difference)) + " more in this scenario.";
+  const advantage = sim.mortgagePaymentAdvantage;
+
+  return (
+    <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <div className={styles.headTitle}>
-          Rent vs Own · cumulative net wealth, year by year
-        </div>
+        <h3 id={titleId}>Compare renting and owning over the same period</h3>
         <div className={styles.presets}>
-          {PRESETS.map((p) => (
-            <button
-              key={p.name}
-              type="button"
-              className={`${styles.preset} ${
-                presetName === p.name ? styles.presetActive : ""
-              }`}
-              onClick={() => applyPreset(p.name)}
-              title={p.note}
-            >
-              {p.name}
+          {PRESETS.map((item) => (
+            <button key={item.name} type="button" aria-pressed={preset === item.name}
+              onClick={() => { setPreset(item.name); setInputs(item); }}>
+              {item.name}
             </button>
           ))}
         </div>
+        {preset && <p>{PRESETS.find((item) => item.name === preset)?.note}</p>}
       </div>
 
       <div className={styles.body}>
-        <div className={styles.chartCol}>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Rent vs own net wealth chart">
-            <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="var(--ink-2)" />
-            <line x1={PAD} y1={H - PAD} x2={PAD} y2={PAD} stroke="var(--ink-2)" />
-
-            {[0, 0.5, 1].map((t) => {
-              const v = minVal + t * (maxVal - minVal);
-              return (
-                <g key={t}>
-                  <line
-                    x1={PAD}
-                    x2={W - PAD}
-                    y1={yFor(v)}
-                    y2={yFor(v)}
-                    stroke="var(--rule)"
-                    strokeDasharray={t === 0 || t === 1 ? "0" : "2 3"}
-                  />
-                  <text
-                    x={PAD - 6}
-                    y={yFor(v) + 3}
-                    textAnchor="end"
-                    fontSize="9.5"
-                    fontFamily="var(--cw-mono)"
-                    fill="var(--ink-3)"
-                  >
-                    {formatMoney(v)}
-                  </text>
-                </g>
-              );
-            })}
-
-            {[1, Math.ceil(inputs.years / 2), inputs.years].map((yr) => (
-              <g key={yr}>
-                <line
-                  x1={xFor(yr)}
-                  x2={xFor(yr)}
-                  y1={H - PAD}
-                  y2={H - PAD + 4}
-                  stroke="var(--ink-3)"
-                />
-                <text
-                  x={xFor(yr)}
-                  y={H - PAD + 16}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fontFamily="var(--cw-mono)"
-                  fill="var(--ink-3)"
-                >
-                  y{yr}
-                </text>
-              </g>
-            ))}
-
-            <path d={ownPath} stroke="var(--cw-green)" strokeWidth="2.5" fill="none" />
-            <path d={rentPath} stroke="var(--cw-red)" strokeWidth="2.5" fill="none" />
-
-            <circle cx={xFor(inputs.years)} cy={yFor(final.ownNet)} r="3.5" fill="var(--cw-green)" />
-            <circle cx={xFor(inputs.years)} cy={yFor(final.rentNet)} r="3.5" fill="var(--cw-red)" />
-
-            <text
-              x={xFor(inputs.years) - 6}
-              y={yFor(final.ownNet) - 6}
-              textAnchor="end"
-              fontSize="11"
-              fontFamily="var(--cw-mono)"
-              fontWeight="500"
-              fill="var(--cw-green)"
-            >
-              Own · {formatMoney(final.ownNet)}
-            </text>
-            <text
-              x={xFor(inputs.years) - 6}
-              y={yFor(final.rentNet) + 14}
-              textAnchor="end"
-              fontSize="11"
-              fontFamily="var(--cw-mono)"
-              fontWeight="500"
-              fill="var(--cw-red)"
-            >
-              Rent · {formatMoney(final.rentNet)}
-            </text>
-
-            <text
-              x={W / 2}
-              y={H - 4}
-              textAnchor="middle"
-              fontSize="10.5"
-              fontFamily="var(--cw-mono)"
-              fill="var(--ink-2)"
-            >
-              Years held
-            </text>
-            <text
-              x="16"
-              y={H / 2}
-              textAnchor="middle"
-              fontSize="10.5"
-              fontFamily="var(--cw-mono)"
-              fill="var(--ink-2)"
-              transform={`rotate(-90 16 ${H / 2})`}
-            >
-              Net wealth from this housing decision
-            </text>
-          </svg>
-
-          <div className={styles.legend}>
-            <div className={styles.legendCell}>
-              <div className={styles.legendLabelOwn}>Own</div>
-              <div className={styles.legendText}>
-                Home equity {formatMoney(final.homeVal - final.loanBal)} + invested
-                surplus {formatMoney(final.ownInvest)} − 6% sell cost.
-              </div>
-            </div>
-            <div className={styles.legendCell}>
-              <div className={styles.legendLabelRent}>Rent</div>
-              <div className={styles.legendText}>
-                Down-payment invested + monthly cash-flow surplus invested at{" "}
-                {inputs.mktRet.toFixed(1)}%.
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={`${styles.verdict} ${
-              ownWins > 0 ? styles.verdictOwnWins : styles.verdictRentWins
-            }`}
-          >
-            <strong>
-              After {inputs.years} years,{" "}
-              {ownWins > 0 ? "owning wins" : "renting wins"} by{" "}
-              <span className={styles.verdictAmt}>{formatMoney(Math.abs(ownWins))}</span>.
-            </strong>{" "}
-            {sim.mortgageEmbeddedValue > 5000 && (
-              <span>
-                Embedded mortgage value:{" "}
-                <span className={styles.verdictAmt}>
-                  +{formatMoney(sim.mortgageEmbeddedValue)}
-                </span>{" "}
-                (your mortgage is itself a cheap loan worth that much).
-              </span>
-            )}
-            {sim.mortgageEmbeddedValue < -5000 && (
-              <span>
-                Embedded mortgage value:{" "}
-                <span className={styles.verdictAmt}>
-                  {formatMoney(sim.mortgageEmbeddedValue)}
-                </span>{" "}
-                (your mortgage is more expensive than the current market —
-                refinance window when rates fall).
-              </span>
-            )}
-            {Math.abs(sim.mortgageEmbeddedValue) <= 5000 && (
-              <span>Mortgage is roughly at-market — no embedded value either way.</span>
-            )}
-          </div>
+        <div className={styles.controls}>
+          {CORE_FIELDS.map(field)}
+          <details className={styles.assumptions}>
+            <summary>Change costs and growth assumptions</summary>
+            <p>Annual owner costs cover expenses such as property tax, maintenance, and insurance. The model holds those costs fixed in dollars and compounds rent, home value, and investments annually.</p>
+            {ASSUMPTION_FIELDS.map(field)}
+          </details>
         </div>
 
-        <div className={styles.controls}>
-          <Slider
-            label="Home price ($000s)"
-            v={inputs.price}
-            setV={(n) => update("price", n)}
-            min={150}
-            max={1500}
-            step={25}
-            fmt={(v) => `$${v}k`}
-          />
-          <Slider
-            label="Down payment %"
-            v={inputs.dp}
-            setV={(n) => update("dp", n)}
-            min={0}
-            max={50}
-            step={5}
-            fmt={(v) => `${v}%`}
-          />
-          <Slider
-            label="Mortgage rate locked"
-            v={inputs.mortRate}
-            setV={(n) => update("mortRate", n)}
-            min={2}
-            max={10}
-            step={0.25}
-            fmt={(v) => `${v.toFixed(2)}%`}
-            tone="own"
-          />
-          <Slider
-            label="Current market rate"
-            v={inputs.mktRate}
-            setV={(n) => update("mktRate", n)}
-            min={2}
-            max={10}
-            step={0.25}
-            fmt={(v) => `${v.toFixed(2)}%`}
-            tone="mkt"
-          />
-          <Slider
-            label="Equivalent rent / month"
-            v={inputs.rent}
-            setV={(n) => update("rent", n)}
-            min={1000}
-            max={6000}
-            step={100}
-            fmt={(v) => `$${v}`}
-            tone="rent"
-          />
-          <Slider
-            label="Home appreciation / yr"
-            v={inputs.hpiGrow}
-            setV={(n) => update("hpiGrow", n)}
-            min={-2}
-            max={8}
-            step={0.25}
-            fmt={(v) => `${v.toFixed(1)}%`}
-          />
-          <Slider
-            label="Rent growth / yr"
-            v={inputs.rentGrow}
-            setV={(n) => update("rentGrow", n)}
-            min={0}
-            max={8}
-            step={0.25}
-            fmt={(v) => `${v.toFixed(1)}%`}
-          />
-          <Slider
-            label="Market return / yr"
-            v={inputs.mktRet}
-            setV={(n) => update("mktRet", n)}
-            min={3}
-            max={12}
-            step={0.25}
-            fmt={(v) => `${v.toFixed(1)}%`}
-          />
-          <Slider
-            label="Years held"
-            v={inputs.years}
-            setV={(n) => update("years", n)}
-            min={2}
-            max={30}
-            step={1}
-            fmt={(v) => `${v}y`}
-          />
+        <div className={styles.results}>
+          <div role="status" aria-label="Modeled wealth">
+            <h4>Ending wealth after {inputs.years} {inputs.years === 1 ? "year" : "years"}</h4>
+            <dl className={styles.balances}>
+              <div><dt className={styles.owner}>Own and sell</dt><dd>{dollars.format(final.ownNet)}</dd></div>
+              <div><dt className={styles.renter}>Rent and invest</dt><dd>{dollars.format(final.rentNet)}</dd></div>
+            </dl>
+            <p>{comparison}</p>
+          </div>
+          <WealthChart path={sim.path} />
+          <div className={styles.legend}><span className={styles.owner}>Solid · own and sell</span><span className={styles.renter}>Dashed · rent and invest</span></div>
+          <ChartData caption="Ending wealth by year" columns={["Year", "Own and sell", "Rent and invest"]}
+            rows={sim.path.map((point) => [point.y, dollars.format(point.ownNet), dollars.format(point.rentNet)])} />
+          <p>
+            Buyer pays {dollars.format(sim.dpK + sim.buyCost)} up front, including {dollars.format(sim.buyCost)} in closing costs.
+            Annual owner costs are {dollars.format(sim.annualCarryCost)} before the mortgage.
+            Selling costs at the selected year are {dollars.format(final.saleCost)}.
+          </p>
+          <p>
+            The renter invests the same starting cash. Each year the household with lower housing costs invests the difference.
+          </p>
         </div>
       </div>
 
-      <div className={styles.foot}>{activeNote}</div>
-    </div>
+      <div className={styles.loan}>
+        <h4>Value of the remaining fixed payments</h4>
+        {field(RATE_FIELD)}
+        <div role="status" aria-label="Remaining mortgage comparison">
+          {sim.remainingMonths === 0 ? (
+            <p>The fixed mortgage is paid off. Payment advantage is {dollars.format(0)}.</p>
+          ) : (
+            <p>
+              {dollars.format(final.loanBal)} balance · {sim.remainingMonths / 12} years remaining ·{" "}
+              {dollars.format(sim.monthlyPmt)} per month in principal and interest.
+              Discounting those payments at {percent(inputs.mktRate)} gives a payment advantage of{" "}
+              <strong>{dollars.format(advantage)}</strong>.
+            </p>
+          )}
+        </div>
+        <p>The comparison rate applies only to the remaining payments. The model pays off the balance at sale and keeps the payment advantage outside sale proceeds.</p>
+      </div>
+
+      <p className={styles.foot}>
+        This scenario assumes a 30-year fixed loan and comparable housing. It leaves out mortgage insurance, taxes on gains and investment returns, and refinancing.
+      </p>
+    </section>
   );
 }

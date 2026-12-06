@@ -2,98 +2,45 @@ import { describe, expect, it } from "vitest";
 import {
   ASSETS,
   REGIMES,
-  findRegime,
-  sixtyFortyReturn,
-  verdictsFor,
+  portfolioReturn,
+  regimeFromLevels,
 } from "@/components/widgets/regime-assets/model";
 
-describe("regime-assets dataset", () => {
-  it("covers the four canonical regimes", () => {
-    const keys = REGIMES.map((r) => r.key);
-    expect(keys).toEqual([
-      "disinflationary-boom",
-      "disinflationary-bust",
-      "inflationary-boom",
-      "stagflation",
+describe("regime asset scenarios", () => {
+  it("provides finite real return assumptions for all six assets in every scenario", () => {
+    expect(ASSETS).toHaveLength(6);
+    expect(REGIMES).toHaveLength(4);
+    for (const scenario of REGIMES) {
+      for (const asset of ASSETS) expect(Number.isFinite(asset.returns[scenario.key])).toBe(true);
+    }
+  });
+
+  it("preserves the Lab scenario keys and representative levels", () => {
+    expect(REGIMES.map(({ key, labInputs }) => [key, labInputs.inflation, labInputs.unemployment])).toEqual([
+      ["disinflationary-boom", 1.8, 4],
+      ["disinflationary-bust", 1.8, 6.5],
+      ["inflationary-boom", 5.5, 4],
+      ["stagflation", 5.5, 6.5],
     ]);
+    for (const scenario of REGIMES) expect(regimeFromLevels(scenario.labInputs)).toBe(scenario.key);
   });
 
-  it("every asset has a return entry for every regime", () => {
-    for (const asset of ASSETS) {
-      for (const regime of REGIMES) {
-        expect(typeof asset.returns[regime.key]).toBe("number");
-      }
-    }
+  it.each([
+    [3.29, 4.99, "disinflationary-boom"],
+    [3.29, 5, "disinflationary-bust"],
+    [3.3, 4.99, "inflationary-boom"],
+    [3.3, 5, "stagflation"],
+  ])("uses the stated Lab boundaries at inflation %s and unemployment %s", (inflation, unemployment, expected) => {
+    expect(regimeFromLevels({ inflation, unemployment })).toBe(expected);
   });
 
-  it("includes the six canonical asset classes", () => {
-    const keys = ASSETS.map((a) => a.key);
-    expect(keys.sort()).toEqual(
-      ["cash", "commodities", "gold", "long-bonds", "stocks", "tips"].sort(),
-    );
+  it("breaks even when the assumed losses and gains offset exactly", () => {
+    expect(portfolioReturn("disinflationary-bust", 60)).toBe(0);
   });
 
-  it("findRegime returns the matching entry or undefined", () => {
-    expect(findRegime("stagflation")?.short).toBe("Stagflation");
-    expect(findRegime("nonsense")).toBeUndefined();
-  });
-});
-
-describe("verdictsFor()", () => {
-  it("stocks dominate the disinflationary boom (rank 1)", () => {
-    const verdicts = verdictsFor("disinflationary-boom");
-    expect(verdicts[0].asset.key).toBe("stocks");
-    expect(verdicts[0].rank).toBe(1);
-  });
-
-  it("long bonds dominate the disinflationary bust", () => {
-    const verdicts = verdictsFor("disinflationary-bust");
-    expect(verdicts[0].asset.key).toBe("long-bonds");
-  });
-
-  it("gold dominates stagflation", () => {
-    const verdicts = verdictsFor("stagflation");
-    expect(verdicts[0].asset.key).toBe("gold");
-  });
-
-  it("rankings cover 1..N with no duplicates and no gaps", () => {
-    for (const r of REGIMES) {
-      const ranks = verdictsFor(r.key)
-        .map((v) => v.rank)
-        .sort();
-      expect(ranks).toEqual([1, 2, 3, 4, 5, 6]);
-    }
-  });
-
-  it("tone classification matches return magnitude", () => {
-    for (const r of REGIMES) {
-      for (const v of verdictsFor(r.key)) {
-        if (v.returnPct >= 5) expect(v.tone).toBe("green");
-        else if (v.returnPct <= -3) expect(v.tone).toBe("red");
-        else expect(v.tone).toBe("gold");
-      }
-    }
-  });
-});
-
-describe("sixtyFortyReturn()", () => {
-  it("disinflationary boom is the 60/40 happy place (positive)", () => {
-    expect(sixtyFortyReturn("disinflationary-boom")).toBeGreaterThan(5);
-  });
-
-  it("stagflation breaks 60/40 (negative)", () => {
-    expect(sixtyFortyReturn("stagflation")).toBeLessThan(-3);
-  });
-
-  it("disinflationary bust: bonds save 60/40 (positive overall)", () => {
-    expect(sixtyFortyReturn("disinflationary-bust")).toBeGreaterThan(0);
-  });
-
-  it("equals 0.6*stocks + 0.4*bonds", () => {
-    for (const r of REGIMES) {
-      const stocks = ASSETS.find((a) => a.key === "stocks")!.returns[r.key];
-      const bonds = ASSETS.find((a) => a.key === "long-bonds")!.returns[r.key];
-      expect(sixtyFortyReturn(r.key)).toBeCloseTo(0.6 * stocks + 0.4 * bonds, 6);
-    }
+  it("uses beginning weights and handles single-asset mixes", () => {
+    expect(portfolioReturn("stagflation", 0)).toBe(-10);
+    expect(portfolioReturn("stagflation", 40)).toBe(-9.2);
+    expect(portfolioReturn("stagflation", 100)).toBe(-8);
   });
 });

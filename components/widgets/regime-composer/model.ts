@@ -1,4 +1,4 @@
-/** Single-period teaching scenarios. No history, measured trend, or cycle score. */
+/** Teaching scenarios for comparing levels and optional hypothetical changes. */
 import { classifyLevel, type AxisKey, type AxisLevel, type AxisTone } from "@/lib/regime-classification";
 
 export interface AxisRead {
@@ -10,6 +10,7 @@ export interface AxisRead {
   level: AxisLevel;
   verdict: string;
   tone: AxisTone;
+  comparison?: { earlier: number; points: number };
 }
 
 export interface Inputs {
@@ -22,6 +23,13 @@ export interface Inputs {
   /** SLOOS net % tightening — negative = easing, positive = tightening. */
   sloos: number;
 }
+
+export const INPUT_BOUNDS = {
+  inflation: [-5, 20],
+  fedFunds: [0, 20],
+  unemployment: [2, 15],
+  sloos: [-50, 100],
+} as const satisfies Record<keyof Inputs, readonly [number, number]>;
 
 export const DEFAULT_INPUTS: Inputs = {
   inflation: 2.5,
@@ -77,16 +85,25 @@ export interface RegimeRead {
   detail: string;
 }
 
-export function compose(inputs: Inputs): RegimeRead {
-  const readings: { key: AxisKey; label: string; value: number }[] = [
-    { key: "inflation", label: "Inflation (CPI YoY)", value: inputs.inflation },
-    { key: "money", label: "Money (effective Fed funds)", value: inputs.fedFunds },
-    { key: "labor", label: "Labor (U-3 unemployment)", value: inputs.unemployment },
-    { key: "credit", label: "Credit (SLOOS net % tightening)", value: inputs.sloos },
-  ];
+const READINGS = [
+  { key: "inflation", label: "Inflation (CPI YoY)", input: "inflation" },
+  { key: "money", label: "Money (effective Fed funds)", input: "fedFunds" },
+  { key: "labor", label: "Labor (U-3 unemployment)", input: "unemployment" },
+  { key: "credit", label: "Credit (SLOOS net % tightening)", input: "sloos" },
+] as const;
+
+export function compose(inputs: Inputs, earlier?: Inputs): RegimeRead {
   return {
-    axes: readings.map((reading) => ({ ...reading, unit: "%", ...classifyLevel(reading.key, reading.value) })),
-    headline: "Single-period scenario; direction unavailable",
-    detail: "Each input is classified independently against the reference stated below. Without earlier observations, these levels cannot establish a trend, turning point, or confidence in one economic cycle.",
+    axes: READINGS.map(({ key, label, input }) => {
+      const value = inputs[input];
+      const axis = { key, label, value, unit: "%", ...classifyLevel(key, value) };
+      return earlier
+        ? { ...axis, comparison: { earlier: earlier[input], points: value - earlier[input] } }
+        : axis;
+    }),
+    headline: earlier ? "Two hypothetical snapshots" : "Single-period scenario; direction unavailable",
+    detail: earlier
+      ? "Compare the later level with its reference, then read how many percentage points it changed between the two examples. A trend requires more evidence."
+      : "Each input is classified independently against the reference stated below. Without earlier observations, the levels cannot establish a trend or a turning point.",
   };
 }
