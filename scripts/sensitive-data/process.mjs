@@ -13,6 +13,7 @@ const reasons = new Set([
 const details = new WeakMap();
 const scopes = new WeakMap();
 const MAX_TIMEOUT = 300000;
+const FULL_HISTORY_PII_TIMEOUT = 600000;
 const MAX_OUTPUT = 33554432;
 const MAX_ELAPSED = 86400000;
 const message = "Sensitive-data detector failed; publication is blocked.";
@@ -52,8 +53,9 @@ export function emitDetectorTiming(stage, elapsedMs) {
 }
 
 const scopeElapsed = (state) => Math.max(0, Math.floor(performance.now() - state.started));
+const validOutputLimit = (maxOutput) => Number.isSafeInteger(maxOutput) && maxOutput > 0 && maxOutput <= MAX_OUTPUT;
 const validLimits = (timeout, maxOutput) => Number.isSafeInteger(timeout) && timeout > 0 && timeout <= MAX_TIMEOUT
-  && Number.isSafeInteger(maxOutput) && maxOutput > 0 && maxOutput <= MAX_OUTPUT;
+  && validOutputLimit(maxOutput);
 
 function failScope(state, reason) {
   if (!state.failure) {
@@ -80,6 +82,16 @@ export function createDetectorScope(options = {}) {
   } catch {
     throw new DetectorFailure("input-validation", "invalid-input");
   }
+  return startScope(stage, timeout, maxOutput);
+}
+
+/** Full-history PII has a fixed deadline shared by its workers. */
+export function createFullHistoryPiiScope(maxOutput = MAX_OUTPUT) {
+  if (!validOutputLimit(maxOutput)) throw new DetectorFailure("input-validation", "invalid-input");
+  return startScope("pii", FULL_HISTORY_PII_TIMEOUT, maxOutput);
+}
+
+function startScope(stage, timeout, maxOutput) {
   const started = performance.now();
   const state = { stage, started, deadline: started + timeout, maxOutput, outputBytes: 0,
     active: 0, finished: false, failure: undefined, controller: new AbortController(), timer: undefined };

@@ -78,15 +78,16 @@ to previously scanned PR text or attachments. A stale receipt is not a pass.
 Stage timings and failure diagnostics go to stderr using only fixed stage/reason
 names and elapsed milliseconds. A timeout identifies the failing detector without
 exposing command arguments, paths, input, or child output. The JSON scan result
-remains on stdout. Diagnostics do not grant a pass: input/output bounds, the
-five-minute child deadline, pinned-tool integrity checks, and complete record
-coverage still apply. Any incomplete scan blocks publication.
+remains on stdout. Every passing scan requires pinned-tool integrity checks,
+input and output validation, and coverage of all records. Any incomplete scan
+blocks publication.
 
 Larger PII scans use at most two local Python workers, with complete records
-assigned to each worker. They share one five-minute deadline and one 32 MiB
-stdout/stderr allowance. Global record/content limits and the original serialized
-JSON limit apply before partitioning; the per-worker limits do not multiply those
-allowances. Small or single-record inputs use one worker. Any worker failure
+assigned to each worker. They share one deadline and one 32 MiB stdout/stderr
+allowance. The default all-ref history command has a ten-minute PII deadline.
+Other PII scans and the Gitleaks stage use the five-minute limit. Global record,
+content, and serialized JSON limits apply before partitioning. Small or
+single-record inputs use one worker. Any worker failure
 cancels its peers and rejects the complete scan. Gitleaks still scans all records,
 and the PII models, recognizers, text, chunk boundaries, and fingerprints are
 unchanged.
