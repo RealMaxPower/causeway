@@ -113,10 +113,10 @@ test.describe("Causeway golden path", () => {
     const credit = page.getByRole("slider", { name: "Credit · SLOOS net % tightening", exact: true });
     await credit.focus();
     await credit.press("Home");
-    await expect(credit).toHaveValue("-40");
+    await expect(credit).toHaveValue("-50");
     await expect(page.getByText("Banks report net easing.", { exact: true })).toBeVisible();
     await credit.press("End");
-    await expect(credit).toHaveValue("80");
+    await expect(credit).toHaveValue("100");
     await expect(page.getByText("Banks report net tightening.", { exact: true })).toBeVisible();
     await expect(page.getByText("axes confirming the dominant theme", { exact: true })).toHaveCount(0);
   });

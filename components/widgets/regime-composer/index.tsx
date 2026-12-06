@@ -5,16 +5,22 @@ import { useRegime } from "@/components/providers/RegimeProvider";
 import styles from "./regime-composer.module.css";
 import {
   DEFAULT_INPUTS,
+  INPUT_BOUNDS,
   PRESETS,
   compose,
   type Inputs,
 } from "./model";
 
+const percentagePoints = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
 /**
  * Regime composer (H1 hero + lab-mode writer).
  *
  * Dial four hypothetical values and compare their levels with the same
- * teaching references used on /regime. No history is supplied here.
+ * teaching references used on /regime. The lesson can compare two illustrations.
  *
  * When wrapped in a RegimeProvider (e.g. on `/lab`), this widget writes to
  * the shared regime context so reader widgets respond in real time. Outside
@@ -25,16 +31,20 @@ export function RegimeComposer() {
 
   const [localInputs, setLocalInputs] = useState<Inputs>(DEFAULT_INPUTS);
   const [localPresetId, setLocalPresetId] = useState<string>("current");
+  const [earlierId, setEarlierId] = useState("");
 
   const inputs = regime?.inputs ?? localInputs;
   const presetId = regime?.presetId ?? localPresetId;
 
+  const titleId = useId();
+  const earlierFieldId = useId();
   const inflId = useId();
   const fedId = useId();
   const unempId = useId();
   const sloosId = useId();
 
-  const result = useMemo(() => compose(inputs), [inputs]);
+  const earlier = regime ? undefined : PRESETS.find((p) => p.id === earlierId)?.inputs;
+  const result = useMemo(() => compose(inputs, earlier), [inputs, earlier]);
   const activePreset = PRESETS.find((p) => p.id === presetId);
 
   function applyPreset(id: string) {
@@ -58,26 +68,9 @@ export function RegimeComposer() {
   }
 
   return (
-    <div className={styles.widget}>
+    <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <span className={styles.headTitle}>
-          Regime composer · dial the four axes
-          <span
-            style={{
-              marginLeft: 10,
-              padding: "2px 7px",
-              borderRadius: 999,
-              border: "1px solid var(--gold)",
-              color: "var(--gold-deep)",
-              background: "var(--gold-wash)",
-              fontFamily: "var(--cw-mono)",
-              fontSize: 10,
-              letterSpacing: "0.08em",
-            }}
-          >
-            Try the controls
-          </span>
-        </span>
+        <h3 id={titleId} className={styles.headTitle}>Regime composer</h3>
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button
@@ -101,66 +94,64 @@ export function RegimeComposer() {
 
       <div className={styles.body}>
         <div className={styles.dials}>
+          {!regime && (
+            <div className={styles.field}>
+              <label htmlFor={earlierFieldId} className={styles.fieldLabel}>Earlier hypothetical levels</label>
+              <select id={earlierFieldId} className={styles.earlierSelect} value={earlierId}
+                onChange={(event) => setEarlierId(event.target.value)}>
+                <option value="">No earlier levels</option>
+                {PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+              </select>
+            </div>
+          )}
           <SliderField
             id={inflId}
             label="Inflation · CPI YoY"
             value={inputs.inflation}
-            min={-2}
-            max={12}
+            min={INPUT_BOUNDS.inflation[0]}
+            max={INPUT_BOUNDS.inflation[1]}
             step={0.1}
             unit="%"
-            boundLeft="−2"
-            boundMid="3"
-            boundRight="12"
+            reference="2% CPI reference"
             onChange={(v) => update("inflation", v)}
           />
           <SliderField
             id={fedId}
             label="Money · Fed funds"
             value={inputs.fedFunds}
-            min={0}
-            max={12}
+            min={INPUT_BOUNDS.fedFunds[0]}
+            max={INPUT_BOUNDS.fedFunds[1]}
             step={0.1}
             unit="%"
-            boundLeft="0 (ZIRP)"
-            boundMid="3 (reference)"
-            boundRight="12"
+            reference="3% teaching reference"
             onChange={(v) => update("fedFunds", v)}
           />
           <SliderField
             id={unempId}
             label="Labor · U-3 unemployment"
             value={inputs.unemployment}
-            min={2}
-            max={12}
+            min={INPUT_BOUNDS.unemployment[0]}
+            max={INPUT_BOUNDS.unemployment[1]}
             step={0.1}
             unit="%"
-            boundLeft="2"
-            boundMid="5 (reference)"
-            boundRight="12"
+            reference="4.5–5.5% teaching band"
             onChange={(v) => update("unemployment", v)}
           />
           <SliderField
             id={sloosId}
             label="Credit · SLOOS net % tightening"
             value={inputs.sloos}
-            min={-40}
-            max={80}
+            min={INPUT_BOUNDS.sloos[0]}
+            max={INPUT_BOUNDS.sloos[1]}
             step={1}
             unit="%"
-            boundLeft="easing"
-            boundMid="0 (net balance)"
-            boundRight="tightening"
+            reference="0% net balance"
             onChange={(v) => update("sloos", v)}
           />
         </div>
 
-        <div className={styles.composite}>
-          <div>
-            <div className={styles.eyebrow}>Hypothetical levels</div>
-            <div className={styles.headline}>{result.headline}</div>
-          </div>
-
+        <div className={styles.composite} aria-live="polite">
+          <div className={styles.headline}>{result.headline}</div>
           <div className={styles.detail}>{result.detail}</div>
 
           <div className={styles.axisGrid}>
@@ -182,6 +173,11 @@ export function RegimeComposer() {
                   </span>
                   <span className={sigClass}>{a.level.band}</span>
                   <span className={styles.axisVerdict}>{a.verdict}</span>
+                  {a.comparison && (
+                    <span className={styles.axisComparison}>
+                      Earlier {a.comparison.earlier}% · Change {percentagePoints.format(a.comparison.points)} percentage points
+                    </span>
+                  )}
                   <span className={styles.axisReference}>{a.level.reference}</span>
                 </div>
               );
@@ -191,14 +187,9 @@ export function RegimeComposer() {
       </div>
 
       <div className={styles.foot}>
-        <span className={styles.footLabel}>What this is ▸</span>
-        <span>
-          Presets are illustrations, not current readings or reconstructions of
-          dated historical episodes. Badges compare each value with its stated
-          teaching reference; they do not score confidence or forecast a cycle.
-        </span>
+        <span>Presets are hypothetical. For dated provider observations, use the regime dashboard.</span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -210,9 +201,7 @@ interface SliderFieldProps {
   max: number;
   step: number;
   unit: string;
-  boundLeft: string;
-  boundMid: string;
-  boundRight: string;
+  reference: string;
   onChange: (v: number) => void;
 }
 
@@ -224,9 +213,7 @@ function SliderField({
   max,
   step,
   unit,
-  boundLeft,
-  boundMid,
-  boundRight,
+  reference,
   onChange,
 }: SliderFieldProps) {
   return (
@@ -251,9 +238,9 @@ function SliderField({
         className={styles.range}
       />
       <div className={styles.sliderBounds}>
-        <span>{boundLeft}</span>
-        <span>{boundMid}</span>
-        <span>{boundRight}</span>
+        <span>{min}{unit}</span>
+        <span>{reference}</span>
+        <span>{max}{unit}</span>
       </div>
     </div>
   );

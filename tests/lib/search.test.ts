@@ -95,15 +95,14 @@ describe("searchNodes", () => {
 
   describe("body-text recall (MDX corpus)", () => {
     it("finds prose hits not present in title/pocket/track", () => {
-      // 'Mehrling' appears in multiple L3 source attributions but never in
-      // a title, pocket, or track name. Body indexing should surface it.
-      const r = searchNodes("mehrling");
+      // The return series author appears in H2's case study.
+      const r = searchNodes("damodaran");
       expect(r.length).toBeGreaterThan(0);
       expect(r.every((hit) => hit.kind === "node")).toBe(true);
     });
 
     it("body-only hits are tagged with matchedField === 'body'", () => {
-      const r = searchNodes("mehrling");
+      const r = searchNodes("damodaran");
       // At least one result should have body as its strongest matched field.
       expect(r.some((hit) => hit.matchedField === "body")).toBe(true);
     });
@@ -142,6 +141,10 @@ describe("searchNodes", () => {
       ["G4", "resolved cases"],
       ["G5", "reserve quality"],
       ["G6", "washing machines"],
+      ["H1", "net tightening balance"],
+      ["H2", "starting stock"],
+      ["H3", "prepayment penalty"],
+      ["H4", "dental offices"],
     ])("indexes the body of %s for %s", (id, query) => {
       const hit = searchNodes(query, 44).find((result) => result.node?.id === id);
       expect(hit?.matchedField).toBe("body");

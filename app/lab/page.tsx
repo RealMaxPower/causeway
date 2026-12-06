@@ -156,9 +156,9 @@ export default function LabPage() {
                 className="text-sm text-ink-3 leading-relaxed max-w-2xl mb-2"
                 style={{ fontFamily: "var(--cw-serif)" }}
               >
-                Inflation above 3.3% picks the inflationary quadrants;
-                unemployment below 5% picks the boom quadrants. The
-                ranking inside the panel comes from long-sample real returns.
+                The panel uses inflation and unemployment levels to choose a
+                fictional return scenario. Change the stock share to see how
+                the starting weights affect the mix.
               </p>
               <RegimeAssets />
             </div>

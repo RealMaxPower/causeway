@@ -1,124 +1,93 @@
-/**
- * Rent-vs-own simulation.
- *
- * Compares cumulative net wealth from (A) renting and investing the difference
- * vs (B) buying with a mortgage. Models:
- *   - mortgage interest + amortization
- *   - property tax + maintenance + insurance (2.6% of price/yr)
- *   - rent inflation
- *   - home appreciation
- *   - opportunity cost of down payment (invested at market return)
- *   - selling costs (6%) at end of horizon
- *
- * Plus a "mortgage embedded value" readout: the present-value gain/loss on
- * the mortgage if rates have moved since origination.
- *
- * Pure compute. No DOM, no globals.
- */
-
+/** Compare nominal household wealth with equal starting cash and housing budgets. */
 export interface ScenarioInputs {
-  /** Home price in $000s. */
+  /** Home price in thousands of dollars. */
   price: number;
-  /** Down payment, %. */
+  /** Share of purchase price paid up front, in percent. */
   dp: number;
-  /** Locked-in mortgage rate, %. */
+  /** Annual fixed mortgage rate at purchase, in percent. */
   mortRate: number;
-  /** Current market mortgage rate, %. Used for embedded value. */
+  /** Annual comparison rate for the remaining mortgage at the selected horizon. */
   mktRate: number;
-  /** Equivalent monthly rent, $. */
   rent: number;
-  /** Home appreciation, % per year. */
   hpiGrow: number;
-  /** Rent growth, % per year. */
   rentGrow: number;
-  /** Market return on invested capital, % per year. */
   mktRet: number;
-  /** Holding period, years. */
   years: number;
+  /** Buyer closing costs and annual ownership costs as percentages of purchase price. */
+  buyCostPct: number;
+  carryCostPct: number;
+  /** Selling costs as a percentage of the price at sale. */
+  saleCostPct: number;
 }
+
+export const DEFAULT_COSTS = { buyCostPct: 2, carryCostPct: 2.6, saleCostPct: 6 };
+export const TERM_MONTHS = 30 * 12;
 
 export interface YearPoint {
   y: number;
-  /** Owner net wealth if sold at end of year y. */
   ownNet: number;
-  /** Renter net wealth at end of year y. */
   rentNet: number;
   homeVal: number;
   loanBal: number;
   ownInvest: number;
+  saleCost: number;
 }
 
 export interface SimResult {
   path: YearPoint[];
   monthlyPmt: number;
-  /** Positive = mortgage is "cheap" vs market. Negative = mortgage is expensive. */
-  mortgageEmbeddedValue: number;
+  /** Remaining balance minus the present value of scheduled payments at the comparison rate. */
+  mortgagePaymentAdvantage: number;
+  remainingMonths: number;
   loanK: number;
   dpK: number;
+  buyCost: number;
+  annualCarryCost: number;
+}
+
+function annuityFactor(monthlyRate: number, months: number): number {
+  if (monthlyRate === 0) return months;
+  return -Math.expm1(-months * Math.log1p(monthlyRate)) / monthlyRate;
 }
 
 export function simulateH3(inputs: ScenarioInputs): SimResult {
-  const { price, dp, mortRate, mktRate, rent, hpiGrow, rentGrow, mktRet, years } = inputs;
+  const price = inputs.price * 1000;
+  const dpK = price * inputs.dp / 100;
+  const loanK = price - dpK;
+  const buyCost = price * inputs.buyCostPct / 100;
+  const annualCarryCost = price * inputs.carryCostPct / 100;
+  const monthlyRate = inputs.mortRate / 1200;
+  const monthlyPmt = loanK / annuityFactor(monthlyRate, TERM_MONTHS);
+  const investmentFactor = 1 + inputs.mktRet / 100;
 
-  const priceK = price * 1000;
-  const dpK = priceK * (dp / 100);
-  const loanK = priceK - dpK;
-  const monthlyR = mortRate / 100 / 12;
-  const n = 30 * 12;
-  const monthlyPmt = loanK * monthlyR / (1 - Math.pow(1 + monthlyR, -n));
-  const annPmt = monthlyPmt * 12;
-  // Ownership annual costs: property tax 1.2% + maintenance 1% + insurance 0.4% — all of price
-  const ownAnnCost = priceK * 0.026;
-
-  let homeVal = priceK;
-  let loanBal = loanK;
+  let homeVal = price;
+  let monthsLeft = TERM_MONTHS;
   let ownInvest = 0;
-  let rentInvest = dpK; // renter invests the down payment
-  let yearRent = rent * 12;
+  let rentInvest = dpK + buyCost;
+  let yearRent = inputs.rent * 12;
 
   const path: YearPoint[] = [];
+  for (let y = 1; y <= inputs.years; y++) {
+    const monthsPaid = Math.min(12, monthsLeft);
+    monthsLeft -= monthsPaid;
+    homeVal *= 1 + inputs.hpiGrow / 100;
+    const loanBal = monthlyPmt * annuityFactor(monthlyRate, monthsLeft);
+    const flow = yearRent - (monthlyPmt * monthsPaid + annualCarryCost);
 
-  for (let y = 1; y <= years; y++) {
-    homeVal *= 1 + hpiGrow / 100;
+    ownInvest = ownInvest * investmentFactor + Math.max(flow, 0);
+    rentInvest = rentInvest * investmentFactor + Math.max(-flow, 0);
+    yearRent *= 1 + inputs.rentGrow / 100;
 
-    // Annual amortization split (monthly loop)
-    for (let m = 0; m < 12; m++) {
-      const i = loanBal * monthlyR;
-      const p = monthlyPmt - i;
-      loanBal -= p;
-      if (loanBal < 0) loanBal = 0;
-    }
-
-    const ownerOutflow = annPmt + ownAnnCost;
-    const renterOutflow = yearRent;
-    const flow = renterOutflow - ownerOutflow;
-
-    // Owner invests positive flow if rent > owner cost
-    if (flow > 0) ownInvest = ownInvest * (1 + mktRet / 100) + flow;
-    else ownInvest = ownInvest * (1 + mktRet / 100);
-
-    // Renter invests the absolute negative flow (premium they would have paid as owner)
-    if (flow < 0) rentInvest = rentInvest * (1 + mktRet / 100) + -flow;
-    else rentInvest = rentInvest * (1 + mktRet / 100);
-
-    yearRent *= 1 + rentGrow / 100;
-
-    const ownEquity = homeVal - loanBal;
-    const sellCost = homeVal * 0.06;
-    const ownNetIfSold = ownEquity - sellCost + ownInvest;
-    path.push({ y, ownNet: ownNetIfSold, rentNet: rentInvest, homeVal, loanBal, ownInvest });
+    const saleCost = homeVal * inputs.saleCostPct / 100;
+    const ownNet = homeVal - loanBal - saleCost + ownInvest;
+    path.push({ y, ownNet, rentNet: rentInvest, homeVal, loanBal, ownInvest, saleCost });
   }
 
-  // Embedded mortgage value: PV of payment stream at market rate minus remaining balance
-  const remainingMonths = Math.max(1, (30 - years) * 12);
-  const mr = mktRate / 100 / 12;
-  const pvAtMarket =
-    mr === 0
-      ? monthlyPmt * remainingMonths
-      : (monthlyPmt * (1 - Math.pow(1 + mr, -remainingMonths))) / mr;
-  const mortgageEmbeddedValue = path[path.length - 1].loanBal - pvAtMarket;
+  const mortgagePaymentAdvantage = monthlyPmt * (
+    annuityFactor(monthlyRate, monthsLeft) - annuityFactor(inputs.mktRate / 1200, monthsLeft)
+  );
 
-  return { path, monthlyPmt, mortgageEmbeddedValue, loanK, dpK };
+  return { path, monthlyPmt, mortgagePaymentAdvantage, remainingMonths: monthsLeft, loanK, dpK, buyCost, annualCarryCost };
 }
 
 export interface Preset extends ScenarioInputs {
@@ -126,76 +95,30 @@ export interface Preset extends ScenarioInputs {
   note: string;
 }
 
+const HOUSE = { ...DEFAULT_COSTS, price: 500, dp: 20, rent: 2400, hpiGrow: 3, rentGrow: 3.5, mktRet: 7 };
+const LOWER_PRICE = { ...HOUSE, price: 450, rent: 2200, mortRate: 6.5, mktRate: 6.5 };
+
 export const PRESETS: Preset[] = [
   {
-    name: "Locked in at 3%",
-    price: 500,
-    dp: 20,
-    mortRate: 3.0,
-    mktRate: 7.0,
-    rent: 2400,
-    hpiGrow: 3.0,
-    rentGrow: 3.5,
-    mktRet: 7.0,
-    years: 15,
-    note:
-      "Bought in 2021. Current market rate is far higher — your mortgage is itself worth $80–100k. Selling means giving it back.",
+    ...HOUSE, name: "Locked in at 3%", mortRate: 3, mktRate: 7, years: 15,
+    note: "Compare the remaining payments on a 3% mortgage with a 7% rate for the same remaining term.",
   },
   {
-    name: "Buying at 7%",
-    price: 500,
-    dp: 20,
-    mortRate: 7.0,
-    mktRate: 7.0,
-    rent: 2400,
-    hpiGrow: 3.0,
-    rentGrow: 3.5,
-    mktRet: 7.0,
-    years: 15,
-    note:
-      "Buying today. Mortgage has no embedded value. Math is much tighter — rent often wins on a 5–7y horizon.",
+    ...HOUSE, name: "Buying at 7%", mortRate: 7, mktRate: 7, years: 15,
+    note: "Compare two borrowing rates with the same home price, rent, and time horizon.",
   },
   {
-    name: "HCOL renter",
-    price: 900,
-    dp: 20,
-    mortRate: 7.0,
-    mktRate: 7.0,
-    rent: 3200,
-    hpiGrow: 2.5,
-    rentGrow: 4.0,
-    mktRet: 7.0,
-    years: 15,
-    note:
-      "Coastal-city math. Rent is much lower than carrying costs at current rates. Buying loses on a long horizon unless price appreciation is unusually strong.",
+    ...HOUSE, name: "Higher home price", price: 900, mortRate: 7, mktRate: 7, rent: 3200,
+    hpiGrow: 2.5, rentGrow: 4, years: 15,
+    note: "Here the purchase price and rent both rise. Check how much cash each path requires.",
   },
   {
-    name: "Short stay (4y)",
-    price: 450,
-    dp: 20,
-    mortRate: 6.5,
-    mktRate: 6.5,
-    rent: 2200,
-    hpiGrow: 3.0,
-    rentGrow: 3.5,
-    mktRet: 7.0,
-    years: 4,
-    note:
-      "Selling costs (6%) and slow principal paydown in early years usually make buying lose on horizons < 5y, even in a good market.",
+    ...LOWER_PRICE, name: "Short stay (4 years)", years: 4,
+    note: "Start with a four-year stay. Check how purchase and selling costs change the comparison.",
   },
   {
-    name: "Long stay (25y)",
-    price: 450,
-    dp: 20,
-    mortRate: 6.5,
-    mktRate: 6.5,
-    rent: 2200,
-    hpiGrow: 3.0,
-    rentGrow: 3.5,
-    mktRet: 7.0,
-    years: 25,
-    note:
-      "Long horizon. Rent compounds at 3.5%/yr; mortgage payment is fixed in nominal terms. Owning usually wins past 12–15 years.",
+    ...LOWER_PRICE, name: "Long stay (25 years)", years: 25,
+    note: "Keep the same prices and rates as the short stay and extend the horizon.",
   },
 ];
 

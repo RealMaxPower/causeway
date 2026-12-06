@@ -1,303 +1,76 @@
-import Link from "next/link";
-import { L1, L1QA, L2, L2Grid, L2Step, Callout, SideRail, KeyTerm, L3, L3Grid, Timeline, Debate, DebateSide, Sources, Check } from "@/components/layers";
+import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 import { RegimeAssets } from "@/components/widgets/regime-assets";
 
 export const meta = {
   heroClaim: {
-    lbl: "The framing",
-    text: "No asset wins in every regime. Stocks lag in stagflation, bonds lag when rates are rising, cash loses real value to inflation. The job isn't picking winners — it's diversifying across the regimes you might be entering.",
-    sub: "The classic 60/40 portfolio broke twice in living memory: 1970s stagflation and 2022. Both times, stocks and bonds fell together.",
+    lbl: "What the money needs to do",
+    text: "Start with when you will spend the money and how much loss you can absorb. Test the same investment mix under plausible changes in inflation, earnings, and interest rates.",
   },
+  relatedNodes: ["H1", "H3", "H8"],
+  reviewedOn: "2026-12-06",
 };
 
 export const L1Body = (
   <L1 title="The thirty-second answer">
     <div>
-      <L1QA question="What is this?">
-        Different savings vehicles win in different macro regimes — and there is no
-        asset that always wins. Stocks dominate in disinflationary booms. Long bonds
-        dominate in disinflationary recessions. Gold and commodities dominate in
-        inflationary booms and stagflation. Cash never dominates; it just survives.
-      </L1QA>
-      <L1QA question="Why should I care?">
-        Because the last forty years taught a generation that stocks-and-bonds is
-        the universal answer. It is the answer in the regime that defined those
-        forty years — disinflation from 1980 onwards — but it is the <em>wrong</em>
-        answer in stagflation or persistent inflation. Reading the regime{" "}
-        (<Link href="/nodes/H1" style={{ color: "var(--gold-deep)" }}>H1</Link>) is
-        upstream of every savings decision; H2 is what to do once you&apos;ve read it.
-      </L1QA>
+      <L1QA question="What is this?">An asset can help with one risk and expose you to another. Long-term bonds with fixed payments can rise in price when yields fall and lose value when yields rise. Stocks depend in part on expected business earnings.</L1QA>
+      <L1QA question="Why should I care?">A bill due in a year and savings for a distant goal have different needs. For any mix, check how much spending power you could lose and when you would need to sell. <Cite id="sec-asset-allocation" /></L1QA>
     </div>
-    <div style={{ border: "1px solid var(--rule)", borderRadius: "var(--r-md)", padding: 14, background: "var(--paper-2)" }}>
-      <div style={{ fontFamily: "var(--cw-mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--ink-3)", textTransform: "uppercase", marginBottom: 10, textAlign: "center" }}>
-        Four quadrants · what wins in each
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontFamily: "var(--cw-serif)", fontSize: 12 }}>
-        <div style={{ padding: 10, background: "var(--paper)", border: "1px solid var(--rule)", borderRadius: 4 }}>
-          <div style={{ fontFamily: "var(--cw-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--cw-blue)", marginBottom: 4 }}>Disinflation · Boom</div>
-          <div style={{ color: "var(--ink-2)" }}>Stocks <span style={{ color: "var(--cw-green)" }}>+13%</span>, bonds <span style={{ color: "var(--cw-green)" }}>+6%</span></div>
-        </div>
-        <div style={{ padding: 10, background: "var(--paper)", border: "1px solid var(--rule)", borderRadius: 4 }}>
-          <div style={{ fontFamily: "var(--cw-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gold-deep)", marginBottom: 4 }}>Inflation · Boom</div>
-          <div style={{ color: "var(--ink-2)" }}>Commodities <span style={{ color: "var(--cw-green)" }}>+12%</span>, gold <span style={{ color: "var(--cw-green)" }}>+8%</span></div>
-        </div>
-        <div style={{ padding: 10, background: "var(--paper)", border: "1px solid var(--rule)", borderRadius: 4 }}>
-          <div style={{ fontFamily: "var(--cw-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--cw-blue)", marginBottom: 4 }}>Disinflation · Downturn</div>
-          <div style={{ color: "var(--ink-2)" }}>Long bonds <span style={{ color: "var(--cw-green)" }}>+11%</span>, TIPS, gold</div>
-        </div>
-        <div style={{ padding: 10, background: "var(--paper)", border: "1px solid var(--rule)", borderRadius: 4 }}>
-          <div style={{ fontFamily: "var(--cw-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--cw-red)", marginBottom: 4 }}>Stagflation (nightmare)</div>
-          <div style={{ color: "var(--ink-2)" }}>Gold <span style={{ color: "var(--cw-green)" }}>+14%</span>, commodities <span style={{ color: "var(--cw-green)" }}>+11%</span></div>
-        </div>
-      </div>
+    <div>
+      <h3>Three questions for a savings goal</h3>
+      <dl>
+        <dt>Time horizon</dt><dd>When will you need to spend the money?</dd>
+        <dt>Liquidity</dt><dd>How easily can you get the money when it is due?</dd>
+        <dt>Real return</dt><dd>How much does the money buy after prices change?</dd>
+      </dl>
     </div>
   </L1>
 );
 
 export const L2Body = (
-  <L2 title="Position for what's happening, not what won last decade">
-    <L2Grid
-      rail={
-        <SideRail title="Key terms">
-          <KeyTerm term="Real return">
-            Nominal return minus inflation. The only return that matters for
-            purchasing power.
-          </KeyTerm>
-          <KeyTerm term="Regime">
-            Joint state of growth + inflation. Persistent enough to position
-            around, not so brief that it reverses by month-end.
-          </KeyTerm>
-          <KeyTerm term="60/40">
-            60% stocks, 40% bonds. The default US balanced portfolio. Works in
-            disinflationary regimes; fails in stagflation.
-          </KeyTerm>
-          <KeyTerm term="TIPS">
-            Treasury Inflation-Protected Securities. Principal indexed to CPI.
-            The only US bond that survives inflation surprises.
-          </KeyTerm>
-          <KeyTerm term="Duration">
-            Bond price sensitivity to rate changes. Long-duration bonds gain
-            most when rates fall and lose most when they rise.
-          </KeyTerm>
-          <KeyTerm term="Real assets">
-            Commodities, real estate, infrastructure, gold. Assets whose value
-            tends to rise with the price level.
-          </KeyTerm>
-        </SideRail>
-      }
-    >
-      <L2Step num="01" title="Two axes, four quadrants">
-        <p className="lede">
-          Everything else in macro is downstream of two questions: is real
-          growth firm or weak, and is inflation rising or falling? Two axes,
-          four quadrants. Most asset returns are explained by which quadrant
-          you&apos;re in — far more than by skill, sector, or stock-picking.
-        </p>
+  <L2 title="Stress the same mix under different assumptions">
+    <L2Grid>
+      <L2Step num="01" title="Read the assumed returns">
+        <p className="lede">Start with <strong>Lower inflation, higher unemployment</strong>. The exercise assumes stocks lose 8% and long Treasury bonds gain 12% in purchasing power. At starting weights of 60% and 40%, the two effects offset each other. The table uses fictional one-year returns.</p>
       </L2Step>
-
-      <L2Step num="02" title="Disinflationary boom (top-left)">
-        <p>
-          This is the regime of 1995–99 and 2017–19. Growth firm, inflation
-          cooling. The Fed can keep rates low or cut, multiples expand, and
-          risk assets win. <strong>Stocks +13% real, long bonds +6% real.</strong>
-          {" "}60/40 is born for this regime. Most of the period 1982–2020 sat
-          here. It is also the regime everyone now treats as &quot;normal&quot;
-          — which is a category error.
-        </p>
+      <L2Step num="02" title="Change the shock with the same weights">
+        <p>Switch to <strong>Higher inflation, higher unemployment</strong>. This case assumes that an inflation shock lifts yields while earnings weaken. Both assets lose purchasing power. Keep the same weights for the first comparison, then change the stock share to see how much difference the weights make under these assumptions. <Cite id="bis-stock-bond-2023" /></p>
       </L2Step>
-
-      <L2Step num="03" title="Inflationary boom (top-right)">
-        <p>
-          Late-cycle. Growth firm but prices accelerating. 1972–73, 2021. The
-          economy is strong, but the central bank is starting to tighten and
-          bonds are getting punished. <strong>Commodities +12% real, gold +8%,
-          stocks barely positive.</strong> Bonds lose. This is when
-          &quot;everything is going up&quot; feels good but the regime is
-          already turning.
-        </p>
+      <L2Step num="03" title="Check what each asset protects">
+        <p>Short-term Treasury bills and long bonds both have U.S. government backing, with different exposure to changes in rates over a holding period. Treasury inflation-protected securities adjust principal with CPI. Their market price can still move before maturity. A useful comparison includes the spend date and any need to sell early. <Cite id="treasury-inflation-securities" /></p>
       </L2Step>
-
-      <L2Step num="04" title="Disinflationary downturn (bottom-left)">
-        <p>
-          Recession. 2008–09, 2020. Growth weak, inflation falling. The Fed
-          cuts hard. <strong>Long bonds +11% real, TIPS +4%, gold +4%.</strong>
-          {" "}Stocks fall during the contraction but recover quickly once
-          policy turns. Defensive bonds are the dominant call here — the
-          opposite of stagflation.
-        </p>
-      </L2Step>
-
-      <L2Step num="05" title="Stagflation (bottom-right) — the nightmare">
-        <p>
-          Growth weak, inflation high. 1974–82. This is the regime that breaks
-          60/40. <strong>Stocks −8% real, long bonds −10% real.</strong> Both
-          halves of the conventional portfolio lose simultaneously. Only{" "}
-          <strong>gold (+14%), commodities (+11%), and TIPS (+1%)</strong>{" "}
-          hold real value. There has not been a sustained stagflation in the US
-          since 1982; this is why most retail investors and even most advisors
-          are unprepared for it.
-        </p>
-      </L2Step>
-
-      <L2Step num="06" title="The 2022 lesson">
-        <p>
-          2022 was a brief inflationary-downturn — inflation rising sharply,
-          growth weakening. Both stocks AND long bonds fell at the same time,
-          the worst year for 60/40 since 1969. A −16% real year. The lesson is
-          not &quot;60/40 is dead&quot; — it&apos;s that 60/40 is
-          regime-conditional, and 2020–22 was the wrong regime for it. This is
-          the case for diversifying across regime-orthogonal assets (TIPS,
-          gold, commodities, real assets) as ballast.
-        </p>
-      </L2Step>
-
-      <Callout
-        title="Read the regime first. Position second."
-        link={{ to: "/nodes/H1", text: "H1 · Reading the regime" }}
-      >
-        <p>
-          If H1&apos;s regime dashboard says &quot;disinflating, post-restrictive&quot;
-          (current read), you are in transit between regimes — the top-left
-          and bottom-left are both live possibilities. The right move is
-          barbell: keep both stock exposure (for soft landing) and long-bond
-          exposure (for hard landing), and trim only when one path resolves.
-        </p>
+      <Callout title="Use scenarios to test an allocation" link={{ to: "/nodes/H8", text: "H8 · Portfolio under regime change" }}>
+        <p>Compare a starting mix under more than one shock. Ask how a loss, a bill due sooner, or the need to sell would affect the original goal. Fees, taxes, and the terms of a particular holding can change the result.</p>
       </Callout>
     </L2Grid>
-
     <RegimeAssets />
   </L2>
 );
 
 export const L3Body = (
-  <L3 title="A century of asset returns, and the regimes that produced them">
-    <L3Grid
-      sources={
-        <Sources
-          ids={[
-            "ilmanen-expected-returns-2011",
-            "dalio-big-debt-crises-2018",
-            "shiller-long-run-data",
-            "bridgewater-all-weather",
-            "damodaran-asset-returns",
-          ]}
-          entries={[
-            { who: "FRED", title: "Inflation, rates, growth series", year: "live" },
-          ]}
-        />
-      }
-    >
-      <h3>The recency illusion</h3>
-      <p>
-        Most people&apos;s intuition about &quot;what works&quot; comes from the
-        period they personally invested through. For anyone whose career
-        started after 1982, that is one regime: disinflation. For anyone whose
-        career started after 2009, that is one sub-regime: disinflation with
-        quantitative easing and near-zero rates. The 1970s feel like ancient
-        history. They are not — they are the most recent example of the regime
-        most likely to recur if central banks lose anchor.
-      </p>
-
-      <Timeline
-        entries={[
-          {
-            year: "1929–33",
-            event:
-              "Deflationary depression. Stocks lose 80%+. Long Treasury bonds gain. Gold is fixed by law. The first lesson that 'stocks for the long run' depends on which long run.",
-          },
-          {
-            year: "1946–49",
-            event:
-              "Post-war inflation. Bonds repressed by Fed-Treasury accord (rate cap). Real bond returns negative for a decade. The same playbook some now suggest for managing US debt.",
-          },
-          {
-            year: "1972–82",
-            event:
-              "The classic stagflation. Oil shocks, Vietnam fiscal expansion, breakdown of Bretton Woods. Stocks −1.4%/yr real for the decade. Bonds worse. Gold +30%/yr. The regime everyone built their portfolio to ignore.",
-          },
-          {
-            year: "1982–2000",
-            event:
-              "The Great Moderation begins. Volcker breaks inflation; rates fall steadily for 40 years. Stocks compound at 14% real. Bonds compound at 8% real. The portfolio everyone built to capture this.",
-          },
-          {
-            year: "2008–09",
-            event:
-              "Disinflationary downturn writ large. Stocks −37%, long bonds +20%. The textbook 60/40 response. Reinforces the post-1982 intuition.",
-          },
-          {
-            year: "2022",
-            event:
-              "A 12-month inflationary downturn. Stocks −19%, long bonds −29%. Worst 60/40 year since 1969. The regime broke the playbook. Started new conversations about asset allocation.",
-          },
-        ]}
-      />
-
-      <h3>What&apos;s actually contested</h3>
-
-      <Debate question="Is 60/40 dead, or just badly named?">
-        <DebateSide side="mainstream" who="● No">
-          <p>
-            Stock-bond correlation has been positive before (1970s, 1990s) and
-            returned to negative. 2022 was a regime accident, not a structural
-            break. Long-run case for 60/40 unchanged. Vanguard, much of academic
-            finance.
-          </p>
+  <L3 title="When stock and bond returns move together">
+    <L3Grid sources={<Sources ids={["damodaran-asset-returns", "bis-stock-bond-2023", "sec-asset-allocation", "treasury-inflation-securities"]} />}>
+      <h3>Both components lost value in 2022</h3>
+      <p>In Aswath Damodaran’s annual return series, the S&amp;P 500 including dividends lost about 18.0% in 2022 and the 10-year U.S. Treasury series lost about 17.8%. These are nominal total returns for one calendar year. A 60/40 mix of those two series at the start of that year would also have lost about 18% before fees and taxes. The exercise above assumes different securities and fictional real returns. <Cite id="damodaran-asset-returns" asOf="2022-12-31" /></p>
+      <h3>Use the right units</h3>
+      <p>With a nominal return of 4% and inflation of 5%, purchasing power changes by 1.04 divided by 1.05, minus one, or about −1%. The exercise starts with returns already adjusted for inflation. It applies the starting stock and bond weights over a single period and leaves out trading costs, taxes, and changes in weights across years.</p>
+      <Debate label="Portfolio questions" question="What should govern a response to changing diversification?">
+        <DebateSide side="exposure" who="Lombardi and Sushko · exposure to inflation shocks">
+          <p>Their BIS analysis measures how daily U.S. stock and government bond returns moved together and finds a shift toward positive co-movement from mid-2021 in the data they examined. When inflation surprises change expected policy, both sets of prices can respond in the same direction. The strength of that relationship can change. <Cite id="bis-stock-bond-2023" /></p>
         </DebateSide>
-        <DebateSide side="heterodox" who="● Yes">
-          <p>
-            Stock-bond correlation has flipped from negative (their key
-            diversification property) to positive. In a world where inflation
-            matters again, stocks and bonds move together. Need real assets,
-            TIPS, alternatives. AQR, Bridgewater, etc.
-          </p>
+        <DebateSide side="horizon" who="SEC Investor.gov · the goal and the time horizon">
+          <p>The SEC’s investor education guide starts with the goal’s horizon and the investor’s ability to bear loss. Under that approach a change in return relationships is evidence to stress-test a plan alongside its spending date and risk limits. <Cite id="sec-asset-allocation" /></p>
         </DebateSide>
       </Debate>
-
-      <h3>The deepest move</h3>
-      <p>
-        The optimal portfolio is not a fixed allocation — it is a function from
-        regime to allocation. Most retail advice ignores this and treats
-        &quot;60/40&quot; or &quot;100% S&amp;P&quot; as universally correct.
-        The advice industry&apos;s preference for fixed allocations is partly
-        principled (you can&apos;t time regimes perfectly) and partly
-        self-interested (fixed-allocation advice scales; regime-conditional
-        advice doesn&apos;t). The honest middle ground is to hold a strategic
-        mix biased toward the dominant regime and tilt at the margins as it
-        shifts.
-      </p>
-
-      <blockquote>
-        &quot;There is no &apos;safe&apos; asset. There are only assets that
-        are safe in the regime you&apos;re currently in. Cash is safe until
-        inflation. Bonds are safe until rates rise. Stocks are safe until
-        they&apos;re not. The job is to be diversified across regimes, not
-        across tickers.&quot;
-        <cite>Paraphrased from Bridgewater&apos;s All-Weather framework, Ray Dalio</cite>
-      </blockquote>
-
       <Check
-        question="Which asset class dominates in a disinflationary downturn (growth falling, inflation falling)?"
+        assessmentKey="portfolio-shock-v2"
+        question="You need the money in one year. Your two-asset scenario assumes stocks return −8% and long bonds return −10%, both after inflation. What follows from that scenario?"
         options={[
-          {
-            label: "Stocks — falling rates support multiples.",
-            explain: "Disinflationary booms favour stocks, not disinflationary downturns. In the downturn case, earnings expectations are also falling, which offsets the multiple-expansion benefit."
-          },
-          {
-            label: "Long bonds — falling growth and falling inflation both pull rates down, lifting bond prices.",
-            correct: true,
-            explain: "Right. Long bonds rally hardest when both growth AND inflation are falling — duration is the asset that benefits most. This is why long Treasuries were the standout asset in 2008-2009 and in early 2020."
-          },
-          {
-            label: "Gold and commodities — they hedge against the regime change.",
-            explain: "Gold and commodities favour stagflation (growth down, inflation up), not disinflationary downturns. The cure for a disinflationary downturn typically suppresses commodity prices too."
-          },
-          {
-            label: "Cash — when uncertain, hold cash.",
-            explain: "Cash survives but doesn't dominate. In a disinflationary downturn rates are falling, so cash earns less even in nominal terms while long bonds earn capital gains."
-          }
+          { label: "Any mix of these two assets has a negative real return under the assumed shock. Check the spending date and whether the loss is affordable.", correct: true, explain: "The weighted result lies between the two negative inputs. Timing and the amount you need determine whether the loss matters." },
+          { label: "Changing to 40% stocks and 60% long bonds makes the mix break even.", explain: "More weight on the asset with the larger assumed loss makes the combined loss larger." },
+          { label: "Government backing guarantees a positive one-year real return on the bonds.", explain: "The government’s promised payments and the price you can sell the bond for are different. Inflation also changes what the payments can buy." },
         ]}
-        seeAlso={{ href: "/nodes/H2?l=2", label: "the regime-by-asset matrix in L2" }}
+        seeAlso={{ href: "/nodes/H2?l=2", label: "change the weights in the savings exercise" }}
       />
     </L3Grid>
   </L3>

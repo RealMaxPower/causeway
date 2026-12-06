@@ -12,6 +12,7 @@
 
 import {
   DEFAULT_INPUTS,
+  INPUT_BOUNDS,
   PRESETS,
   type Inputs,
   type Preset,
@@ -25,13 +26,6 @@ export type { Preset };
 const STORAGE_KEY = "causeway.regime.v1";
 
 export type StorageStatus = "available" | "unavailable" | "invalid";
-
-const RANGES: Record<keyof RegimeInputs, [number, number]> = {
-  inflation: [-5, 20],
-  fedFunds: [0, 20],
-  unemployment: [2, 15],
-  sloos: [-50, 100],
-};
 
 export function loadRegime(): RegimeInputs {
   return loadRegimeState().inputs;
@@ -51,7 +45,7 @@ export function loadRegimeState(): { inputs: RegimeInputs; status: StorageStatus
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     const inputs = normaliseRegime(parsed);
     const record = parsed as Record<string, unknown>;
-    const intact = (Object.keys(RANGES) as (keyof RegimeInputs)[])
+    const intact = (Object.keys(INPUT_BOUNDS) as (keyof RegimeInputs)[])
       .every((key) => typeof record[key] === "number" && record[key] === inputs[key]);
     return { inputs, status: intact ? "available" : "invalid" };
   } catch {
@@ -92,6 +86,6 @@ export function normaliseRegime(parsed: unknown): RegimeInputs {
 function clampNum(v: unknown, key: keyof RegimeInputs): number {
   const fallback = DEFAULT_REGIME[key];
   if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
-  const [lo, hi] = RANGES[key];
+  const [lo, hi] = INPUT_BOUNDS[key];
   return Math.min(hi, Math.max(lo, v));
 }

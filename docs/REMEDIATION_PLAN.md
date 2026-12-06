@@ -272,7 +272,7 @@ certainty. Reuse shared primitives without introducing another content registry.
 | 15 | Crises | F1 | [x] F1; [x] F2; [x] F3; [x] F4 |
 | 16 | Frontier part one | G2 | [x] G1; [x] G2; [x] G3 |
 | 17 | Frontier part two | G4, G5, G6 | [x] G4; [x] G5; [x] G6 |
-| 18 | Practical decisions part one | Improve existing models | [ ] H1; [ ] H2; [ ] H3; [ ] H4 |
+| 18 | Practical decisions part one | Improve existing models | [x] H1; [x] H2; [x] H3; [x] H4 |
 | 19 | Practical decisions part two | Improve existing models | [ ] H5; [ ] H6; [ ] H7; [ ] H8; [ ] H9 |
 
 PR 9 also calibrates categorical origin-of-money claims. PR 10 explains jargon
