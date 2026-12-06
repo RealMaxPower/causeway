@@ -3,6 +3,8 @@ import { Topbar, Crumb } from "@/components/chrome/Topbar";
 import { Footer } from "@/components/chrome/Footer";
 import { getRegimeRead, type AxisRead } from "@/lib/data/regime";
 import { classifyLevel } from "@/lib/regime-classification";
+import { snapshotFromRead } from "@/lib/regime-context";
+import { buildShareUrl } from "@/lib/regime-scenarios";
 
 export const metadata = {
   title: "Regime dashboard · Causeway",
@@ -17,6 +19,7 @@ export const revalidate = 21600; // 60 * 60 * 6
 
 export default async function RegimePage() {
   const read = await getRegimeRead();
+  const snapshot = snapshotFromRead(read.axes);
 
   return (
     <>
@@ -59,6 +62,14 @@ export default async function RegimePage() {
             <Gauge key={axis.key} axis={axis} />
           ))}
         </section>
+
+        <div className="mt-5">
+          <Link href={buildShareUrl(snapshot.inputs, "Dashboard snapshot", "", snapshot.evidence)}
+            className="inline-block rounded-md border border-rule px-4 py-2 text-sm font-medium hover:bg-paper-2">
+            Open dashboard snapshot in Lab
+          </Link>
+          <p className="mt-2 text-xs text-ink-3">The Lab carries each dated reference and labels any illustrative inputs.</p>
+        </div>
 
         <Implications items={read.implications} />
 

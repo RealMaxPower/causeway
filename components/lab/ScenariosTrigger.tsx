@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useRef, useState } from "react";
 import { useRegime } from "@/components/providers/RegimeProvider";
 import { buildShareUrl } from "@/lib/regime-scenarios";
+import { track } from "@/lib/analytics";
 import { CopyUrlFallback } from "./CopyUrlFallback";
 import { ScenariosDrawer } from "./ScenariosDrawer";
 import styles from "./scenarios-trigger.module.css";
@@ -26,9 +27,10 @@ export function ScenariosTrigger() {
     if (!regime) return;
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
-    const url = buildShareUrl(regime.inputs, undefined, origin);
+    const url = buildShareUrl(regime.inputs, undefined, origin, regime.evidence);
     try {
       await navigator.clipboard.writeText(url);
+      track("scenario_shared");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

@@ -17,6 +17,7 @@ import {
   type Inputs,
   type Preset,
 } from "@/components/widgets/regime-composer/model";
+import { parseRegimeEvidence, parseRegimeInputs, type RegimeEvidence, type RegimeSnapshot } from "./regime-context";
 
 export type RegimeInputs = Inputs;
 export const DEFAULT_REGIME: RegimeInputs = DEFAULT_INPUTS;
@@ -31,7 +32,7 @@ export function loadRegime(): RegimeInputs {
   return loadRegimeState().inputs;
 }
 
-export function loadRegimeState(): { inputs: RegimeInputs; status: StorageStatus } {
+export function loadRegimeState(): RegimeSnapshot & { status: StorageStatus } {
   if (typeof window === "undefined") return { inputs: DEFAULT_REGIME, status: "unavailable" };
   let raw: string | null;
   try {
@@ -45,18 +46,19 @@ export function loadRegimeState(): { inputs: RegimeInputs; status: StorageStatus
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     const inputs = normaliseRegime(parsed);
     const record = parsed as Record<string, unknown>;
-    const intact = (Object.keys(INPUT_BOUNDS) as (keyof RegimeInputs)[])
-      .every((key) => typeof record[key] === "number" && record[key] === inputs[key]);
-    return { inputs, status: intact ? "available" : "invalid" };
+    if (!parseRegimeInputs(record)) return { inputs, status: "invalid" };
+    if (!Object.hasOwn(record, "evidence")) return { inputs, status: "available" };
+    const evidence = parseRegimeEvidence(record.evidence);
+    return evidence ? { inputs, evidence, status: "available" } : { inputs, status: "invalid" };
   } catch {
     return { inputs: DEFAULT_REGIME, status: "invalid" };
   }
 }
 
-export function saveRegime(r: RegimeInputs): boolean {
+export function saveRegime(r: RegimeInputs, evidence?: RegimeEvidence): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(r));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...r, evidence }));
     return true;
   } catch {
     return false;

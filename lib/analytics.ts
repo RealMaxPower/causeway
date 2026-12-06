@@ -12,16 +12,41 @@
 
 import { track as vercelTrack } from "@vercel/analytics";
 import { learningPayload, type LearningEvent } from "@/lib/learning";
+import { analyticsPath, beforeSendAnalytics } from "@/lib/analytics-url";
+import { findNode } from "@/lib/tracks";
 
-type Props = Record<string, string | number | boolean>;
+type SimpleEvent = "search_open" | "playbook_started" | "playbook_completed" | "playbook_shared" |
+  "playbook_printed" | "playbook_emailed" | "playbook_csv" | "scenario_shared";
 
-/** Fire a custom analytics event. No-op on the server. */
-export function track(event: string, props?: Props): void {
+type AppEvent = [event: SimpleEvent]
+  | [event: "tutor_open" | "tutor_ask", props: { node: string }]
+  | [event: "search_navigate", props: { href: string }];
+
+function send(event: AppEvent[0] | LearningEvent["name"], properties?: Parameters<typeof vercelTrack>[1]) {
+  if (!window.va) {
+    // A model can hydrate before the analytics component. Register the filter before queued events.
+    window.va = (...entry) => { (window.vaq ??= []).push(entry); };
+    window.va("beforeSend", beforeSendAnalytics);
+  }
+  vercelTrack(event, properties);
+}
+
+/** Event properties are built from the authored catalogue. */
+export function track(...[event, props]: AppEvent): void {
   if (typeof window === "undefined") return;
-  vercelTrack(event, props);
+  if (event === "search_navigate") {
+    const url = new URL(props.href, window.location.origin);
+    const path = analyticsPath(url.pathname);
+    if (url.origin === window.location.origin && path) send(event, { href: path });
+  } else if (event === "tutor_open" || event === "tutor_ask") {
+    if (findNode(props.node)) send(event, { node: props.node });
+  } else {
+    send(event);
+  }
 }
 
 export function trackLearning(event: LearningEvent): void {
+  if (typeof window === "undefined" || !findNode(event.node)) return;
   const payload = learningPayload(event);
-  if (payload) track(event.name, payload);
+  if (payload) send(event.name, payload);
 }

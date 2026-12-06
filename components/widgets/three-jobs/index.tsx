@@ -51,6 +51,7 @@ export function ThreeJobs() {
             <button
               key={p.id}
               type="button"
+              aria-pressed={presetId === p.id}
               onClick={() => applyPreset(p.id)}
               className={`${styles.preset} ${presetId === p.id ? styles.presetActive : ""}`}
             >

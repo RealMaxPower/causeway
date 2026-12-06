@@ -100,6 +100,7 @@ export function InflationTracker() {
             <button
               key={r.name}
               type="button"
+              aria-pressed={regimeName === r.name}
               className={`${styles.regime} ${
                 regimeName === r.name ? styles.regimeActive : ""
               }`}

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { RegimeEvidence, RegimeSnapshot } from "@/lib/regime-context";
 import {
   DEFAULT_REGIME, PRESETS, loadRegimeState, normaliseRegime, saveRegime,
   type RegimeInputs, type StorageStatus,
@@ -10,8 +11,7 @@ import {
   type RegimeScenario, type SharedRegime,
 } from "@/lib/regime-scenarios";
 
-export interface RegimeContextValue {
-  inputs: RegimeInputs;
+export interface RegimeContextValue extends RegimeSnapshot {
   ready: boolean;
   setInputs: (next: RegimeInputs) => void;
   patch: (delta: Partial<RegimeInputs>) => void;
@@ -31,8 +31,7 @@ export interface RegimeContextValue {
   replaceScenarios: (next: RegimeScenario[]) => void;
 }
 
-interface LabState {
-  inputs: RegimeInputs;
+interface LabState extends RegimeSnapshot {
   shared: SharedRegime | null;
   scenarios: RegimeScenario[];
   inputsStorage: StorageStatus;
@@ -59,18 +58,23 @@ export function RegimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = loadRegimeState();
     const pinned = loadScenariosState();
-    update({ inputs: stored.inputs, scenarios: pinned.scenarios,
+    update({ inputs: stored.inputs, evidence: stored.evidence, scenarios: pinned.scenarios,
       inputsStorage: stored.status, scenariosStorage: pinned.status, ready: true });
   }, [update]);
 
-  const setInputs = useCallback((next: RegimeInputs) => {
-    const inputs = normaliseRegime(next);
-    if (current.current.shared) {
-      update({ shared: { ...current.current.shared, inputs } });
+  const setSnapshot = useCallback((inputs: RegimeInputs, evidence?: RegimeEvidence) => {
+    const state = current.current;
+    if (state.shared) {
+      update({ shared: { ...state.shared, inputs, evidence } });
     } else {
-      update({ inputs, inputsStorage: saveRegime(inputs) ? "available" : "unavailable" });
+      update({ inputs, evidence, inputsStorage: saveRegime(inputs, evidence) ? "available" : "unavailable" });
     }
   }, [update]);
+
+  const setInputs = useCallback((next: RegimeInputs) => {
+    const state = current.current;
+    setSnapshot(normaliseRegime(next), (state.shared ?? state).evidence);
+  }, [setSnapshot]);
 
   const patch = useCallback((delta: Partial<RegimeInputs>) => {
     const state = current.current;
@@ -79,19 +83,19 @@ export function RegimeProvider({ children }: { children: ReactNode }) {
 
   const applyPreset = useCallback((id: string) => {
     const preset = PRESETS.find((item) => item.id === id);
-    if (preset) setInputs(preset.inputs);
-  }, [setInputs]);
+    if (preset) setSnapshot(preset.inputs);
+  }, [setSnapshot]);
 
-  const reset = useCallback(() => setInputs(DEFAULT_REGIME), [setInputs]);
+  const reset = useCallback(() => setSnapshot(DEFAULT_REGIME), [setSnapshot]);
   const previewShared = useCallback((shared: SharedRegime | null) => update({ shared }), [update]);
   const adoptShared = useCallback(() => {
     const shared = current.current.shared;
     if (!shared) return false;
-    if (!saveRegime(shared.inputs)) {
+    if (!saveRegime(shared.inputs, shared.evidence)) {
       update({ inputsStorage: "unavailable" });
       return false;
     }
-    update({ inputs: shared.inputs, shared: null, inputsStorage: "available" });
+    update({ inputs: shared.inputs, evidence: shared.evidence, shared: null, inputsStorage: "available" });
     return true;
   }, [update]);
 
@@ -107,8 +111,10 @@ export function RegimeProvider({ children }: { children: ReactNode }) {
     if (!state.ready) throw new Error("Saved scenarios are still loading.");
     if (state.scenarios.length >= MAX_SCENARIOS) throw new Error(`At most ${MAX_SCENARIOS} pinned scenarios.`);
     const now = new Date().toISOString();
+    const snapshot = state.shared ?? state;
     const scenario = { id: generateId(), name: trimmed,
-      inputs: { ...(state.shared?.inputs ?? state.inputs) }, createdAt: now, lastUsedAt: now };
+      inputs: snapshot.inputs, ...(snapshot.evidence ? { evidence: snapshot.evidence } : {}),
+      createdAt: now, lastUsedAt: now };
     persistScenarios([scenario, ...state.scenarios]);
     return scenario;
   }, [persistScenarios]);
@@ -117,10 +123,10 @@ export function RegimeProvider({ children }: { children: ReactNode }) {
     const scenarios = current.current.scenarios;
     const scenario = scenarios.find((item) => item.id === id);
     if (!scenario) return;
-    setInputs(scenario.inputs);
+    setSnapshot(scenario.inputs, scenario.evidence);
     const now = new Date().toISOString();
     persistScenarios(scenarios.map((item) => item.id === id ? { ...item, lastUsedAt: now } : item));
-  }, [persistScenarios, setInputs]);
+  }, [persistScenarios, setSnapshot]);
 
   const deleteScenario = useCallback((id: string) => {
     persistScenarios(current.current.scenarios.filter((item) => item.id !== id));
@@ -152,10 +158,10 @@ export function RegimeProvider({ children }: { children: ReactNode }) {
     update({ scenarios: parsed, scenariosStorage: "available" });
   }, [update]);
 
-  const inputs = state.shared?.inputs ?? state.inputs;
+  const { inputs, evidence } = state.shared ?? state;
   const storageStatus = [state.inputsStorage, state.scenariosStorage].includes("unavailable")
     ? "unavailable" : [state.inputsStorage, state.scenariosStorage].includes("invalid") ? "invalid" : "available";
-  return <RegimeContext.Provider value={{ inputs, ready: state.ready, presetId: matchPreset(inputs),
+  return <RegimeContext.Provider value={{ inputs, evidence, ready: state.ready, presetId: matchPreset(inputs),
     shared: state.shared, previewShared, adoptShared, storageStatus, scenarios: state.scenarios,
     setInputs, patch, applyPreset, reset, pinCurrent, applyScenario, deleteScenario,
     renameScenario, reorderScenarios, replaceScenarios }}>{children}</RegimeContext.Provider>;

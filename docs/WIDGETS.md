@@ -80,6 +80,7 @@ Rules of thumb:
 - One `useMemo` over the whole `compute()` call so the result is recomputed only when inputs change.
 - One `useId()` **per labelled control** for accessibility (the `<label htmlFor>` ↔ `<input id>` link).
 - Always range/number inputs with explicit `min`/`max`/`step`. Don't trust browser defaults.
+- Working models report a first purposeful control change through `ModelActivity`. Native selects and range, number, radio, and checkbox inputs are covered. Use `aria-pressed` for selectable scenario buttons and `data-model-action` for actions such as executing a simulated transaction. Leave the marker off disclosure, navigation, and playback-only buttons. Analytics receives the authored lesson and surface.
 
 ---
 

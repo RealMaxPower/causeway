@@ -111,6 +111,7 @@ export function PhaseClock() {
           <button
             key={p.name}
             type="button"
+            data-model-action
             className={styles.btn}
             onClick={() => {
               setPlaying(false);

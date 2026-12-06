@@ -277,7 +277,7 @@ interface ActionBtnProps {
 
 function ActionBtn({ title, hint, disabled, onClick }: ActionBtnProps) {
   return (
-    <button type="button" className={styles.action} disabled={disabled} onClick={onClick}>
+    <button type="button" data-model-action className={styles.action} disabled={disabled} onClick={onClick}>
       <div className={styles.actionTitle}>{title}</div>
       <div className={styles.actionHint}>{hint}</div>
     </button>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useRegime } from "@/components/providers/RegimeProvider";
+import { track } from "@/lib/analytics";
 import {
   buildShareUrl,
   exportScenariosToJson,
@@ -251,9 +252,10 @@ function ScenariosDrawerContent({ open }: { open: boolean }) {
     shareTriggerRef.current = trigger;
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
-    const url = buildShareUrl(s.inputs, s.name, origin);
+    const url = buildShareUrl(s.inputs, s.name, origin, s.evidence);
     try {
       await navigator.clipboard.writeText(url);
+      track("scenario_shared");
       setCopiedId(id);
       setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000);
     } catch {

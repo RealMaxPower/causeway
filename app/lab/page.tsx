@@ -9,6 +9,7 @@ import { LeverageStress } from "@/components/widgets/leverage-stress";
 import { RateTransmission } from "@/components/widgets/rate-transmission";
 import { RegimeAssets } from "@/components/widgets/regime-assets";
 import { CryptoSizer } from "@/components/widgets/crypto-sizer";
+import { ModelActivity } from "@/components/progress/ModelActivity";
 
 export const metadata = {
   title: "Lab · drive every widget from one regime · Causeway",
@@ -84,11 +85,12 @@ export default function LabPage() {
 
         <RegimeUrlIngest />
 
-        <PresetsRow />
-
-        <section className="mt-10">
-          <RegimeComposer />
-        </section>
+        <ModelActivity node="H1" surface="lab">
+          <PresetsRow />
+          <section className="mt-10">
+            <RegimeComposer />
+          </section>
+        </ModelActivity>
 
         <section className="mt-10 grid grid-cols-1 gap-10">
           <div>
@@ -105,7 +107,7 @@ export default function LabPage() {
               The regime&apos;s fed-funds level vs neutral becomes the
               baseline rate stress. The slider adds to that baseline.
             </p>
-            <LeverageStress />
+            <ModelActivity node="H7" surface="lab"><LeverageStress /></ModelActivity>
           </div>
 
           <div>
@@ -123,7 +125,7 @@ export default function LabPage() {
               Drag the slider to push the regime through the eight downstream
               channels.
             </p>
-            <RateTransmission />
+            <ModelActivity node="C5" surface="lab"><RateTransmission /></ModelActivity>
           </div>
         </section>
 
@@ -160,7 +162,7 @@ export default function LabPage() {
                 fictional return scenario. Change the stock share to see how
                 the starting weights affect the mix.
               </p>
-              <RegimeAssets />
+              <ModelActivity node="H2" surface="lab"><RegimeAssets /></ModelActivity>
             </div>
 
             <div>
@@ -179,7 +181,7 @@ export default function LabPage() {
                 fed-funds above neutral cuts the tail-risk return by 3pct
                 (cost-of-capital drag).
               </p>
-              <CryptoSizer />
+              <ModelActivity node="H9" surface="lab"><CryptoSizer /></ModelActivity>
             </div>
           </div>
         </section>

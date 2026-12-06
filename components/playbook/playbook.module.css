@@ -184,14 +184,50 @@
   line-height: 1.4;
 }
 
-.optionBlurb {
-  grid-column: 2;
-  font-family: var(--cw-serif);
-  font-size: 13px;
-  color: var(--ink-3);
-  font-style: italic;
-  line-height: 1.45;
+.scenarioContext {
+  margin-block: 20px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  font-size: 14px;
 }
+
+.scenarioContext h2 {
+  font-family: var(--cw-serif);
+  font-size: 20px;
+}
+
+.stressCase { line-height: 1.55; }
+
+.reasoning {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.reasoning summary { cursor: pointer; font-weight: 600; }
+.reasoning p { margin-block: 10px; line-height: 1.55; }
+
+.reasoningFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+
+.reasoningFields label { display: grid; gap: 4px; }
+.reasoningFields textarea { min-height: 65px; }
+
+.summaryReasoning {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.summaryReasoning dt { font-weight: 600; }
+.summaryReasoning dd { white-space: pre-wrap; }
 
 .notes {
   display: flex;
@@ -292,7 +328,7 @@
   color: var(--ink);
 }
 
-.summaryBlurb {
+.summaryExplanation {
   font-family: var(--cw-serif);
   font-size: 13.5px;
   font-style: italic;
@@ -301,6 +337,7 @@
 }
 
 .summaryNotes {
+  overflow-wrap: anywhere;
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--rule);
@@ -401,7 +438,7 @@
 @media print {
   @page { margin: 18mm; }
 
-  /* Hide everything but the summary */
+  /* Keep the decision scenario and printable summary. */
   :global(header),
   :global(footer),
   :global(nav),
@@ -433,5 +470,5 @@
   .heroBlurb { font-size: 11pt; max-width: none; }
   .summaryTitle { font-size: 16pt; }
   .summaryChoice { font-size: 11pt; }
-  .summaryBlurb  { font-size: 10pt; }
+  .summaryExplanation { font-size: 10pt; }
 }

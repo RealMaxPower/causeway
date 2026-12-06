@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { deriveGuidance, type PlaybookState } from "@/lib/playbook";
+import { deriveGuidance, REASONING_FIELDS, REASONING_KEYS, type PlaybookState } from "@/lib/playbook";
 import styles from "./playbook.module.css";
 
 interface PlaybookSummaryProps {
@@ -24,6 +24,7 @@ export function PlaybookSummary({ state }: PlaybookSummaryProps) {
         <h2 className={styles.summaryTitle}>Your playbook</h2>
         <div className={styles.summaryMeta}>
           {guidance.completed} of {guidance.total} axes answered
+          {` · ${guidance.reasoned} with complete reasoning`}
           {lastEdited ? ` · ${lastEdited}` : ""}
         </div>
       </div>
@@ -43,7 +44,15 @@ export function PlaybookSummary({ state }: PlaybookSummaryProps) {
                 </Link>
               </div>
               <div className={styles.summaryChoice}>{b.choiceLabel}</div>
-              <div className={styles.summaryBlurb}>{b.blurb}</div>
+              <p className={styles.summaryExplanation}>{b.explanation}</p>
+              {b.reasoning && (
+                <dl className={styles.summaryReasoning}>
+                  {REASONING_KEYS.map((key) => {
+                    const value = b.reasoning?.[key]?.trim();
+                    return value ? <div key={key}><dt>{REASONING_FIELDS[key]}</dt><dd>{value}</dd></div> : null;
+                  })}
+                </dl>
+              )}
             </li>
           ))}
         </ul>
@@ -57,7 +66,7 @@ export function PlaybookSummary({ state }: PlaybookSummaryProps) {
       )}
 
       <div className={styles.summaryFoot}>
-        Generated from <em>Causeway</em>. Directional defaults, not advice.
+        Scenario exercise · <em>Causeway</em>
       </div>
     </section>
   );
