@@ -1,9 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRegime } from "@/components/providers/RegimeProvider";
 import { readSharedRegimeLocation, withoutSharedRegime } from "@/lib/regime-scenarios";
+import { ScenarioEvidence } from "./ScenarioEvidence";
+import { playbookScenarioHref } from "@/lib/playbook-scenario";
 import styles from "./regime-url-ingest.module.css";
 
 /** Shared URLs preview independently of the saved Lab, including back/forward navigation. */
@@ -40,6 +43,8 @@ function SharedRegimeBanner() {
         ? "Browser storage is unavailable. Unsaved Lab changes last only this session; share or export to keep a copy."
         : "Some saved Lab data could not be read. Valid pinned scenarios were kept; the saved data has not been overwritten."}</span>
     </div>}
+    <ScenarioEvidence snapshot={regime} />
+    <Link href={playbookScenarioHref(regime)} className={styles.action}>Review this scenario in Playbook →</Link>
     {shared === "invalid" ? <div className={styles.banner} role="alert">
       <span className={styles.bannerName}>This shared scenario is invalid. Your saved Lab has not changed.</span>
       <button type="button" className={styles.action} onClick={() => settle(false)}>Dismiss invalid share</button>
@@ -59,7 +64,7 @@ function readHash() { return window.location.hash; }
 function shareFields(search: string): string {
   const source = new URLSearchParams(search);
   const selected = new URLSearchParams();
-  for (const key of ["regime", "name"]) {
+  for (const key of ["regime", "name", "evidence"]) {
     for (const value of source.getAll(key)) selected.append(key, value);
   }
   return selected.toString();

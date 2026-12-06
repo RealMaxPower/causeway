@@ -142,6 +142,7 @@ export function BankSandbox() {
                 <button
                   key={b}
                   type="button"
+                  aria-pressed={i === borrowerIdx}
                   className={`${styles.btn} ${styles.borrowerBtn} ${
                     i === borrowerIdx ? styles.borrowerBtnActive : ""
                   }`}
@@ -173,6 +174,7 @@ export function BankSandbox() {
           <button
             type="button"
             className={`${styles.btn} ${styles.btnGold}`}
+            data-model-action
             onClick={() => dispatch({ type: "ISSUE_LOAN", borrower, amount: loanAmt })}
           >
             Issue loan → {borrower}
@@ -180,6 +182,7 @@ export function BankSandbox() {
           <button
             type="button"
             className={styles.btn}
+            data-model-action
             onClick={() => dispatch({ type: "REPAY", borrower, amount: loanAmt })}
           >
             {borrower} repays ${loanAmt}
@@ -187,6 +190,7 @@ export function BankSandbox() {
           <button
             type="button"
             className={styles.btn}
+            data-model-action
             onClick={() => dispatch({ type: "WITHDRAW", borrower, amount: loanAmt })}
           >
             {borrower} withdraws cash
@@ -194,6 +198,7 @@ export function BankSandbox() {
           <button
             type="button"
             className={`${styles.btn} ${styles.btnDanger}`}
+            data-model-action
             onClick={() => dispatch({ type: "DEFAULT", borrower })}
           >
             {borrower} defaults

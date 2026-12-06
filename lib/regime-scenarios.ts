@@ -1,17 +1,17 @@
-/** Pinned Lab scenarios and share URLs. The persisted/exported v1 shape is unchanged. */
+/** Pinned Lab scenarios and share URLs, including dated scenario references. */
 import { base64UrlDecode, base64UrlEncode } from "./url-encoding";
-import { normaliseRegime, type RegimeInputs, type StorageStatus } from "./regime-store";
+import { parseRegimeEvidence, parseRegimeInputs, parseRegimeSnapshot, type RegimeEvidence, type RegimeSnapshot } from "./regime-context";
+import type { RegimeInputs, StorageStatus } from "./regime-store";
+export { parseRegimeInputs } from "./regime-context";
 
-export interface RegimeScenario {
+export interface RegimeScenario extends RegimeSnapshot {
   id: string;
   name: string;
-  inputs: RegimeInputs;
   createdAt: string;
   lastUsedAt: string;
 }
 
-export interface SharedRegime {
-  inputs: RegimeInputs;
+export interface SharedRegime extends RegimeSnapshot {
   name: string;
 }
 
@@ -19,25 +19,15 @@ const STORAGE_KEY = "causeway.regime.scenarios.v1";
 export const MAX_SCENARIOS = 20;
 export const MAX_IMPORT_BYTES = 256 * 1024;
 export const MAX_SCENARIO_NAME_LENGTH = 120;
-const AXES = ["inflation", "fedFunds", "unemployment", "sloos"] as const;
-
-/** External state must supply all axes; never manufacture a valid shared default. */
-export function parseRegimeInputs(value: unknown): RegimeInputs | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const record = value as Record<string, unknown>;
-  if (!AXES.every((key) => typeof record[key] === "number" && Number.isFinite(record[key]))) return null;
-  const inputs = normaliseRegime(record);
-  return AXES.every((key) => inputs[key] === record[key]) ? inputs : null;
-}
 
 function parseScenario(value: unknown): RegimeScenario | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const r = value as Record<string, unknown>;
-  const inputs = parseRegimeInputs(r.inputs);
-  if (!inputs || typeof r.id !== "string" || !r.id.trim() ||
+  const snapshot = parseRegimeSnapshot(r);
+  if (!snapshot || typeof r.id !== "string" || !r.id.trim() ||
     typeof r.name !== "string" || !r.name.trim() ||
     !validTimestamp(r.createdAt) || !validTimestamp(r.lastUsedAt)) return null;
-  return { id: r.id, name: r.name.trim(), inputs, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt };
+  return { id: r.id, name: r.name.trim(), ...snapshot, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt };
 }
 
 function validTimestamp(value: unknown): value is string {
@@ -119,9 +109,20 @@ export function decodeRegimeFromUrl(b64: string): RegimeInputs | null {
 
 export function readSharedRegime(params: URLSearchParams): SharedRegime | "invalid" | null {
   if (!params.has("regime")) return null;
-  if (params.getAll("regime").length !== 1 || params.getAll("name").length > 1) return "invalid";
+  if (params.getAll("regime").length !== 1 || params.getAll("name").length > 1 ||
+      params.getAll("evidence").length > 1) return "invalid";
   const inputs = decodeRegimeFromUrl(params.get("regime") ?? "");
-  return inputs ? { inputs, name: params.get("name")?.trim() || "Shared scenario" } : "invalid";
+  if (!inputs) return "invalid";
+  const name = params.get("name")?.trim() || "Shared scenario";
+  const encoded = params.get("evidence");
+  if (encoded === null) return { inputs, name };
+  if (encoded.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(encoded)) return "invalid";
+  try {
+    const evidence = parseRegimeEvidence(JSON.parse(base64UrlDecode(encoded)));
+    return evidence ? { inputs, name, evidence } : "invalid";
+  } catch {
+    return "invalid";
+  }
 }
 
 /** Fragments keep newly shared values and names out of requests; query links remain readable. */
@@ -138,19 +139,22 @@ export function withoutSharedRegime(href: string): string {
   if (url.searchParams.has("regime")) {
     url.searchParams.delete("regime");
     url.searchParams.delete("name");
+    url.searchParams.delete("evidence");
   }
   const fragment = new URLSearchParams(url.hash.slice(1));
   if (fragment.has("regime")) {
     fragment.delete("regime");
     fragment.delete("name");
+    fragment.delete("evidence");
     url.hash = fragment.toString();
   }
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function buildShareUrl(inputs: RegimeInputs, name?: string, origin = ""): string {
+export function buildShareUrl(inputs: RegimeInputs, name?: string, origin = "", evidence?: RegimeEvidence): string {
   const params = new URLSearchParams({ regime: encodeRegimeForUrl(inputs) });
   if (name) params.set("name", name);
+  if (evidence) params.set("evidence", base64UrlEncode(JSON.stringify(evidence)));
   return `${origin}/lab#${params.toString()}`;
 }
 

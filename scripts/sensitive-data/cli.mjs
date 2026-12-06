@@ -82,8 +82,9 @@ async function main() {
     process.stdout.write('Pinned local privacy tools verified.\n'); return;
   }
   const controls = controlIdentity(root), policy = loadPolicy(root);
+  const fullHistory = command === 'history' && args.length === 0;
   const scan = (snapshot) => evaluateSnapshot(snapshot, policy,
-    (records) => scanTextRecords(records, { root, policy }));
+    (records) => scanTextRecords(records, { root, fullHistory }));
   let snapshot;
   if (command === 'worktree') {
     if (args.length) throw new Error('Unexpected arguments.');

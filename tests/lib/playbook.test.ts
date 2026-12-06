@@ -1,18 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  CAREER_OPTIONS,
-  DEBT_OPTIONS,
+  MAX_REASONING_LENGTH,
+  PLAYBOOK_AXES,
+  PLAYBOOK_AXIS_KEYS,
   REGIME_OPTIONS,
+  buildCsv,
   decodeShareable,
   deriveGuidance,
   emptyState,
   encodeShareable,
+  isCompletePlaybook,
   loadState,
   loadSavedState,
   normaliseState,
   saveState,
+  withoutWriting,
   type PlaybookState,
 } from "@/lib/playbook";
+import { DEFAULT_REGIME } from "@/lib/regime-store";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -87,7 +92,10 @@ describe("encodeShareable / decodeShareable", () => {
     expect(decodeShareable("")).toBeNull();
   });
 
-  it.each([null, [], {}, 7, { notes: 7 }, { regime: "unknown" }, { version: 2, notes: "future" }])(
+  it.each([null, [], {}, 7, { notes: 7 }, { regime: "unknown" }, { version: 3, notes: "future" },
+    { version: 2, regime: "easing", reasoning: { regime: { exposure: "x".repeat(MAX_REASONING_LENGTH + 1) } } },
+    { version: 2, notes: "draft", scenario: { inputs: { ...DEFAULT_REGIME, fedFunds: -1 } } },
+  ])(
     "rejects JSON that is not a supported playbook: %j",
     (value) => {
       const encoded = Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -140,7 +148,7 @@ describe("saved playbook storage", () => {
     expect(loadState()).toEqual(SAMPLE);
   });
 
-  it("saves edits and an empty reset in the existing v1 format", () => {
+  it("migrates the existing key to version 2 on edit and reset", () => {
     let saved: string | null = null;
     vi.stubGlobal("window", { localStorage: {
       getItem: () => saved,
@@ -150,7 +158,7 @@ describe("saved playbook storage", () => {
     expect(loadState()).toMatchObject({ regime: "easing", notes: SAMPLE.notes });
     expect(saveState(emptyState())).toBe(true);
     expect(loadState()).toMatchObject({ regime: null, notes: "" });
-    expect(JSON.parse(saved!)).not.toHaveProperty("version");
+    expect(JSON.parse(saved!)).toHaveProperty("version", 2);
   });
 });
 
@@ -162,7 +170,7 @@ describe("deriveGuidance", () => {
     expect(g.total).toBe(8);
   });
 
-  it("returns one bullet per answered axis with the correct blurb", () => {
+  it("returns one explanation per answered axis with its selected choice", () => {
     const g = deriveGuidance(SAMPLE);
     expect(g.bullets).toHaveLength(8);
     const regimeBullet = g.bullets.find((b) => b.nodeRef === "/nodes/H1");
@@ -180,19 +188,57 @@ describe("deriveGuidance", () => {
     expect(g.completed).toBe(2);
   });
 
-  it("blurb text comes from the chosen option, not a generic placeholder", () => {
-    const partial: PlaybookState = { ...emptyState(), career: "counter-cyclical" };
-    const g = deriveGuidance(partial);
-    expect(g.bullets[0].blurb).toBe(
-      CAREER_OPTIONS.find((o) => o.value === "counter-cyclical")!.blurb,
-    );
+  const reason = {
+    exposure: "Housing costs", assumptions: "A fixed rate", consequences: "Stable payment",
+    stress: "Less income", rationale: "Budget buffer", revisit: "Lease renewal",
+  };
+  const reasoned: PlaybookState = {
+    ...SAMPLE, scenario: { inputs: DEFAULT_REGIME },
+    reasoning: Object.fromEntries(PLAYBOOK_AXIS_KEYS.map((axis) => [axis, { ...reason }])),
+  };
+
+  it.each(PLAYBOOK_AXIS_KEYS)("keeps %s reasoning when its relevant input changes", (axis) => {
+    const field = {
+      regime: "fedFunds", saving: "inflation", housing: "fedFunds", career: "unemployment",
+      purchases: "inflation", currency: "fedFunds", debt: "sloos", portfolio: "inflation",
+    } as const;
+    const before = deriveGuidance(reasoned);
+    const changed = { ...reasoned, scenario: { inputs: { ...DEFAULT_REGIME, [field[axis]]: 6 } } };
+    const newBullet = deriveGuidance(changed).bullets.find((bullet) => bullet.nodeRef === `/nodes/${PLAYBOOK_AXES[axis].node}`)!;
+    expect(newBullet.explanation).toContain("6% assumed");
+    expect(newBullet.explanation).not.toBe(before.bullets[PLAYBOOK_AXIS_KEYS.indexOf(axis)].explanation);
+    expect(newBullet.reasoning).toEqual(reason);
+    expect(newBullet.choiceLabel).toBe(before.bullets[PLAYBOOK_AXIS_KEYS.indexOf(axis)].choiceLabel);
   });
 
-  it("debt 'leveraged' produces the leverage warning blurb", () => {
-    const partial: PlaybookState = { ...emptyState(), debt: "leveraged" };
-    const g = deriveGuidance(partial);
-    expect(g.bullets[0].blurb).toContain(
-      DEBT_OPTIONS.find((o) => o.value === "leveraged")!.blurb.slice(0, 20),
-    );
+  it("keeps unrelated explanations stable and attaches a home stress case to housing and debt", () => {
+    const before = deriveGuidance(reasoned);
+    const changed = deriveGuidance({ ...reasoned, scenario: {
+      inputs: { ...DEFAULT_REGIME, unemployment: 7 },
+      stress: { kind: "primary-home", rateType: "floating", rateBp: 175, assetPct: 10, incomePct: 20, verdict: "tight" },
+    } });
+    expect(changed.bullets.filter((b, i) => b.explanation !== before.bullets[i].explanation)
+      .map((b) => b.nodeRef)).toEqual(["/nodes/H3", "/nodes/H4", "/nodes/H7"]);
+    expect(changed.bullets.find((b) => b.nodeRef === "/nodes/H3")?.explanation).toContain("+175 bp rate shock");
+  });
+
+  it("requires all six substantive fields on all eight axes to count completion", () => {
+    expect(isCompletePlaybook(reasoned)).toBe(true);
+    expect(isCompletePlaybook({ ...reasoned, reasoning: { ...reasoned.reasoning, debt: { ...reason, revisit: "  " } } })).toBe(false);
+    expect(isCompletePlaybook({ ...reasoned, housing: null })).toBe(false);
+  });
+
+  it("roundtrips writing with opt-in and strips private writing from the default share", () => {
+    expect(decodeShareable(encodeShareable(reasoned))).toEqual(reasoned);
+    expect(decodeShareable(encodeShareable(withoutWriting(reasoned)))).toEqual({
+      ...SAMPLE, notes: "", lastEditedAt: null, scenario: reasoned.scenario,
+    });
+  });
+
+  it("includes decision context and escapes formula-like writing in CSV", () => {
+    const csv = buildCsv({ ...reasoned, notes: " =1+2" });
+    expect(csv).toContain('"Revisit trigger"');
+    expect(csv).toContain('"Hypothetical scenario"');
+    expect(csv).toContain(`"' =1+2"`);
   });
 });

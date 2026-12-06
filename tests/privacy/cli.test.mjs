@@ -25,12 +25,12 @@ const stubDetector = [
   '  if (config(root).missingTool) throw new Error(marker);',
   '  if (config(root).timeout) throw new DetectorFailure("pii", "timeout", 300000);',
   '}',
-  'export async function scanTextRecords(records, { root }) {',
+  'export async function scanTextRecords(records, { root, fullHistory }) {',
   '  for (const record of records) {',
   '    const digest = createHash("sha256").update(record.content, "utf8").digest("hex");',
   '    if (digest !== record.sha256) throw new Error("Fixture record bytes changed");',
   '  }',
-  '  appendFileSync(join(root, ".git", "fixture-scans"), "scan\\n");',
+  '  appendFileSync(join(root, ".git", "fixture-scans"), fullHistory ? "history\\n" : "scan\\n");',
   '  const settings = config(root);',
   '  if (settings.mutateArtifact) {',
   '    await new Promise((resolve) => setTimeout(resolve, 10));',
@@ -120,6 +120,8 @@ test("CLI history defaults to all refs and catches removed historical content", 
   assert.equal(initial.code, 0);
   assert.equal(report(initial).passed, true);
   assert.ok(report(initial).records > 0, "default history must not silently scan an empty selection");
+  assert.equal((await cli(f, "history", "--range", "HEAD")).code, 0);
+  assert.equal(await readFile(join(f.root, ".git", "fixture-scans"), "utf8"), "history\nscan\n");
 
   await writeFile(join(f.root, "historical.txt"), marker);
   await f.git("add", ".");

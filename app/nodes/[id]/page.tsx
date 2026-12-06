@@ -12,6 +12,7 @@ import { findNode, allNodeIds } from "@/lib/tracks";
 import { formatStudyTime, parseLayer } from "@/lib/layer";
 import { loadNodeContent } from "@/content/nodes/loader";
 import { ProgressTracker } from "@/components/progress/ProgressTracker";
+import { ModelActivity } from "@/components/progress/ModelActivity";
 import { RelatedNodes } from "@/components/chrome/RelatedNodes";
 import { siteUrl } from "@/lib/site-url";
 
@@ -160,6 +161,7 @@ async function MdxOrFallback({
   // Pick the body to render for this layer
   const body =
     layer === 1 ? mod?.L1Body : layer === 2 ? mod?.L2Body : mod?.L3Body;
+  const lesson = body && cloneElement(body, { time: `~ ${formatStudyTime(seconds)}` });
 
   // Resolve prereq id → { id, title } for the hero "Best read after …" line.
   const prereqId = meta?.prereq?.toUpperCase();
@@ -181,8 +183,8 @@ async function MdxOrFallback({
         prereq={prereq}
       />
 
-      {body ? (
-        cloneElement(body, { time: `~ ${formatStudyTime(seconds)}` })
+      {lesson ? (
+        layer === 2 ? <ModelActivity node={id}>{lesson}</ModelActivity> : lesson
       ) : layer === 1 ? (
         <p
           className="text-xl text-ink leading-relaxed"

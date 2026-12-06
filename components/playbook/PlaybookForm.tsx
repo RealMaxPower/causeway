@@ -5,25 +5,31 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
-  CAREER_OPTIONS,
-  CURRENCY_OPTIONS,
-  DEBT_OPTIONS,
-  HOUSING_OPTIONS,
-  PORTFOLIO_OPTIONS,
-  PURCHASE_OPTIONS,
-  REGIME_OPTIONS,
-  SAVING_OPTIONS,
+  MAX_REASONING_LENGTH,
+  PLAYBOOK_AXES,
+  PLAYBOOK_AXIS_KEYS,
+  REASONING_FIELDS,
+  REASONING_KEYS,
   buildCsv,
   buildMailto,
   decodeShareable,
   emptyState,
   encodeShareable,
+  isCompletePlaybook,
+  isReasoned,
   loadSavedState,
   saveState,
-  type Option,
+  withoutWriting,
+  type PlaybookAxis,
   type PlaybookState,
+  type ReasoningField,
 } from "@/lib/playbook";
+import { explainDecision } from "@/lib/playbook-guidance";
+import { decodePlaybookScenario, describeStress, type PlaybookScenario } from "@/lib/playbook-scenario";
+import { buildShareUrl } from "@/lib/regime-scenarios";
+import { ScenarioEvidence } from "@/components/lab/ScenarioEvidence";
 import { track } from "@/lib/analytics";
+import { recordPlaybookMilestone } from "@/lib/learning-progress";
 import { PlaybookSummary } from "./PlaybookSummary";
 import styles from "./playbook.module.css";
 
@@ -43,8 +49,9 @@ function clearSharedUrl() {
   const url = new URL(window.location.href);
   url.searchParams.delete("state");
   const fragment = new URLSearchParams(url.hash.slice(1));
-  if (fragment.has("state")) {
+  if (fragment.has("state") || fragment.has("scenario")) {
     fragment.delete("state");
+    fragment.delete("scenario");
     url.hash = fragment.toString();
   }
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
@@ -57,17 +64,19 @@ const UNSAVED_MESSAGE = "Changes are only available in this tab because browser 
 export function PlaybookForm() {
   const searchParams = useSearchParams();
   const hash = useSyncExternalStore<string | null>(subscribeToHash, readHash, serverHash);
-  const sharedValues = [
-    ...searchParams.getAll("state"),
-    ...new URLSearchParams((hash ?? "").slice(1)).getAll("state"),
-  ];
-  const preview = sharedValues.length === 1 ? decodeShareable(sharedValues[0]) : null;
+  const fragment = new URLSearchParams((hash ?? "").slice(1));
+  const sharedValues = [...searchParams.getAll("state"), ...fragment.getAll("state")];
+  const scenarioValues = fragment.getAll("scenario");
+  const preview = sharedValues.length === 1 && !scenarioValues.length ? decodeShareable(sharedValues[0]) : null;
+  const incomingScenario = scenarioValues.length === 1 && !sharedValues.length ? decodePlaybookScenario(scenarioValues[0]) : null;
   const invalidShare = sharedValues.length > 0 && !preview;
+  const invalidScenario = scenarioValues.length > 0 && !incomingScenario && !invalidShare;
   const [ownedState, setOwnedState] = useState<PlaybookState>(emptyState());
   const state = preview ?? ownedState;
   const [hydrated, setHydrated] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [includeWriting, setIncludeWriting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,16 +110,34 @@ export function PlaybookForm() {
     value: PlaybookState[K],
   ) {
     if (preview) return;
-    const next = { ...ownedState, [key]: value };
+    const next = { ...ownedState, [key]: value, lastEditedAt: new Date().toISOString() };
+    const saved = saveState(next);
     setOwnedState(next);
-    setStorageWarning(saveState(next) ? null : UNSAVED_MESSAGE);
+    setStorageWarning(saved ? null : UNSAVED_MESSAGE);
     setShareUrl(null);
-    if (invalidShare) clearSharedUrl();
+    if (invalidShare || invalidScenario) clearSharedUrl();
+    if (saved && (Object.hasOwn(PLAYBOOK_AXES, key) || key === "reasoning")) {
+      if (recordPlaybookMilestone("started")) track("playbook_started");
+      if (isCompletePlaybook(next) && !isCompletePlaybook(ownedState) && recordPlaybookMilestone("completed")) {
+        track("playbook_completed");
+      }
+    }
+  }
+
+  const shareState = includeWriting ? state : withoutWriting(state);
+
+  function buildPlaybookLink() {
+    try {
+      return `${window.location.origin}/playbook#state=${encodeShareable(shareState)}`;
+    } catch {
+      showToast("This playbook is too long for a share link. Download a CSV to keep a full copy.");
+      return null;
+    }
   }
 
   async function handleShare() {
-    const shareable = encodeShareable(state);
-    const url = `${window.location.origin}/playbook#state=${shareable}`;
+    const url = buildPlaybookLink();
+    if (!url) return;
     setShareUrl(url);
     try {
       await navigator.clipboard.writeText(url);
@@ -119,6 +146,20 @@ export function PlaybookForm() {
     } catch {
       showToast("Automatic copying is unavailable. Select and copy the share URL below.");
     }
+  }
+
+  function adoptScenario() {
+    if (!incomingScenario) return;
+    const next = { ...ownedState, scenario: incomingScenario, lastEditedAt: new Date().toISOString() };
+    if (!saveState(next)) {
+      setStorageWarning("The scenario could not be saved. Keep this link and try again when browser storage is available.");
+      return;
+    }
+    setOwnedState(next);
+    setStorageWarning(null);
+    setShareUrl(null);
+    clearSharedUrl();
+    showToast("Scenario saved to your Playbook.");
   }
 
   function importPreview() {
@@ -145,10 +186,11 @@ export function PlaybookForm() {
   }
 
   function handleEmail() {
-    track("playbook_emailed");
-    const shareable = encodeShareable(state);
-    const shareUrl = `${window.location.origin}/playbook#state=${shareable}`;
-    window.location.href = buildMailto(state, shareUrl);
+    const url = buildPlaybookLink();
+    if (url) {
+      track("playbook_emailed");
+      window.location.href = buildMailto(shareState, url);
+    }
   }
 
   function handleCsv() {
@@ -201,6 +243,23 @@ export function PlaybookForm() {
           <button type="button" className={styles.action} onClick={keepOwnedPlaybook}>Dismiss shared link</button>
         </div>
       )}
+      {invalidScenario && (
+        <div className={styles.notice} role="alert">
+          <p>This scenario link could not be read. Your saved playbook is unchanged.</p>
+          <button type="button" className={styles.action} onClick={keepOwnedPlaybook}>Dismiss scenario link</button>
+        </div>
+      )}
+      {incomingScenario && (
+        <section className={styles.notice} aria-labelledby="incoming-scenario-title">
+          <h2 id="incoming-scenario-title">Lab scenario preview</h2>
+          <ScenarioContext scenario={incomingScenario} />
+          <p>Saving the scenario updates the context for your decisions and keeps your answers and writing.</p>
+          <div className={styles.actions}>
+            <button type="button" className={`${styles.action} ${styles.actionPrimary}`} onClick={adoptScenario}>Use scenario in Playbook</button>
+            <button type="button" className={styles.action} onClick={keepOwnedPlaybook}>Keep my current scenario</button>
+          </div>
+        </section>
+      )}
       {storageWarning && <p className={styles.notice} role="alert">{storageWarning}</p>}
       <div className={styles.actions}>
         <button type="button" className={`${styles.action} ${styles.actionPrimary}`} onClick={handlePrint}>
@@ -222,7 +281,16 @@ export function PlaybookForm() {
           Re-read Track H →
         </Link>
       </div>
-      <p className={styles.sharingNote}>Share and email links include your answers and notes. Anyone with the link can read them.</p>
+      <div className={styles.sharingNote}>
+        <label>
+          <input type="checkbox" checked={includeWriting} onChange={(event) => {
+            setIncludeWriting(event.target.checked);
+            setShareUrl(null);
+          }} />{" "}
+          Include my reasoning and notes in share links and email
+        </label>
+        <p>Share links contain your choices and scenario. Anyone with a link can read what it includes.</p>
+      </div>
       {toast && <div className={styles.toast} role="status">{toast}</div>}
       {shareUrl && (
         <div className={styles.notice}>
@@ -231,66 +299,27 @@ export function PlaybookForm() {
         </div>
       )}
 
+      <section className={styles.scenarioContext} aria-labelledby="current-scenario-title">
+        <h2 id="current-scenario-title">Decision scenario</h2>
+        {state.scenario ? (
+          <>
+            <ScenarioContext scenario={state.scenario} />
+            <div className={styles.actions}>
+              <Link className={styles.action} href={buildShareUrl(state.scenario.inputs, "Playbook scenario", "", state.scenario.evidence)}>Open scenario in Lab →</Link>
+              {!preview && <button type="button" className={styles.action} onClick={() => update("scenario", undefined)}>Clear scenario</button>}
+            </div>
+          </>
+        ) : <p>Use a <Link href="/lab">Lab scenario</Link> to bring its inputs into your decisions.</p>}
+      </section>
+
       <form onSubmit={(event) => event.preventDefault()}>
         <fieldset className={styles.form} disabled={!!preview} aria-label="Playbook answers">
-        <AxisBlock
-          title="Read the regime now"
-          nodeRef={{ href: "/nodes/H1", label: "H1 · Regime read" }}
-          options={REGIME_OPTIONS}
-          value={state.regime}
-          onChange={(v) => update("regime", v)}
-        />
-        <AxisBlock
-          title="Saving stance"
-          nodeRef={{ href: "/nodes/H2", label: "H2 · Saving" }}
-          options={SAVING_OPTIONS}
-          value={state.saving}
-          onChange={(v) => update("saving", v)}
-        />
-        <AxisBlock
-          title="Housing decision"
-          nodeRef={{ href: "/nodes/H3", label: "H3 · Housing" }}
-          options={HOUSING_OPTIONS}
-          value={state.housing}
-          onChange={(v) => update("housing", v)}
-        />
-        <AxisBlock
-          title="Career phase"
-          nodeRef={{ href: "/nodes/H4", label: "H4 · Career" }}
-          options={CAREER_OPTIONS}
-          value={state.career}
-          onChange={(v) => update("career", v)}
-        />
-        <AxisBlock
-          title="Big-purchase window"
-          nodeRef={{ href: "/nodes/H5", label: "H5 · Big purchases" }}
-          options={PURCHASE_OPTIONS}
-          value={state.purchases}
-          onChange={(v) => update("purchases", v)}
-        />
-        <AxisBlock
-          title="Currency stance"
-          nodeRef={{ href: "/nodes/H6", label: "H6 · Currency" }}
-          options={CURRENCY_OPTIONS}
-          value={state.currency}
-          onChange={(v) => update("currency", v)}
-        />
-        <AxisBlock
-          title="Debt structure"
-          nodeRef={{ href: "/nodes/H7", label: "H7 · Debt" }}
-          options={DEBT_OPTIONS}
-          value={state.debt}
-          onChange={(v) => update("debt", v)}
-        />
-        <AxisBlock
-          title="Portfolio duration"
-          nodeRef={{ href: "/nodes/H8", label: "H8 · Portfolio" }}
-          options={PORTFOLIO_OPTIONS}
-          value={state.portfolio}
-          onChange={(v) => update("portfolio", v)}
-        />
-
-        <NotesBlock value={state.notes} onChange={(v) => update("notes", v)} />
+          {PLAYBOOK_AXIS_KEYS.map((axis) => (
+            <AxisBlock key={axis} axis={axis} state={state} onChoice={update} onReasoning={(key, value) =>
+              update("reasoning", { ...state.reasoning, [axis]: { ...state.reasoning?.[axis], [key]: value } })
+            } />
+          ))}
+          <NotesBlock value={state.notes} onChange={(v) => update("notes", v)} />
         </fieldset>
       </form>
 
@@ -298,12 +327,19 @@ export function PlaybookForm() {
 
       <ConfirmDialog
         title="Clear all answers?"
-        body="This can't be undone — your eight axes and notes will be reset."
+        body="Your eight axes and notes will be reset. This also clears the reasoning and saved scenario from this browser."
         confirmLabel="Clear playbook"
         onConfirm={confirmReset}
       />
     </Dialog.Root>
   );
+}
+
+function ScenarioContext({ scenario }: { scenario: PlaybookScenario }) {
+  return <>
+    <ScenarioEvidence snapshot={scenario} expanded />
+    {scenario.stress && <p className={styles.stressCase}>{describeStress(scenario.stress)}</p>}
+  </>;
 }
 
 interface ConfirmDialogProps {
@@ -353,23 +389,28 @@ function ConfirmDialog({
   );
 }
 
-interface AxisBlockProps<T extends string> {
-  title: string;
-  nodeRef: { href: string; label: string };
-  options: ReadonlyArray<Option<T>>;
-  value: T | null;
-  onChange: (v: T) => void;
+interface AxisBlockProps {
+  axis: PlaybookAxis;
+  state: PlaybookState;
+  onChoice: <K extends PlaybookAxis>(axis: K, value: PlaybookState[K]) => void;
+  onReasoning: (key: ReasoningField, value: string) => void;
 }
 
-function AxisBlock<T extends string>({
-  title,
-  nodeRef,
-  options,
-  value,
-  onChange,
-}: AxisBlockProps<T>) {
+const REASONING_PROMPTS: Record<ReasoningField, string> = {
+  exposure: "What would be affected?",
+  assumptions: "What would have to hold?",
+  consequences: "What do you expect to happen?",
+  stress: "What adverse change did you test?",
+  rationale: "Why choose this option?",
+  revisit: "What change would bring you back to this decision?",
+};
+
+function AxisBlock({ axis, state, onChoice, onReasoning }: AxisBlockProps) {
   const groupName = useId();
   const legendId = useId();
+  const { title, node, lesson, options } = PLAYBOOK_AXES[axis];
+  const value = state[axis];
+  const reasoning = state.reasoning?.[axis];
   const answered = value !== null;
   const cls = `${styles.axis} ${answered ? styles.axisAnswered : ""}`;
 
@@ -380,7 +421,7 @@ function AxisBlock<T extends string>({
           {title}
         </legend>
         <div className={styles.axisNodeRef}>
-          <Link href={nodeRef.href}>{nodeRef.label} →</Link>
+          <Link href={`/nodes/${node}`}>{node} · {lesson} →</Link>
         </div>
       </div>
       <div className={styles.options}>
@@ -396,14 +437,29 @@ function AxisBlock<T extends string>({
                 name={groupName}
                 value={opt.value}
                 checked={isSel}
-                onChange={() => onChange(opt.value)}
+                onChange={() => onChoice(axis, opt.value)}
               />
               <span className={styles.optionLabel}>{opt.label}</span>
-              <span className={styles.optionBlurb}>{opt.blurb}</span>
             </label>
           );
         })}
       </div>
+      {answered && (
+        <details className={styles.reasoning}>
+          <summary>{isReasoned(reasoning) ? "Review your reasoning" : "Add your reasoning"}</summary>
+          <p>{explainDecision(axis, state)}</p>
+          <div className={styles.reasoningFields}>
+            {REASONING_KEYS.map((key) => (
+              <label key={key}>
+                {REASONING_FIELDS[key]}
+                <textarea className={styles.notesField} value={reasoning?.[key] ?? ""} rows={2}
+                  placeholder={REASONING_PROMPTS[key]} maxLength={MAX_REASONING_LENGTH}
+                  onChange={(event) => onReasoning(key, event.target.value)} />
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
     </fieldset>
   );
 }

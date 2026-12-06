@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/chrome/SiteAnalytics";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -80,8 +80,8 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
+        <SiteAnalytics />
         {children}
-        <Analytics />
       </body>
     </html>
   );

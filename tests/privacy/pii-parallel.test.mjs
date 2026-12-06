@@ -255,3 +255,16 @@ test("a completed sibling cannot publish partial findings before a later worker 
   assert.equal(JSON.parse(await readFile(join(f.root, "completed.json"))).findings, 2);
   assert.ok(!f.output.join("").includes(canary));
 });
+
+test("full history accepts complete PII results after the routine deadline", async (t) => {
+  const f = await fixture(t, {}, { limits: { timeoutMs: 1000 }, piiSource: `
+    const [record] = JSON.parse(input);
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    process.stdout.write(JSON.stringify([{recordId: record.id, detector: "presidio",
+      rule: "EMAIL_ADDRESS", line: 1, fingerprint: "a".repeat(64)}]));
+  ` });
+  const inputs = [record("history", "Synthetic history fixture.")];
+  await assert.rejects(f.scanTextRecords(inputs, { root: f.root }), { stage: "pii", reason: "timeout" });
+  const findings = await f.scanTextRecords(inputs, { root: f.root, fullHistory: true });
+  assert.deepEqual(findings, [{ recordId: "history", detector: "presidio", rule: "EMAIL_ADDRESS", line: 1, fingerprint: "a".repeat(64) }]);
+});

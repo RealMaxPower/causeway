@@ -6,7 +6,9 @@ import { verifyInstallation } from "./installation.mjs";
 import { isPolicyPath, parsePolicy } from "./policy.mjs";
 import { classifyGitMachineFields } from "./machine-fields.mjs";
 import { isKnownRule } from "./rules.mjs";
-import { DetectorFailure, createDetectorScope, executeDetector, emitDetectorDiagnostic, emitDetectorTiming } from "./process.mjs";
+import {
+  DetectorFailure, createDetectorScope, createFullHistoryPiiScope, executeDetector, emitDetectorDiagnostic, emitDetectorTiming,
+} from "./process.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const fail = () => new Error("Sensitive-data detector failed; publication is blocked.");
@@ -85,9 +87,10 @@ function partitionPiiRecords(records) {
     group.sort((a, b) => a.index - b.index).map((item) => item.record));
 }
 
-async function scanPiiRecords(records, tools, cwd) {
+async function scanPiiRecords(records, tools, cwd, fullHistory) {
   const limits = tools.manifest.limits;
-  const scope = createDetectorScope({ stage: "pii", timeout: limits.timeoutMs, maxOutput: limits.maxOutputBytes });
+  const scope = fullHistory ? createFullHistoryPiiScope(limits.maxOutputBytes)
+    : createDetectorScope({ stage: "pii", timeout: limits.timeoutMs, maxOutput: limits.maxOutputBytes });
   const tasks = [];
   try {
     // Python limits the original serialized payload too, including identifiers,
@@ -148,7 +151,7 @@ async function scanPiiRecords(records, tools, cwd) {
 }
 
 /** Raw redacted candidates only. Caller applies exact reviewed exceptions. */
-export async function scanTextRecords(records, { root } = {}) {
+export async function scanTextRecords(records, { root, fullHistory = false } = {}) {
   let temporary, failure;
   try {
     const tools = await timed("installation", "integrity", () => verifyInstallation(root));
@@ -203,7 +206,7 @@ export async function scanTextRecords(records, { root } = {}) {
         };
       });
     });
-    const piiFindings = await timed("pii", "invalid-output", () => scanPiiRecords(piiRecords, tools, temporary));
+    const piiFindings = await timed("pii", "invalid-output", () => scanPiiRecords(piiRecords, tools, temporary, fullHistory));
     return await timed("findings-validation", "invalid-output", () => {
       const ids = new Set(records.map((record) => record.id));
       return [...findings, ...piiFindings].map((finding) => validateFinding(finding, ids));

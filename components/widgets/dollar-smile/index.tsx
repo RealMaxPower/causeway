@@ -65,6 +65,7 @@ export function DollarSmile() {
             <button
               key={r.name}
               type="button"
+              aria-pressed={growth === r.growth && risk === r.risk}
               className={styles.preset}
               onClick={() => {
                 setGrowth(r.growth);

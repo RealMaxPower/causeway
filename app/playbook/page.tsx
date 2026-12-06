@@ -42,10 +42,9 @@ export default function PlaybookPage() {
           </div>
           <h1 className={styles.heroTitle}>Personal Macro Playbook</h1>
           <p className={styles.heroBlurb}>
-            Pick your stance across the eight Track H axes. The summary
-            below renders as a one-page printable playbook — directional
-            defaults you can actually act on. Your answers are saved in
-            this browser; share a copy by link, or print to PDF.
+            Test a Lab scenario against your choices across the eight Track H axes.
+            Record what you expect, what you tested, and what would make you revisit a decision.
+            Your playbook saves in this browser and can be shared or printed.
           </p>
         </section>
 

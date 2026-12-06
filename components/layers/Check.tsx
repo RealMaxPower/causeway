@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { trackLearning } from "@/lib/analytics";
 import { assessmentId, DEFAULT_ASSESSMENT_KEY } from "@/lib/learning";
+import { firstAttempt, recordFirstAttempt, subscribeToLearningProgress } from "@/lib/learning-progress";
 import styles from "./check.module.css";
 
 export interface CheckOption {
@@ -27,17 +28,17 @@ export interface CheckProps {
 /**
  * Inline comprehension check rendered at the end of an L3 body. The reader
  * picks an option; the component reveals correctness per-option and shows
- * the per-option explanation. No persistence — each instance is its own
- * little self-test.
+ * the per-option explanation and remembers the first result for this version.
  */
 export function Check({ assessmentKey = DEFAULT_ASSESSMENT_KEY, question, options, seeAlso }: CheckProps) {
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [analyticsFired, setAnalyticsFired] = useState(false);
   const legendId = useId();
   const groupName = useId();
   const pathname = usePathname();
   const nodeId = pathname?.match(/^\/nodes\/([A-H][1-9]\d{0,2})\/?$/i)?.[1]?.toUpperCase();
+  const id = nodeId ? assessmentId(nodeId, assessmentKey) : null;
+  const firstResult = useSyncExternalStore(subscribeToLearningProgress, () => firstAttempt(id), () => null);
 
   const correctIndex = useMemo(
     () => options.findIndex((o) => o.correct === true),
@@ -48,14 +49,13 @@ export function Check({ assessmentKey = DEFAULT_ASSESSMENT_KEY, question, option
   function reveal() {
     if (picked === null || revealed) return;
     setRevealed(true);
-    if (!analyticsFired && nodeId) {
+    if (nodeId && recordFirstAttempt(nodeId, assessmentKey, picked === correctIndex)) {
       trackLearning({
         name: "check_attempt",
         node: nodeId,
         assessmentKey,
         correct: picked === correctIndex,
       });
-      setAnalyticsFired(true);
     }
   }
 
@@ -65,8 +65,9 @@ export function Check({ assessmentKey = DEFAULT_ASSESSMENT_KEY, question, option
   }
 
   return (
-    <section className={styles.widget} aria-labelledby={legendId} id={nodeId ? assessmentId(nodeId, assessmentKey) ?? undefined : undefined}>
+    <section className={styles.widget} aria-labelledby={legendId} id={id ?? undefined}>
       <div className={styles.eyebrow}>Check yourself</div>
+      {firstResult !== null && <p className="mb-2 text-xs text-ink-3">First try · {firstResult ? "correct" : "review needed"}</p>}
       <fieldset className={styles.fieldset}>
         <legend id={legendId} className={styles.question}>
           {question}

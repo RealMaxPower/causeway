@@ -130,7 +130,8 @@ export function PurchaseCalc() {
             {difference === 0 ? "The offers have the same total at this precision."
               : `The editable offer costs ${formatMoney(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than the reference.`}
           </p>
-          <button type="button" onClick={saveReference} className={styles.preset}>
+          <button type="button" data-model-action={inputs !== reference || waitingCost !== 0 ? "" : undefined}
+            onClick={saveReference} className={styles.preset}>
             Save editable terms as reference
           </button>
         </div>

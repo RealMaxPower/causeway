@@ -76,6 +76,7 @@ export function SuddenStop() {
             <button
               type="button"
               className={styles.playBtn}
+              data-model-action={!running || undefined}
               onClick={() => {
                 if (!running && step === LAST_STEP) setStep(0);
                 setPlaying(!running);
@@ -86,6 +87,7 @@ export function SuddenStop() {
             <button
               type="button"
               className={styles.resetBtn}
+              data-model-action={step !== LAST_STEP || undefined}
               onClick={() => {
                 setStep(LAST_STEP);
                 setPlaying(false);

@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRegime } from "@/components/providers/RegimeProvider";
+import { playbookScenarioHref } from "@/lib/playbook-scenario";
 import styles from "./leverage-stress.module.css";
 import {
   ASSET_TEMPLATES,
@@ -391,6 +393,14 @@ export function LeverageStress() {
         <span className={styles.footLabel}>Model assumptions ▸</span>
         <span>{result.assumptions}</span>
       </div>
+      {regime?.ready && (
+        <div className={styles.foot}>
+          <Link href={playbookScenarioHref(regime, {
+            kind: inputs.kind, rateType: inputs.rateType, rateBp: effectiveInputs.rateStressBp,
+            assetPct: inputs.assetStressPct, incomePct: inputs.incomeStressPct, verdict: result.verdict,
+          })}>Review this stress case in your Playbook →</Link>
+        </div>
+      )}
     </section>
   );
 }

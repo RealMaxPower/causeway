@@ -43,6 +43,7 @@ test.describe("Shared Playbook ownership", () => {
       await sendingPage.getByRole("radio", { name: /Easing — cuts in the pipeline/i }).check();
       await notes(sendingPage).fill(sharedNote);
       await expect.poll(async () => JSON.parse((await stored(sendingPage)) ?? "null")?.notes).toBe(sharedNote);
+      await sendingPage.getByRole("checkbox", { name: /Include my reasoning and notes/ }).check();
       await sendingPage.getByRole("button", { name: "Share link", exact: true }).click();
       const shareUrl = sendingPage.getByRole("textbox", { name: "Share URL", exact: true });
       await expect(shareUrl).toBeVisible();
@@ -174,7 +175,8 @@ test.describe("Shared Playbook ownership", () => {
     expect(url.searchParams.has("state")).toBe(false);
     const fragment = new URLSearchParams(url.hash.slice(1));
     const payload = JSON.parse(Buffer.from(fragment.get("state")!, "base64url").toString());
-    expect(payload.notes).toBe(localNote);
+    expect(payload.notes).toBe("");
+    expect(payload.reasoning).toBeUndefined();
     await fallback.focus();
     await fallback.press("ControlOrMeta+A");
     expect(await fallback.evaluate((input: HTMLInputElement) => input.selectionEnd! - input.selectionStart!)).toBe((await fallback.inputValue()).length);
