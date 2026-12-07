@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { getSource } from "../../lib/sources";
-import type { TutorTurn, TutorWidgetContext } from "../../lib/tutor/contract";
+import { TUTOR_SIMULATOR_SOURCE_ID, type TutorTurn, type TutorWidgetContext } from "../../lib/tutor/contract";
 
 interface TutorPayload {
   nodeId: string;
@@ -53,7 +53,16 @@ test("requires an attachment action and shares bounded history without saved not
   const balance = "345678";
   await page.addInitScript((note) => localStorage.setItem("causeway.playbook.v1", JSON.stringify({ notes: note })), privateNote);
   await page.route("**/api/tutor", async (route) => {
-    requests.push(route.request().postDataJSON());
+    const payload: TutorPayload = route.request().postDataJSON();
+    requests.push(payload);
+    if (payload.widget?.kind === "crypto") {
+      await route.fulfill({ json: {
+        text: `Reply ${requests.length}. [Source: ${TUTOR_SIMULATOR_SOURCE_ID}]`,
+        status: "grounded",
+        sources: [{ id: TUTOR_SIMULATOR_SOURCE_ID, label: "Attached simulator", url: "/nodes/H9?l=2" }],
+      } });
+      return;
+    }
     await route.fulfill({ json: { text: `Reply ${requests.length}.`, status: "unsupported", sources: [] } });
   });
   await page.goto("/nodes/H9?l=2");
@@ -79,7 +88,7 @@ test("requires an attachment action and shares bounded history without saved not
   await expect(attach).toBeFocused();
   await attach.click();
   await panel.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(panel.getByText("Reply 2.", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Attached simulator", exact: true })).toHaveAttribute("href", "/nodes/H9?l=2");
   expect(requests[1].widget).toMatchObject({ kind: "crypto", inputs: { allocationPct: 25 } });
   expect(requests[1].history).toEqual([{ question: requests[0].question, answer: "Reply 1." }]);
   await expect(attachment).toHaveCount(0);

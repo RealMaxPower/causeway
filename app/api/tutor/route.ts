@@ -96,7 +96,7 @@ export async function POST(req: Request) {
 
   const prepared = prepareTutorRequest(found, parsed.data);
   if (!prepared) return unavailable("lesson_evidence_missing");
-  const estimate = estimateCostMicros(pricing, prepared.system, prepared.messages);
+  const estimate = prepared.calculatedReply ? 0 : estimateCostMicros(pricing, prepared.system, prepared.messages);
   let budget: TutorBudget;
   let admission: Awaited<ReturnType<TutorBudget["reserve"]>>;
   try {
@@ -116,6 +116,7 @@ export async function POST(req: Request) {
       }
       budget = memoryBudget;
     }
+    if (prepared.calculatedReply) return Response.json(prepared.calculatedReply);
     admission = await budget.reserve(estimate, cap);
   } catch {
     return unavailable("admission_unavailable");

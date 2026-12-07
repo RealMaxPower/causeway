@@ -6,6 +6,7 @@ export const MAX_TUTOR_QUESTION = 2_000;
 export const MAX_TUTOR_HISTORY_TURNS = 2;
 export const MAX_TUTOR_HISTORY_TEXT = 800;
 export const MAX_TUTOR_BODY_BYTES = 32_000;
+export const TUTOR_SIMULATOR_SOURCE_ID = "causeway-simulator";
 
 export type TutorWidgetContext =
   | { kind: "regime"; inputs: RegimeInputs; earlier?: RegimeInputs }

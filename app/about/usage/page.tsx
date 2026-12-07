@@ -129,9 +129,9 @@ export default function UsagePage() {
             Tutor and privacy
           </h2>
           <p className="text-base text-ink-2 leading-relaxed mb-4">
-            When you ask the tutor, Causeway sends your question, up to two
+            For answers that use Anthropic, Causeway sends your question, up to two
             answered turns from the current lesson and layer, and reviewed
-            lesson context to Anthropic. If you attach simulator settings,
+            lesson context. If you attach simulator settings,
             those settings go with that question. Your entered simulator
             balances and saved Playbook notes stay in your browser. Leave out
             personal information when you write a question. Causeway keeps the

@@ -5,10 +5,12 @@ import { compose, INPUT_BOUNDS } from "@/components/widgets/regime-composer/mode
 import { compute as leverageStress, inputsForAsset } from "@/components/widgets/leverage-stress/model";
 import { compute as cryptoStress, DEFAULT_INPUTS as CRYPTO_DEFAULTS } from "@/components/widgets/crypto-sizer/model";
 import type { findNode } from "@/lib/tracks";
+import { verifiedTutorCalculation } from "./calculations";
 import {
   MAX_TUTOR_HISTORY_TEXT,
   MAX_TUTOR_HISTORY_TURNS,
   MAX_TUTOR_QUESTION,
+  TUTOR_SIMULATOR_SOURCE_ID,
   TUTOR_WIDGETS,
   type TutorWidgetContext,
 } from "./contract";
@@ -85,11 +87,18 @@ One-time stress loss: ${stress.portfolioLossPct.toFixed(1)}% of the portfolio. M
 export function prepareTutorRequest(found: NonNullable<ReturnType<typeof findNode>>, body: z.output<typeof TutorBody>) {
   const evidence = lessonEvidence(found.node.id, body.layer);
   if (!evidence) return null;
-  const system = buildSystemPrompt(found, evidence, body.widget && simulatorEvidence(body.widget));
+  if (body.widget) {
+    evidence.simulator = {
+      source: { id: TUTOR_SIMULATOR_SOURCE_ID, label: "Attached simulator", url: `/nodes/${found.node.id}?l=2` },
+      result: simulatorEvidence(body.widget),
+    };
+  }
+  const system = buildSystemPrompt(found, evidence);
   const messages: Anthropic.MessageParam[] = [];
   for (const turn of body.history) {
     messages.push({ role: "user", content: turn.question }, { role: "assistant", content: turn.answer });
   }
   messages.push({ role: "user", content: body.question });
-  return { system, messages, evidence };
+  const calculatedReply = verifiedTutorCalculation(found.node.id, body.question, body.history, evidence);
+  return { system, messages, evidence, calculatedReply };
 }

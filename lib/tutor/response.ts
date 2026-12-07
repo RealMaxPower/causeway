@@ -36,18 +36,24 @@ export function parseTutorReply(reply: Anthropic.Message, evidence: LessonEviden
   if (!parsed.success) return null;
 
   const sources = new Map<string, TutorSource>();
-  const numbered = [...evidence.sources.values()];
+  const numbered = Array.from(evidence.sources.values(), ({ id, who, year, url }) => ({ id, label: `${who} (${year})`, url }));
+  if (evidence.simulator) numbered.push(evidence.simulator.source);
   const statements: string[] = [];
   for (const statement of parsed.data.statements) {
-    if (/\[source\b/i.test(statement.text)) return null;
+    const numbers = new Set(statement.sourceNumbers);
     const links: string[] = [];
-    for (const number of new Set(statement.sourceNumbers)) {
+    for (const number of numbers) {
       const source = numbered[number - 1];
       if (!source) return null;
-      sources.set(source.id, { id: source.id, label: `${source.who} (${source.year})`, url: source.url });
+      sources.set(source.id, source);
       links.push(`[Source: ${source.id}]`);
     }
-    statements.push([statement.text.replace(/H\[(H[1-9])\]/g, "[$1]"), ...links].join(" "));
+    // A duplicate inline number can only repeat a validated citation on this statement.
+    const text = statement.text.replace(/[ \t]*\[source:? +([1-9]\d*)\]/gi, (marker, number) =>
+      numbers.has(Number(number)) ? "" : marker,
+    ).trim();
+    if (!text || /\[source\b/i.test(text)) return null;
+    statements.push([text.replace(/H\[(H[1-9])\]/g, "[$1]"), ...links].join(" "));
   }
   const { status } = parsed.data;
   if (status === "grounded" && !sources.size) return null;

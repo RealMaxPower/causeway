@@ -26,7 +26,7 @@ function evaluationKey() {
   return "";
 }
 
-test("scores synthetic cases using the tutor's provider request and citation validator", async () => {
+test("scores synthetic cases using the tutor's calculator and provider request paths", async () => {
   const apiKey = evaluationKey();
   if (!apiKey) throw new Error("Live tutor evaluation needs a local Anthropic key.");
   const model = DEFAULT_TUTOR_MODEL;
@@ -38,7 +38,7 @@ test("scores synthetic cases using the tutor's provider request and citation val
     const body = TutorBody.safeParse(entry);
     const request = lesson && body.success ? prepareTutorRequest(lesson, body.data) : null;
     if (!request) throw new Error(`Invalid local evaluation case ${entry.id}.`);
-    const estimate = estimateCostMicros(pricing, request.system, request.messages);
+    const estimate = request.calculatedReply ? 0 : estimateCostMicros(pricing, request.system, request.messages);
     return { entry, request, estimate };
   });
   const totalEstimate = preparedCases.reduce((sum, item) => sum + item.estimate, 0);
@@ -48,9 +48,18 @@ test("scores synthetic cases using the tutor's provider request and citation val
   const scores: ReturnType<typeof scoreTutorCase>[] = [];
   let meteredMicros = 0;
   console.log(`Tutor evaluation | ${model} | ${preparedCases.length} cases | reserved $${(totalEstimate / 1_000_000).toFixed(6)}`);
+  console.log(`Verified calculations | ${preparedCases.filter(({ request }) => request.calculatedReply).length}`);
   console.log(`Private local replies | ${reportPath}`);
 
   for (const { entry, request, estimate } of preparedCases) {
+    if (request.calculatedReply) {
+      const answer = request.calculatedReply;
+      const score = scoreTutorCase(entry, answer);
+      scores.push(score);
+      appendFileSync(reportPath, `${JSON.stringify({ id: entry.id, score, status: answer.status, path: "calculator", cost: 0, answer })}\n`, { mode: 0o600 });
+      console.log(`${score.id} | ${score.score}/4 | calculator${score.failed.length ? ` | ${score.failed.join(", ")}` : ""}`);
+      continue;
+    }
     let reply: Anthropic.Message;
     try {
       reply = await requestTutorInference(apiKey, model, request);

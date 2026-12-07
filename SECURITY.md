@@ -80,7 +80,8 @@ to Anthropic. The realistic risks are:
 - **Request limits.** Redis enforces sliding windows of 10 requests per minute
   and 200 per day per client digest. A limit returns `429 rate_limited` with
   a `minute` or `day` scope and a `Retry-After` header. If Redis cannot
-  confirm admission, the tutor returns 503 before calling Anthropic.
+  confirm admission, the tutor returns 503 before answering. Verified lesson
+  calculations use the same request limits and skip the inference reservation.
 - **Origin allowlist (optional).** Set `TUTOR_ALLOWED_ORIGINS` to a
   comma-separated list of allowed Origin header values; browser requests
   from any other origin are rejected with `403 forbidden_origin`. Requests
@@ -93,7 +94,7 @@ to Anthropic. The realistic risks are:
 - **Scoped system prompt.** The tutor uses reviewed excerpts and registered
   sources from the active lesson. Causeway validates source IDs against that
   lesson and resolves links through the source registry.
-- **Tutor data.** Causeway sends the current question, up to two answered
+- **Tutor data.** For provider-backed answers, Causeway sends the current question, up to two answered
   turns from the current lesson and layer, reviewed lesson context, and
   explicitly attached simulator settings to Anthropic. Playbook data and
   entered simulator balances stay in the browser. The app leaves questions,

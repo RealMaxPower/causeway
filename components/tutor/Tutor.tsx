@@ -14,6 +14,7 @@ import {
   MAX_TUTOR_HISTORY_TEXT,
   MAX_TUTOR_HISTORY_TURNS,
   MAX_TUTOR_QUESTION,
+  TUTOR_SIMULATOR_SOURCE_ID,
   TUTOR_WIDGETS,
   type TutorReply,
   type TutorSource,
@@ -23,17 +24,21 @@ import {
 } from "@/lib/tutor/contract";
 import { TutorWidgetScope } from "./TutorWidgetQuestion";
 
-function BotMarkdown({ text, sources = [] }: { text: string; sources?: TutorSource[] }) {
+function BotMarkdown({ text, nodeId, sources = [] }: { text: string; nodeId: string; sources?: TutorSource[] }) {
   const references = new Map(sources.map((source) => [source.id, source]));
   const permitted = new Set<string>();
-  const markdown = text.replace(/\[Source: ([a-z0-9-]+)\]|H?\[(H[1-9])\]/g, (marker, sourceId, nodeId) => {
-    if (nodeId) {
-      const href = `/nodes/${nodeId}`;
+  const markdown = text.replace(/\[Source: ([a-z0-9-]+)\]|H?\[(H[1-9])\]/g, (marker, sourceId, lessonId) => {
+    if (lessonId) {
+      const href = `/nodes/${lessonId}`;
       permitted.add(href);
-      return `[${nodeId}](${href})`;
+      return `[${lessonId}](${href})`;
     }
     const source = references.get(sourceId);
-    if (!source || !/^https?:\/\//.test(source.url)) return marker;
+    if (!source) return marker;
+    const validUrl = source.id === TUTOR_SIMULATOR_SOURCE_ID
+      ? source.url === `/nodes/${nodeId}?l=2`
+      : /^https?:\/\//.test(source.url);
+    if (!validUrl) return marker;
     permitted.add(source.url);
     const label = source.label.replace(/[\\[\]]/g, "\\$&");
     return `[${label}](<${source.url}>)`;
@@ -293,7 +298,7 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
               >
                 {m.status === "uncertain" && <span className={styles.replyStatus}>Uncertain</span>}
                 {m.status === "unsupported" && <span className={styles.replyStatus}>Outside the lesson evidence</span>}
-                {m.role === "user" ? m.text : <BotMarkdown text={m.text} sources={m.sources} />}
+                {m.role === "user" ? m.text : <BotMarkdown text={m.text} nodeId={nodeId} sources={m.sources} />}
                 {m.src && <span className={styles.src}>{m.src}</span>}
               </div>
             ))}
@@ -328,7 +333,7 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
               <button type="button" onClick={() => { setWidget(undefined); inputRef.current?.focus(); }}>Remove</button>
             </div>
           )}
-          <p className={styles.privacy}>Questions, up to two prior answers and their questions, and attached settings go to Anthropic. Leave out personal information.</p>
+          <p className={styles.privacy}>For answers that use Anthropic, questions, up to two prior answers and their questions, and attached settings go to Anthropic. Leave out personal information.</p>
           <div className={styles.input}>
             <input
               ref={inputRef}

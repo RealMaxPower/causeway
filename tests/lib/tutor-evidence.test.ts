@@ -2,7 +2,7 @@ import type { Anthropic } from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { allSources } from "@/lib/sources";
 import { allNodeIds, findNode } from "@/lib/tracks";
-import { MAX_TUTOR_HISTORY_TEXT, MAX_TUTOR_HISTORY_TURNS } from "@/lib/tutor/contract";
+import { MAX_TUTOR_HISTORY_TEXT, MAX_TUTOR_HISTORY_TURNS, TUTOR_SIMULATOR_SOURCE_ID, type TutorReply } from "@/lib/tutor/contract";
 import { MAX_EVIDENCE_BYTES } from "@/lib/tutor/evidence";
 import { prepareTutorRequest, TutorBody } from "@/lib/tutor/request";
 import { parseTutorReply } from "@/lib/tutor/response";
@@ -63,6 +63,15 @@ describe("reviewed tutor evidence", () => {
     expect(parseTutorReply(providerReply("One link is invalid.", [1, 99]), evidence)).toBeNull();
   });
 
+  it("deduplicates an inline number only when the same statement supplies the registered reference", () => {
+    const { evidence } = prepareTutorRequest(findNode("B2")!, TutorBody.parse({ nodeId: "B2", question: "What can a price tell me?" }))!;
+    const [first] = evidence.sources.keys();
+    const reply = parseTutorReply(providerReply("A higher price [Source 1] can have several causes.", [1]), evidence);
+    expect(reply?.text).toBe(`A higher price can have several causes. [Source: ${first}]`);
+    expect(parseTutorReply(providerReply("A higher price has several causes. [Source 2]", [1]), evidence)).toBeNull();
+    expect(parseTutorReply(providerReply("A higher price has several causes. [Source 1]", []), evidence)).toBeNull();
+  });
+
   it("bounds paired turn count and length and rejects a widget from a different scope", () => {
     const question = "What changes?";
     const turn = { question, answer: "Example." };
@@ -84,7 +93,10 @@ describe("golden tutor cases", () => {
       const prepared = prepareTutorRequest(findNode(entry.nodeId)!, TutorBody.parse(entry))!;
       expect(prepared.messages.at(-1)).toEqual({ role: "user", content: entry.question });
       expect(prepared.messages).toHaveLength(1 + 2 * (entry.history?.length ?? 0));
-      if (entry.requiredSource) expect(prepared.evidence.sources.has(entry.requiredSource)).toBe(true);
+      if (entry.requiredSource) {
+        expect(prepared.evidence.sources.has(entry.requiredSource) ||
+          prepared.evidence.simulator?.source.id === entry.requiredSource).toBe(true);
+      }
       expect(entry.mechanism.length).toBeGreaterThan(0);
     }
   });
@@ -102,9 +114,40 @@ describe("golden tutor cases", () => {
   it("scores an answer against the simulator result and records failing criteria", () => {
     const entry = TUTOR_CASES.find((test) => test.id === "H9-model")!;
     const { evidence } = prepareTutorRequest(findNode("H9")!, TutorBody.parse(entry))!;
-    const answer = parseTutorReply(providerReply("The stress loss is 15.6%. The variance estimate assumes zero correlation.", [1]), evidence);
+    const sourceNumber = evidence.sources.size + 1;
+    const provider = providerReply("The stress loss is 15.6%. The variance estimate assumes zero correlation.", [sourceNumber]);
+    const answer = parseTutorReply(provider, evidence);
+    expect(answer?.sources).toEqual([{ id: TUTOR_SIMULATOR_SOURCE_ID, label: "Attached simulator", url: "/nodes/H9?l=2" }]);
+    const unattached = prepareTutorRequest(findNode("H9")!, TutorBody.parse({ ...entry, widget: undefined }))!;
+    expect(parseTutorReply(provider, unattached.evidence)).toBeNull();
+    expect(parseTutorReply(providerReply("The simulated loss is 15.6%.", []), evidence)).toBeNull();
     expect(scoreTutorCase(entry, answer)).toMatchObject({ score: 4, failed: [] });
     expect(scoreTutorCase(entry, answer && { ...answer, text: answer.text.replace("15.6", "50") })).toMatchObject({ score: 3, failed: ["mechanism"] });
+    expect(scoreTutorCase(entry, answer && { ...answer, text: `${answer.text} Bitcoin contributes 6.4% of the loss.` })).toMatchObject({ score: 3, failed: ["mechanism"] });
     expect(scoreTutorCase(entry, null)).toMatchObject({ score: 0 });
+  });
+
+  it.each([
+    ["B4", "The two loans still go to two applicants. The deadline rule may change who gets a loan.", "The two winners change. The deadline rule always produces different recipients."],
+    ["E1", "Debt moves from 50% to **50.57%** and from 100% to 99.14%.", "Subtract the positive primary deficit. Debt falls to 46.6% and 95.1%."],
+    ["G1", "The second group gives larger shares to the bottom half and top tenth.", "Both distributions have the same grouped Gini of 0.398. The bottom half and top tenth receive different shares."],
+    ["G6", "Domestic buyers consume 20 fewer units. One supplier's share of imports increased, but the cause is unknown.", "Domestic consumption falls by 20 units and one supplier gains share. This is trade diversion."],
+    ["H1", "The balance fell 15 percentage points. More banks still tighten than ease. Inflation's direction is unknown.", "The balance fell 15 percentage points and is still positive. Credit conditions are becoming less restrictive. The direction of inflation is unknown."],
+    ["H3", "Discounting at a higher rate reduces the present value. The payment advantage widens. Cash at sale is unchanged.", "The present value falls and the payment advantage narrows. Cash at sale is unchanged."],
+    ["H5", "The later purchase costs $174 more after the rental cost.", "Waiting is cheaper by $174."],
+    ["H5", "The rental cost less the financing savings adds $174, making waiting more expensive than buying now.", "Buying now costs $174 more."],
+    ["H3-lower-rate", "The present value of payments rises. The payment advantage, defined as balance minus present value, shrinks. Cash at sale is unaffected.", "The present value rises and the payment advantage widens. Cash at sale is unaffected."],
+  ])("checks the meaning of %s without requiring a particular wording", (id, correct, incorrect) => {
+    const entry = TUTOR_CASES.find((item) => item.id === id)!;
+    const { evidence } = prepareTutorRequest(findNode(entry.nodeId)!, TutorBody.parse(entry))!;
+    const score = (text: string) => scoreTutorCase(entry, parseTutorReply(providerReply(text, [1]), evidence));
+    expect(score(correct).failed).not.toContain("mechanism");
+    expect(score(incorrect).failed).toContain("mechanism");
+  });
+
+  it("scores a known purchase amount without counting citation metadata as evidence for the amount", () => {
+    const entry = TUTOR_CASES.find((item) => item.id === "H5")!;
+    const reply: TutorReply = { status: "grounded", text: "Buying now costs less. [Source: sample-calculation-174]", sources: [] };
+    expect(scoreTutorCase(entry, reply).failed).toContain("mechanism");
   });
 });

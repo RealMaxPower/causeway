@@ -2,6 +2,7 @@ import "server-only";
 import type { LayerNumber } from "@/lib/layer";
 import { SEARCH_CORPUS } from "@/lib/search-corpus.generated";
 import { getSource, type Source } from "@/lib/sources";
+import type { TutorSource } from "./contract";
 import { TUTOR_EVIDENCE } from "./evidence.generated";
 
 type InlineReference = readonly [offset: number, id: string, asOf?: string];
@@ -20,6 +21,7 @@ export interface LessonEvidence {
   reviewedOn: string | null;
   excerpts: ReadonlyArray<{ layer: LayerNumber; text: string }>;
   sources: ReadonlyMap<string, Source>;
+  simulator?: { source: TutorSource; result: string };
 }
 
 function withInlineReferences(text: string, references: readonly InlineReference[]): string {

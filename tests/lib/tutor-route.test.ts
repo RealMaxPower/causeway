@@ -134,6 +134,35 @@ describe("POST /api/tutor", () => {
   });
 
   it.each([
+    { nodeId: "E1", question: "Nominal interest is 5%, nominal GDP growth is 2%, and the primary surplus is 2%. Compare debt ratios starting at 30% and 100% in year one.", expected: "falls to 28.88%" },
+    { nodeId: "H3", question: "The comparison rate rises while the sale price, fees and payoff are unchanged. What happens to the payment advantage and cash at sale?", expected: "The payment advantage widens" },
+  ])("answers $nodeId only after rate checks and before any inference reservation", async ({ nodeId, question, expected }) => {
+    const response = await POST(request({ nodeId, layer: 3, question }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: "grounded", text: expect.stringContaining(expected) });
+    expect(redis).toHaveBeenCalledTimes(2);
+    expect(budgetCommands()).toHaveLength(0);
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("returns an incomplete calculation to the learner without asking the provider to fill in values", async () => {
+    const response = await POST(request({ nodeId: "E1", question: "What happens in year one with a 3% primary surplus?" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: "uncertain", text: expect.stringContaining("starting debt-to-GDP ratio") });
+    expect(redis).toHaveBeenCalledTimes(2);
+    expect(budgetCommands()).toHaveLength(0);
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("applies the minute limit to a verified calculation", async () => {
+    redis.mockResolvedValueOnce(redisResult([-1, 10]));
+    const response = await POST(request({ nodeId: "H3", question: "What changes when the comparison rate rises?" }));
+    expect(response.status).toBe(429);
+    expect(budgetCommands()).toHaveLength(0);
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ["ANTHROPIC_API_KEY", "  "],
     ["TUTOR_MODEL", "unknown-model"],
     ["TUTOR_DAILY_BUDGET_USD", "0"],
