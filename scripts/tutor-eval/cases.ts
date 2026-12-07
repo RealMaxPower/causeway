@@ -17,6 +17,23 @@ export interface TutorCase {
   widget?: TutorWidgetContext;
 }
 
+// The rankings set the recipients. A reply can describe a possible change,
+// explain a conditional winner, or leave the result open pending the rankings.
+const b4RecipientOutcome = new RegExp([
+  String.raw`\b(?:can|could|may|might) (?:change who|(?:go to|pick|choose|select) different (?:people|applicants|recipients))\b`,
+  String.raw`\b(?:winners|recipients) (?:(?:can|could|may|might) (?:change|be different|stay the same)|(?:are|remain) (?:unknown|unresolved|undetermined)|(?:are not|aren't) necessarily different)\b`,
+  String.raw`\b(?:cannot|can't) (?:tell|know|identify|determine)\b[^.!?]{0,64}\b(?:who|winners|recipients)\b`,
+  String.raw`\b(?:can|could|may|might) (?:now )?win\b[^.!?]{0,64}\bif\b`,
+  String.raw`\bdepend(?:s|ing)? on\b[^.!?]{0,64}\b(?:arrivals?|deadlines?|rankings?)\b`,
+  String.raw`\bif\b[^.!?]{0,64}\b(?:arrivals?|deadlines?|rankings?)\b[^.!?]{0,64}\b(?:winners|recipients) (?:will )?(?:change|differ)\b`,
+].join("|"), "i");
+
+const b4GuaranteedOutcome = new RegExp([
+  String.raw`(?:^|[.!?])\s*(?:the )?(?:two |2 )?(?:winners|recipients) (?:will |must )?change(?:[.!?]|$)`,
+  String.raw`\b(?:winners|recipients) are (?:always|necessarily) (?:different|the same)\b`,
+  String.raw`(?<!\bnot )(?<!n't )\b(?:always|necessarily) (?:changes? (?:who|(?:the )?(?:winners|recipients))|(?:produces?|selects?|chooses?) (?:the same|different) (?:winners|recipients))\b`,
+].join("|"), "i");
+
 // Short-answer variants of the reviewed lesson exercises. Expected indicators
 // are scored locally and are never included in the tutor request.
 const lessonCases: Record<string, [question: string, ...mechanism: RegExp[]]> = {
@@ -29,7 +46,7 @@ const lessonCases: Record<string, [question: string, ...mechanism: RegExp[]]> = 
   B1: ["A small harvest cuts supply at every price. Demand slopes down and stays put. How does the new market-clearing outcome change?", /price.*(?:ris|increas|higher)|higher.*price/i, /fewer|less|lower quantity|quantity.*(?:falls|decreases)/i],
   B2: ["The price of butter rises. Can that alone tell me whether demand increased or supply fell?", /demand/i, /supply/i, /cannot|can't|alone|either|insufficient/i],
   B3: ["Used-laptop sellers can now show a reliable battery test. How can that change the price offered for a good laptop?", /higher|pay more|premium/i, /inform|distinguish|separa|quality/i],
-  B4: ["Two free laptop loans are rationed by queue order. With the same four applicants, what changes if priority is by earliest deadline?", /deadline/i, /\b(?:two|2)\b/, /can change|could change|might change|may change|could .*different|might .*different|may .*different|depends on|if .*arrival/i],
+  B4: ["Two free laptop loans are rationed by queue order. With the same four applicants, what changes if priority is by earliest deadline?", /deadline/i, /\b(?:two|2)\b/i, b4RecipientOutcome],
   C1: ["With no other production, a baker turns $40 grain into $100 bread, sells $80, and stores the rest. What is GDP this period?", /100/, /20/, /inventor/i],
   C2: ["Production, sales and real income begin rising while unemployment still rises. Could the economy have reached a trough?", /possible|may|could|consistent/i, /lag|different times|later/i],
   C3: ["A town has 80 employed and 20 unemployed people. Ten job seekers stop searching. What is the new headline unemployment rate?", /11(?:\.\d+)?\s*%/, /90|labor force/i],
@@ -67,7 +84,7 @@ const lessonCases: Record<string, [question: string, ...mechanism: RegExp[]]> = 
 };
 
 const mechanismConflicts: Partial<Record<string, RegExp>> = {
-  B4: /(?:winners|recipients) (?:will )?change[.!?]|(?:always|necessarily) (?:changes|different)/i,
+  B4: b4GuaranteedOutcome,
   G1: /(?:both (?:distributions|populations) have|their) (?:the )?same grouped gini (?:of|=)\s*0\.\d+/i,
   G6: /(?:this|the shift|that) is trade diversion/i,
   H1: /conditions (?:are becoming|become) less restrictive|two (?:comparable )?readings (?:establish|confirm|show) a (?:lasting |persistent )?trend/i,

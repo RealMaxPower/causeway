@@ -130,6 +130,10 @@ describe("golden tutor cases", () => {
 
   it.each([
     ["B4", "The two loans still go to two applicants. The deadline rule may change who gets a loan.", "The two winners change. The deadline rule always produces different recipients."],
+    ["B4", "The deadline rule still awards two laptops. Without the rankings, the recipients remain unknown.", "Two laptops go to the earliest deadlines. The recipients remain unknown, but switching rules necessarily changes who receives a laptop."],
+    ["B4", "Two loans go to the earliest deadlines. The winners aren't necessarily different if the same applicants rank first both ways.", "The two recipients remain unknown, but applying deadline priority always selects the same winners."],
+    ["B4", "Only two loans are available under deadline priority. Someone arriving late could win if their deadline comes first.", "The deadline rule can change arrival times. Two loans are available."],
+    ["B4", "Two loans are available. If deadlines put different applicants first, the recipients will change.", "The deadline rule may change who gets one of the two loans. The winners will change."],
     ["E1", "Debt moves from 50% to **50.57%** and from 100% to 99.14%.", "Subtract the positive primary deficit. Debt falls to 46.6% and 95.1%."],
     ["G1", "The second group gives larger shares to the bottom half and top tenth.", "Both distributions have the same grouped Gini of 0.398. The bottom half and top tenth receive different shares."],
     ["G6", "Domestic buyers consume 20 fewer units. One supplier's share of imports increased, but the cause is unknown.", "Domestic consumption falls by 20 units and one supplier gains share. This is trade diversion."],
