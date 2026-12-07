@@ -136,6 +136,7 @@ describe("POST /api/tutor", () => {
   it.each([
     { nodeId: "E1", question: "Nominal interest is 5%, nominal GDP growth is 2%, and the primary surplus is 2%. Compare debt ratios starting at 30% and 100% in year one.", expected: "falls to 28.88%" },
     { nodeId: "H3", question: "The comparison rate rises while the sale price, fees and payoff are unchanged. What happens to the payment advantage and cash at sale?", expected: "The payment advantage widens" },
+    { nodeId: "H9", question: "A 5% bitcoin allocation drops 80% while other holdings drop 10%. How much is lost at the starting weights?", expected: "the portfolio loses 13.5% of its starting value" },
   ])("answers $nodeId only after rate checks and before any inference reservation", async ({ nodeId, question, expected }) => {
     const response = await POST(request({ nodeId, layer: 3, question }));
     expect(response.status).toBe(200);

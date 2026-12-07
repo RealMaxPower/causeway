@@ -1,6 +1,7 @@
 import "server-only";
+import { compute as computeCrypto, computeStressLoss, DEFAULT_INPUTS as CRYPTO_DEFAULTS, type StressInputs } from "@/components/widgets/crypto-sizer/model";
 import { compute } from "@/components/widgets/debt-dynamics/model";
-import type { TutorReply, TutorTurn } from "./contract";
+import { TUTOR_H9_STRESS_SOURCE, TUTOR_WIDGETS, type TutorReply, type TutorSource, type TutorTurn, type TutorWidgetContext } from "./contract";
 import type { LessonEvidence } from "./evidence";
 
 const DECIMAL = String.raw`[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)`;
@@ -72,14 +73,18 @@ const formatPercent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 
 const DEBT_SOURCE = "imf-debt-projection-guide-2021";
 const MORTGAGE_SOURCE = "fhfa-mortgage-lock-in-2024";
 
+function citedReply(source: TutorSource, status: TutorReply["status"], statements: string[]): TutorReply {
+  return {
+    status,
+    text: `${statements.join("\n\n")} [Source: ${source.id}]`,
+    sources: [source],
+  };
+}
+
 function replyWithSource(evidence: LessonEvidence, id: string, status: TutorReply["status"], statements: string[]): TutorReply {
   const source = evidence.sources.get(id);
   if (!source) return { status: "uncertain", text: "Consult the lesson for the calculation and its assumptions.", sources: [] };
-  return {
-    status,
-    text: `${statements.join("\n\n")} [Source: ${id}]`,
-    sources: [{ id, label: `${source.who} (${source.year})`, url: source.url }],
-  };
+  return citedReply({ id, label: `${source.who} (${source.year})`, url: source.url }, status, statements);
 }
 
 function asksDebtProjection(question: string) {
@@ -152,7 +157,72 @@ function mortgageReply(question: string, evidence: LessonEvidence): TutorReply {
   return replyWithSource(evidence, MORTGAGE_SOURCE, "grounded", [formula, change, cash]);
 }
 
-export function verifiedTutorCalculation(nodeId: string, question: string, history: readonly TutorTurn[], evidence: LessonEvidence): TutorReply | undefined {
+const bitcoin = String.raw`(?:bitcoin|btc)`;
+const portfolio = String.raw`(?:(?:a|the|my|this)\s+)?portfolio`;
+const lossVerb = String.raw`(?:falls?|drops?|declines?|loses?)\s+(?:by\s+)?`;
+const allocation = labelled(String.raw`${bitcoin}\s+(?:allocation|weight|position)|(?:allocation|weight)\s+(?:in|to)\s+${bitcoin}`);
+const shareBefore = new RegExp(String.raw`\b${bitcoin}\s+(?:is|makes up|represents)\s+$`, "i");
+const shareAfter = new RegExp(String.raw`^\s+(?:in|to)\s+${bitcoin}\b`, "i");
+const ofPortfolio = new RegExp(String.raw`^\s+of\s+${portfolio}\b`, "i");
+const bitcoinLossBefore = new RegExp(String.raw`\b${bitcoin}(?:\s+(?:allocation|position))?(?:\s+(?:is|makes up|represents)\s+${PERCENT}(?:\s+of\s+${portfolio})?,?\s+and)?\s+${lossVerb}$`, "i");
+const otherLossBefore = new RegExp(String.raw`\b(?:rest(?:\s+of\s+${portfolio})?|(?:other|remaining|non-bitcoin)\s+(?:holdings|assets))\s+${lossVerb}$`, "i");
+
+function readStressScenario(question: string): StressInputs | null {
+  const figures = [...question.matchAll(percentPattern)];
+  if (figures.length !== 3 || [...question.matchAll(/\d\s*(?:%|percent\b)/gi)].length !== 3) return null;
+  const values: Partial<StressInputs> = {};
+  for (const match of figures) {
+    const start = match.index! + match[0].indexOf(match[1]);
+    const before = question.slice(0, start);
+    const after = question.slice(match.index! + match[0].length);
+    const value = Number(match[1].replaceAll(",", ""));
+    if (!Number.isFinite(value) || value < 0 || value > 100) return null;
+    const roles: (keyof StressInputs)[] = [];
+    if (allocation.before.test(before) || allocation.after.test(after) || shareAfter.test(after) ||
+        (shareBefore.test(before) && ofPortfolio.test(after))) {
+      roles.push("allocationPct");
+    }
+    if (bitcoinLossBefore.test(before)) roles.push("drawdownPct");
+    if (otherLossBefore.test(before)) roles.push("restDrawdownPct");
+    if (roles.length !== 1 || roles[0] in values) return null;
+    values[roles[0]] = value;
+  }
+  const { allocationPct, drawdownPct, restDrawdownPct } = values;
+  if (allocationPct === undefined || drawdownPct === undefined || restDrawdownPct === undefined) return null;
+  return { allocationPct, drawdownPct, restDrawdownPct };
+}
+
+const asksStressLoss = /\b(?:(?:total (?:stress )?|combined |stress |portfolio )(?:loss|drawdown)|(?:how much|what percent(?:age)?)\b[^.!?]{0,80}\b(?:loses?|lost|loss))\b/i;
+const asksAttachedStress = /^(?:what is|what's) (?:the )?(?:total )?(?:stress|portfolio) loss (?:with|using|under) (?:these|the attached) (?:settings|assumptions|inputs)\??(?:\s+(?:what|does|is)\b[^.!?]{0,70}\b(?:correlation|variance)\b[^.!?]{0,70}\?)?$/i;
+const needsDifferentModel = /\b(?:in dollars?|dollar (?:amount|loss)|how many dollars?|after rebalanc\w*|with (?:borrowing|leverage|fees)|should I|each (?:day|month|year))\b/i;
+
+function cryptoReply(question: string, evidence: LessonEvidence, widget?: TutorWidgetContext): TutorReply | undefined {
+  const attached = widget?.kind === "crypto" ? evidence.simulator : undefined;
+  if (widget?.kind === "crypto" && (!attached || (question !== TUTOR_WIDGETS.crypto.question && !asksAttachedStress.test(question)))) return;
+  if (!attached && !asksStressLoss.test(question)) return;
+  const inputs = widget?.kind === "crypto" ? widget.inputs : readStressScenario(question);
+  if (!inputs || needsDifferentModel.test(question)) {
+    return citedReply(TUTOR_H9_STRESS_SOURCE, "uncertain", [
+      "For a one-time loss as a percentage of the portfolio, state the starting bitcoin weight and the percentage declines in bitcoin and the other holdings.",
+      "The model multiplies each starting weight by its decline and adds the contributions. It holds the starting positions fixed during the shock.",
+    ]);
+  }
+
+  const stress = computeStressLoss(inputs);
+  const { allocationPct, drawdownPct, restDrawdownPct } = inputs;
+  const statements = [
+    `In this one-time stress scenario, the portfolio loses ${formatPercent.format(stress.portfolioLossPct)}% of its starting value.`,
+    `Bitcoin contributes ${formatPercent.format(stress.cryptoLossPct)} percentage points (${formatPercent.format(allocationPct)}% × ${formatPercent.format(drawdownPct)}%). The other holdings contribute ${formatPercent.format(stress.otherLossPct)} percentage points (${formatPercent.format(100 - allocationPct)}% × ${formatPercent.format(restDrawdownPct)}%).`,
+    "Both declines apply to the same starting holdings. The model adds the contributions before rounding them for display.",
+  ];
+  if (widget?.kind === "crypto" && /\b(?:variance|correlation)\b/i.test(question)) {
+    const { tail, reserve } = computeCrypto({ ...CRYPTO_DEFAULTS, ...widget.inputs });
+    statements.push(`The separate variance estimate assumes zero correlation. Bitcoin represents ${formatPercent.format(tail.riskSharePct)}% of portfolio variance under the tail-risk assumptions and ${formatPercent.format(reserve.riskSharePct)}% under the reserve-asset assumptions.`);
+  }
+  return citedReply(attached?.source ?? TUTOR_H9_STRESS_SOURCE, "grounded", statements);
+}
+
+export function verifiedTutorCalculation(nodeId: string, question: string, history: readonly TutorTurn[], evidence: LessonEvidence, widget?: TutorWidgetContext): TutorReply | undefined {
   const normalized = question.replace(/−/g, "-");
   const followUp = /\b(?:what if|instead|same inputs|same scenario|what about)\b/i.test(normalized);
   if (nodeId === "E1" && (asksDebtProjection(normalized) || followUp && history.some((turn) => asksDebtProjection(turn.question)))) {
@@ -161,4 +231,5 @@ export function verifiedTutorCalculation(nodeId: string, question: string, histo
   if (nodeId === "H3" && (comparisonQuestion.test(normalized) || followUp && history.some((turn) => comparisonQuestion.test(turn.question)))) {
     return mortgageReply(normalized, evidence);
   }
+  if (nodeId === "H9") return cryptoReply(normalized, evidence, widget);
 }

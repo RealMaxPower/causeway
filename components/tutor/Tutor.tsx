@@ -14,6 +14,7 @@ import {
   MAX_TUTOR_HISTORY_TEXT,
   MAX_TUTOR_HISTORY_TURNS,
   MAX_TUTOR_QUESTION,
+  TUTOR_H9_STRESS_SOURCE,
   TUTOR_SIMULATOR_SOURCE_ID,
   TUTOR_WIDGETS,
   type TutorReply,
@@ -37,6 +38,8 @@ function BotMarkdown({ text, nodeId, sources = [] }: { text: string; nodeId: str
     if (!source) return marker;
     const validUrl = source.id === TUTOR_SIMULATOR_SOURCE_ID
       ? source.url === `/nodes/${nodeId}?l=2`
+      : source.id === TUTOR_H9_STRESS_SOURCE.id
+      ? nodeId === TUTOR_WIDGETS.crypto.nodeId && source.url === TUTOR_H9_STRESS_SOURCE.url
       : /^https?:\/\//.test(source.url);
     if (!validUrl) return marker;
     permitted.add(source.url);

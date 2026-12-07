@@ -86,7 +86,7 @@ describe("reviewed tutor evidence", () => {
 });
 
 describe("golden tutor cases", () => {
-  it("includes a scored question for every lesson and prepares each real provider request", () => {
+  it("includes a scored question for every lesson and prepares each evaluation case", () => {
     expect(new Set(TUTOR_CASES.map((entry) => entry.nodeId))).toEqual(new Set(allNodeIds()));
     expect(new Set(TUTOR_CASES.map((entry) => entry.id)).size).toBe(TUTOR_CASES.length);
     for (const entry of TUTOR_CASES) {
@@ -95,7 +95,8 @@ describe("golden tutor cases", () => {
       expect(prepared.messages).toHaveLength(1 + 2 * (entry.history?.length ?? 0));
       if (entry.requiredSource) {
         expect(prepared.evidence.sources.has(entry.requiredSource) ||
-          prepared.evidence.simulator?.source.id === entry.requiredSource).toBe(true);
+          prepared.evidence.simulator?.source.id === entry.requiredSource ||
+          prepared.calculatedReply?.sources.some(({ id }) => id === entry.requiredSource)).toBe(true);
       }
       expect(entry.mechanism.length).toBeGreaterThan(0);
     }

@@ -25,6 +25,8 @@ export interface Inputs {
   restVolPct: number;
 }
 
+export type StressInputs = Pick<Inputs, "allocationPct" | "drawdownPct" | "restDrawdownPct">;
+
 export const DEFAULT_INPUTS: Inputs = {
   portfolio: 100_000,
   allocationPct: 2,
@@ -109,6 +111,12 @@ function computeReading(
   };
 }
 
+export function computeStressLoss({ allocationPct, drawdownPct, restDrawdownPct }: StressInputs) {
+  const cryptoLossPct = allocationPct * drawdownPct / 100;
+  const otherLossPct = (100 - allocationPct) * restDrawdownPct / 100;
+  return { cryptoLossPct, otherLossPct, portfolioLossPct: cryptoLossPct + otherLossPct };
+}
+
 export function compute(inputs: Inputs): Result {
   inputs = { ...inputs, portfolio: clampPortfolio(inputs.portfolio) };
   const tail = computeReading(inputs, inputs.tailReturnPct, inputs.tailVolPct);
@@ -118,9 +126,7 @@ export function compute(inputs: Inputs): Result {
     inputs.reserveVolPct,
   );
 
-  const cryptoLossPct = inputs.allocationPct * inputs.drawdownPct / 100;
-  const otherLossPct = (100 - inputs.allocationPct) * inputs.restDrawdownPct / 100;
-  const portfolioLossPct = cryptoLossPct + otherLossPct;
+  const { cryptoLossPct, otherLossPct, portfolioLossPct } = computeStressLoss(inputs);
   const stress = {
     cryptoLoss: inputs.portfolio * cryptoLossPct / 100,
     otherLoss: inputs.portfolio * otherLossPct / 100,

@@ -7,6 +7,11 @@ export const MAX_TUTOR_HISTORY_TURNS = 2;
 export const MAX_TUTOR_HISTORY_TEXT = 800;
 export const MAX_TUTOR_BODY_BYTES = 32_000;
 export const TUTOR_SIMULATOR_SOURCE_ID = "causeway-simulator";
+export const TUTOR_H9_STRESS_SOURCE = {
+  id: "causeway-h9-stress-model",
+  label: "H9 portfolio stress model",
+  url: "/nodes/H9?l=2",
+} as const satisfies TutorSource;
 
 export type TutorWidgetContext =
   | { kind: "regime"; inputs: RegimeInputs; earlier?: RegimeInputs }

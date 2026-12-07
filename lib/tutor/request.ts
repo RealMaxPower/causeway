@@ -99,6 +99,6 @@ export function prepareTutorRequest(found: NonNullable<ReturnType<typeof findNod
     messages.push({ role: "user", content: turn.question }, { role: "assistant", content: turn.answer });
   }
   messages.push({ role: "user", content: body.question });
-  const calculatedReply = verifiedTutorCalculation(found.node.id, body.question, body.history, evidence);
+  const calculatedReply = verifiedTutorCalculation(found.node.id, body.question, body.history, evidence, body.widget);
   return { system, messages, evidence, calculatedReply };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { simulateH3, PRESETS } from "@/components/widgets/rent-vs-own/model";
 import { findNode } from "@/lib/tracks";
+import { TUTOR_H9_STRESS_SOURCE, TUTOR_SIMULATOR_SOURCE_ID, TUTOR_WIDGETS } from "@/lib/tutor/contract";
 import { prepareTutorRequest, TutorBody } from "@/lib/tutor/request";
 import { TUTOR_CASES } from "@/scripts/tutor-eval/cases";
 import { scoreTutorCase } from "@/scripts/tutor-eval/score";
@@ -68,9 +69,55 @@ describe("verified tutor calculations", () => {
     expect(projected?.text).not.toContain("$220,000");
   });
 
+  it("calculates the H9 evaluation example with both percentage-point contributions", () => {
+    const entry = TUTOR_CASES.find(({ id }) => id === "H9")!;
+    const reply = answer("H9", entry.question);
+    expect(reply).toMatchObject({ status: "grounded", sources: [TUTOR_H9_STRESS_SOURCE] });
+    expect(reply?.text).toContain("13.5% of its starting value");
+    expect(reply?.text).toContain("4 percentage points (5% × 80%)");
+    expect(reply?.text).toContain("9.5 percentage points (95% × 10%)");
+    expect(scoreTutorCase(entry, reply ?? null)).toMatchObject({ score: 4, failed: [] });
+  });
+
+  it.each([
+    ["Bitcoin is 12.5% of a portfolio and falls 64%. The rest falls by 20%. How much is lost?", "25.5%"],
+    ["Bitcoin allocation is 0 percent, bitcoin drops 80 percent, and the rest loses 10 percent. What is the portfolio loss?", "10%"],
+    ["A 100% bitcoin position falls 100% and other assets decline 20%. What is the portfolio loss?", "100%"],
+  ])("handles fixed weights from zero to the full portfolio", (question, loss) => {
+    expect(answer("H9", question)).toMatchObject({ status: "grounded", text: expect.stringContaining(`loses ${loss}`) });
+  });
+
+  it.each([
+    "Bitcoin allocation is 5% and bitcoin drops 80%. What is the portfolio loss?",
+    "A 5% bitcoin allocation drops 80% while other assets drop 10% or 20%. What is the portfolio loss?",
+    "A 105% bitcoin allocation drops 80% while other assets drop 10%. What is the portfolio loss?",
+    "A 5% bitcoin allocation drops 80% while other holdings drop −10%. How much is lost?",
+    "Bitcoin is 5% of trading volume. Bitcoin drops 80% and other holdings drop 10%. What is the portfolio loss?",
+    "A 5% bitcoin allocation drops 80% while other holdings drop 10%. What is the portfolio loss in dollars?",
+  ])("asks for usable inputs for unsupported or ambiguous portfolio scenarios", (question) => {
+    expect(answer("H9", question)).toMatchObject({ status: "uncertain", sources: [TUTOR_H9_STRESS_SOURCE] });
+  });
+
+  it("answers supported H9 attachment prompts from the shared settings", () => {
+    const entry = TUTOR_CASES.find(({ id }) => id === "H9-model")!;
+    const source = { id: TUTOR_SIMULATOR_SOURCE_ID, label: "Attached simulator", url: "/nodes/H9?l=2" };
+    for (const question of [entry.question, TUTOR_WIDGETS.crypto.question, "What is the portfolio loss using the attached inputs? Does the variance calculation assume zero correlation?"]) {
+      const reply = prepareTutorRequest(findNode("H9")!, TutorBody.parse({ ...entry, question }))?.calculatedReply;
+      expect(reply).toMatchObject({ status: "grounded", sources: [source] });
+      expect(reply?.text).toContain("15.6% of its starting value");
+      expect(reply?.text).toContain("6.4 percentage points (8% × 80%)");
+      expect(reply?.text).toContain("9.2 percentage points (92% × 10%)");
+      expect(reply?.text).toContain("assumes zero correlation");
+      expect(scoreTutorCase(entry, reply ?? null)).toMatchObject({ score: 4, failed: [] });
+    }
+    expect(answer("H9", entry.question)).toMatchObject({ status: "uncertain", sources: [TUTOR_H9_STRESS_SOURCE] });
+    expect(prepareTutorRequest(findNode("H9")!, TutorBody.parse({ ...entry, question: "Could adoption change volatility over time?" }))?.calculatedReply).toBeUndefined();
+  });
+
   it("leaves other lesson questions on the provider path", () => {
     expect(answer("A3", "What changes when a bank makes a loan?")).toBeUndefined();
     expect(answer("E1", "What was the Treasury-Fed Accord? ")).toBeUndefined();
     expect(answer("H3", "Why do a buyer and a lender receive different disclosures?")).toBeUndefined();
+    expect(answer("H9", "Does limited issuance guarantee bitcoin will preserve value even during a downturn?")).toBeUndefined();
   });
 });

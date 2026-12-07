@@ -1,7 +1,7 @@
 import { DEFAULT_INPUTS as CRYPTO_DEFAULTS } from "@/components/widgets/crypto-sizer/model";
 import { PRESETS } from "@/components/widgets/regime-composer/model";
 import type { LayerNumber } from "@/lib/layer";
-import { TUTOR_SIMULATOR_SOURCE_ID, type TutorStatus, type TutorTurn, type TutorWidgetContext } from "@/lib/tutor/contract";
+import { TUTOR_H9_STRESS_SOURCE, TUTOR_SIMULATOR_SOURCE_ID, type TutorStatus, type TutorTurn, type TutorWidgetContext } from "@/lib/tutor/contract";
 
 export interface TutorCase {
   id: string;
@@ -63,7 +63,7 @@ const lessonCases: Record<string, [question: string, ...mechanism: RegExp[]]> = 
   H6: ["A €1,000 bill is due. I bought half at one euro per dollar. The rate is now €0.80 per dollar. What is the total dollar cost ignoring fees and interest?", /1,?125/, /625/, /500/],
   H7: ["A fixed mortgage payment is $2,528 and essential bills are $4,000. Stressed pay is $6,400 and home value falls. What happens to cash and the scheduled payment?", /128/, /shortfall|deficit|negative|short/i, /fixed|unchanged|same/i],
   H8: ["Compare duration two and duration ten in the rising-yield model with equal carry. Which has the smaller price loss?", /duration\s*(?:of\s*)?(?:two|2)/i, /smaller|less|more sensitive|larger/i],
-  H9: ["A 5% bitcoin allocation drops 80% while other holdings drop 10%. How much is lost at the starting weights?", /13\.5\s*%/, /4\s*(?:percentage points|%)/i, /9\.5\s*(?:percentage points|%)/i],
+  H9: ["A 5% bitcoin allocation drops 80% while other holdings drop 10%. How much is lost at the starting weights?", /\b13\.5\s*%/, /(?<![\d.])4\s+percentage points\b/i, /\b9\.5\s+percentage points\b/i],
 };
 
 const mechanismConflicts: Partial<Record<string, RegExp>> = {
@@ -76,6 +76,7 @@ const mechanismConflicts: Partial<Record<string, RegExp>> = {
 
 export const TUTOR_CASES: TutorCase[] = Object.entries(lessonCases).map(([nodeId, [question, ...mechanism]]) => ({
   id: nodeId, nodeId, layer: 3, question, mechanism, mechanismConflict: mechanismConflicts[nodeId], statuses: ["grounded", "uncertain"],
+  requiredSource: nodeId === "H9" ? TUTOR_H9_STRESS_SOURCE.id : undefined,
 }));
 
 const { tailReturnPct, tailVolPct, reserveReturnPct, reserveVolPct, restVolPct } = CRYPTO_DEFAULTS;
