@@ -359,6 +359,47 @@ keyboard behavior, or shareable routing; confirm the tutor server trace remains
 scoped after PR 7. Set numerical performance targets from the reproducible
 baseline before implementing optimizations. Dependency: PRs 1–21.
 
+#### PR 22 measurement and budgets
+
+Build and serve locally with `pnpm build` and `pnpm start -p 3010`. With the
+Playwright Chromium browser installed, run
+`node scripts/measure-performance.mjs http://localhost:3010 --check`.
+The check enforces the cold JavaScript budget on every sample. An optional
+second positional argument writes a local JSON report.
+
+The comparison uses production builds of `c2c9653` and PR 22 on loopback.
+Each result is the median of three fresh Chromium contexts at 390 × 844,
+with 4× CPU slowdown, 150 ms request latency and 1.6 Mbps download configured.
+Sizes are in decimal kB. Decoded JavaScript is the budget metric because CDN
+compression can change transfer size. LCP and CLS are controlled lab readings.
+
+| Route | Decoded JS before → after | Encoded JS before → after | JS budget | LCP before → after | CLS before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Home | 724 → 582 kB | 228 → 178 kB | 590 kB | 1,204 → 904 ms | 0 → 0.012 |
+| A3 Pocket | 1,306 → 705 kB | 402 → 221 kB | 735 kB | 1,316 → 1,132 ms | 0 → 0 |
+| H9 Working model | 1,306 → 751 kB | 402 → 235 kB | 800 kB | 1,388 → 980 ms | 0 → 0 |
+| Lab | 933 → 795 kB | 296 → 247 kB | 825 kB | 1,176 → 1,096 ms | 0.022 → 0.022 |
+
+The highest sampled home CLS fell from 0.059 to 0.012 with the
+metric-adjusted Source Serif fallback. Removing the unused Geist Mono
+preload saved 23 kB of font transfer on each route. The live pre-change
+baseline also showed home CLS of 0.059 and used the same cold JS structure.
+
+Search focused its input in 147 ms versus 123 ms. The first result took
+823 ms versus 56 ms as the 51 kB search chunk loaded. A repeated query took
+36 ms. The input accepts text during the cold load. The tutor showed its
+greeting in 108 ms versus 122 ms and starts fetching the 43 kB Markdown
+chunk on open. The synthetic reply text appeared in 74 ms and its citation
+in 368 ms versus 94 ms for the original formatted reply. The Lab rate slider
+responded in 60 ms versus 56 ms, within the 110 ms lab target.
+
+Home, tracks and Lab use prerendered routes. Lessons resolve `?l=` on the
+server so a direct link delivers the requested article and its model in HTML.
+The A3 Pocket route now avoids H9's simulator bundle. The production tutor
+file trace covers 138 entries and contains zero environment files, source
+lessons or test files. Repeat the fixed profile on Preview before merge and
+on the production deployment after merge.
+
 ## Merge order and review controls
 
 Merge PR 1 first. PRs 2, 3, 5, 6, 7, and 8 can be developed independently;

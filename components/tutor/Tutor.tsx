@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Dialog } from "@base-ui/react/dialog";
-import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import styles from "./tutor.module.css";
-import { findNode } from "@/lib/tracks";
 import type { LayerNumber } from "@/lib/layer";
 import { track } from "@/lib/analytics";
 import {
   MAX_TUTOR_HISTORY_TEXT,
   MAX_TUTOR_HISTORY_TURNS,
   MAX_TUTOR_QUESTION,
-  TUTOR_H9_STRESS_SOURCE,
-  TUTOR_SIMULATOR_SOURCE_ID,
   TUTOR_WIDGETS,
   type TutorReply,
   type TutorSource,
@@ -25,43 +19,7 @@ import {
 } from "@/lib/tutor/contract";
 import { TutorWidgetScope } from "./TutorWidgetQuestion";
 
-function BotMarkdown({ text, nodeId, sources = [] }: { text: string; nodeId: string; sources?: TutorSource[] }) {
-  const references = new Map(sources.map((source) => [source.id, source]));
-  const permitted = new Set<string>();
-  const markdown = text.replace(/\[Source: ([a-z0-9-]+)\]|H?\[(H[1-9])\]/g, (marker, sourceId, lessonId) => {
-    if (lessonId) {
-      const href = `/nodes/${lessonId}`;
-      permitted.add(href);
-      return `[${lessonId}](${href})`;
-    }
-    const source = references.get(sourceId);
-    if (!source) return marker;
-    const validUrl = source.id === TUTOR_SIMULATOR_SOURCE_ID
-      ? source.url === `/nodes/${nodeId}?l=2`
-      : source.id === TUTOR_H9_STRESS_SOURCE.id
-      ? nodeId === TUTOR_WIDGETS.crypto.nodeId && source.url === TUTOR_H9_STRESS_SOURCE.url
-      : /^https?:\/\//.test(source.url);
-    if (!validUrl) return marker;
-    permitted.add(source.url);
-    const label = source.label.replace(/[\\[\]]/g, "\\$&");
-    return `[${label}](<${source.url}>)`;
-  });
-  return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      skipHtml
-      disallowedElements={["img"]}
-      urlTransform={(url) => permitted.has(url) ? url : ""}
-      components={{
-        a: ({ href, children }) => !href ? <>{children}</> : href.startsWith("/nodes/")
-          ? <Link href={href} className={styles.citeLink}>{children}</Link>
-          : <a href={href} target="_blank" rel="noopener noreferrer" className={styles.citeLink}>{children}</a>,
-      }}
-    >
-      {markdown}
-    </ReactMarkdown>
-  );
-}
+type MarkdownRenderer = typeof import("./TutorMarkdown").TutorMarkdown;
 
 const SUGGESTIONS = [
   "What's the simplest version of this?",
@@ -91,6 +49,7 @@ function failureMessage(status: number, data: { error?: unknown; scope?: unknown
 
 interface Message {
   role: "user" | "bot";
+  renderMarkdown?: boolean;
   text: string;
   status?: TutorStatus;
   sources?: TutorSource[];
@@ -100,6 +59,7 @@ interface Message {
 interface TutorProps {
   /** Node id like "A3" the tutor is scoped to. */
   nodeId: string;
+  nodeTitle: string;
   layer: LayerNumber;
   children: ReactNode;
 }
@@ -109,20 +69,19 @@ interface TutorProps {
  * system prompt server-side so we don't ship pocket text to the client
  * twice. Errors fall back to a static offline message rather than throwing.
  */
-export function Tutor({ nodeId, layer, children }: TutorProps) {
-  const found = findNode(nodeId);
-  const scopeLabel = found ? `${found.node.id} · ${found.node.title}` : nodeId;
+export function Tutor({ nodeId, nodeTitle, layer, children }: TutorProps) {
+  const scopeLabel = `${nodeId} · ${nodeTitle}`;
 
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Message[]>(() => [
     {
       role: "bot",
-      text: `Hi — I'm Causeway's tutor. I can answer questions about ${
-        found ? found.node.title : "this concept node"
-      }. Try a suggested question below, or type your own.`,
+      text: `Hi — I'm Causeway's tutor. I can answer questions about ${nodeTitle}. Try a suggested question below, or type your own.`,
       src: `scoped to ${nodeId}`,
     },
   ]);
+  const [Markdown, setMarkdown] = useState<MarkdownRenderer>();
+  const markdownLoading = useRef(false);
   const [input, setInput] = useState("");
   const [widget, setWidget] = useState<TutorWidgetContext>();
   const [busy, setBusy] = useState(false);
@@ -170,7 +129,7 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [msgs, busy]);
+  }, [msgs, busy, Markdown]);
 
   // Lift / hide the FAB when the page footer scrolls into view so it
   // never covers the footer links. The panel (open=true) is full-height
@@ -186,6 +145,16 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
     return () => obs.disconnect();
   }, []);
 
+  function loadMarkdown() {
+    if (Markdown || markdownLoading.current) return;
+    markdownLoading.current = true;
+    // Keep the response readable while the renderer downloads.
+    void import("./TutorMarkdown").then(
+      ({ TutorMarkdown }) => setMarkdown(() => TutorMarkdown),
+      () => {},
+    ).finally(() => { markdownLoading.current = false; });
+  }
+
   async function ask(question: string) {
     const q = question.trim();
     if (!q || requestRef.current) return;
@@ -196,6 +165,7 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
     setWidget(undefined);
     setBusy(true);
     track("tutor_ask", { node: nodeId });
+    loadMarkdown();
 
     let answer: Message = { role: "bot", text: UNAVAILABLE };
     try {
@@ -209,7 +179,7 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
       if (!res.ok) {
         answer.text = failureMessage(res.status, data);
       } else if (typeof data?.text === "string" && data.text.trim()) {
-        answer = { role: "bot", text: data.text, status: data.status, sources: data.sources };
+        answer = { role: "bot", text: data.text, status: data.status, sources: data.sources, renderMarkdown: true };
         historyRef.current = [...historyRef.current, {
           question: q.slice(0, MAX_TUTOR_HISTORY_TEXT),
           answer: data.text.slice(0, MAX_TUTOR_HISTORY_TEXT),
@@ -232,7 +202,10 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
     restoreTriggerRef.current = true;
     setWidget(context);
     if (!input.trim()) setInput(TUTOR_WIDGETS[context.kind].question);
-    if (!open) track("tutor_open", { node: nodeId });
+    if (!open) {
+      loadMarkdown();
+      track("tutor_open", { node: nodeId });
+    }
     setOpen(true);
     inputRef.current?.focus();
   }
@@ -252,9 +225,10 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
         if (nextOpen) {
           restoreTriggerRef.current = true;
           widgetTriggerRef.current = null;
+          loadMarkdown();
+          track("tutor_open", { node: nodeId });
         }
         setOpen(nextOpen);
-        if (nextOpen) track("tutor_open", { node: nodeId });
       }}
     >
       <Dialog.Trigger
@@ -301,7 +275,9 @@ export function Tutor({ nodeId, layer, children }: TutorProps) {
               >
                 {m.status === "uncertain" && <span className={styles.replyStatus}>Uncertain</span>}
                 {m.status === "unsupported" && <span className={styles.replyStatus}>Outside the lesson evidence</span>}
-                {m.role === "user" ? m.text : <BotMarkdown text={m.text} nodeId={nodeId} sources={m.sources} />}
+                {m.role === "user" ? m.text : m.renderMarkdown && Markdown ? (
+                  <Markdown text={m.text} nodeId={nodeId} sources={m.sources} />
+                ) : <p>{m.text}</p>}
                 {m.src && <span className={styles.src}>{m.src}</span>}
               </div>
             ))}
