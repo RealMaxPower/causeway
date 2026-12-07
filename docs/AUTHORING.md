@@ -7,7 +7,7 @@ Adding one touches **three files**. Skim, copy from an existing node, ship.
 
 1. Append a `ConceptNode` to `lib/tracks.ts` for the track you're growing.
 2. Create `content/nodes/<id>.mdx` with the four exports.
-3. Run `pnpm check:links` and `pnpm build:corpus`. Include the regenerated `lib/search-corpus.generated.ts` in the reviewed diff.
+3. Run `pnpm check:links` and `pnpm build:corpus`. Include both regenerated corpora, `lib/search-corpus.generated.ts` and `lib/tutor/evidence.generated.ts`, in the reviewed diff.
 
 That's it. Routing, the side-nav listing, search, and the see-also rail all pick up the new node automatically.
 

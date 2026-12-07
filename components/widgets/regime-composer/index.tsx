@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRegime } from "@/components/providers/RegimeProvider";
+import { TutorWidgetQuestion } from "@/components/tutor/TutorWidgetQuestion";
 import styles from "./regime-composer.module.css";
 import {
   DEFAULT_INPUTS,
@@ -71,6 +72,7 @@ export function RegimeComposer() {
     <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
         <h3 id={titleId} className={styles.headTitle}>Regime composer</h3>
+        <TutorWidgetQuestion context={{ kind: "regime", inputs, earlier }} />
         <div className={styles.presets}>
           {PRESETS.map((p) => (
             <button

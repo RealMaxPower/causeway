@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build a plain-text corpus of MDX node bodies for the Cmd-K search.
+ * Build the search and tutor corpora from the same MDX lesson exports.
  *
  * Reads the JSX text children of each lesson's three exported layers,
  * collapses whitespace, and emits lib/search-corpus.generated.ts as a typed
@@ -13,26 +13,62 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readLessonExports } from "./lesson-exports.mjs";
+import { attribute, literal, property, readLessonExports, walk } from "./lesson-exports.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const NODES_DIR = join(ROOT, "content/nodes");
 const OUT = join(ROOT, "lib/search-corpus.generated.ts");
+const TUTOR_OUT = join(ROOT, "lib/tutor/evidence.generated.ts");
+const LAYERS = ["L1Body", "L2Body", "L3Body"];
 
-function readProse(node) {
+function readProse(node, cite = () => "") {
   if (node?.type === "JSXText") return node.value;
   if (node?.type === "JSXExpressionContainer" && node.expression.type === "Literal") {
     return typeof node.expression.value === "string" ? node.expression.value : "";
   }
-  return node?.children?.map(readProse).join(" ") ?? "";
+  if (node?.openingElement?.name.name === "Cite") return cite(node.openingElement);
+  return node?.children?.map((child) => readProse(child, cite)).join(" ") ?? "";
 }
 
-function extractText(source) {
-  const exports = readLessonExports(source);
-  return ["L1Body", "L2Body", "L3Body"]
-    .map((layer) => readProse(exports.get(layer)))
-    .join(" ").replace(/\s+/g, " ").trim();
+const collapse = (text) => text.replace(/\s+/g, " ").trim();
+
+function indexLayer(layer) {
+  const sources = [];
+  const marked = readProse(layer, (element) => {
+    const id = literal(attribute(element, "id"));
+    const date = literal(attribute(element, "asOf"));
+    const index = sources.push(date ? [id, date] : [id]) - 1;
+    return `\0${index}\0`;
+  });
+  const marker = /\0(\d+)\0/g;
+  const text = collapse(marked.replace(marker, ""));
+  const citations = [...marked.matchAll(marker)].map((match) => [
+    collapse(marked.slice(0, match.index).replace(marker, "")).length,
+    ...sources[Number(match[1])],
+  ]);
+  return { text, citations };
+}
+
+function indexLesson(exports) {
+  const layers = LAYERS.map((layer) => exports.get(layer));
+  const indexed = layers.map(indexLayer);
+  const sourceIds = new Set();
+  walk(layers, (node) => {
+    if (node.type !== "JSXOpeningElement") return;
+    if (node.name.name === "Cite") sourceIds.add(literal(attribute(node, "id")));
+    if (node.name.name === "Sources") {
+      for (const id of attribute(node, "ids")?.elements ?? []) sourceIds.add(literal(id));
+    }
+  });
+  return {
+    text: indexed.map((layer) => layer.text).filter(Boolean).join(" "),
+    evidence: {
+      reviewedOn: literal(property(exports.get("meta"), "reviewedOn")) ?? null,
+      layers: indexed.map(({ text, citations }) => [text.length, citations]),
+      sourceIds: [...sourceIds],
+    },
+  };
 }
 
 function main() {
@@ -41,12 +77,14 @@ function main() {
     .sort();
 
   const corpus = {};
+  const evidence = {};
   let totalChars = 0;
   for (const file of files) {
     const id = file.replace(/\.mdx$/, "");
     const src = readFileSync(join(NODES_DIR, file), "utf8");
-    const text = extractText(src);
+    const { text, evidence: indexed } = indexLesson(readLessonExports(src));
     corpus[id] = text;
+    evidence[id] = indexed;
     totalChars += text.length;
   }
 
@@ -74,8 +112,12 @@ ${entries}
 `;
 
   writeFileSync(OUT, body);
+  const tutorEntries = Object.entries(evidence)
+    .map(([id, entry]) => `  "${id}": ${JSON.stringify(entry)},`)
+    .join("\n");
+  writeFileSync(TUTOR_OUT, `// Generated from lesson MDX by pnpm build:corpus.\nimport type { AuthoredTutorEvidence } from "./evidence";\n\nexport const TUTOR_EVIDENCE: Readonly<Record<string, AuthoredTutorEvidence>> = {\n${tutorEntries}\n};\n`);
   console.log(
-    `✓ wrote ${OUT.replace(ROOT + "/", "")} — ${files.length} nodes, ${totalChars.toLocaleString()} chars`,
+    `✓ built search and tutor corpora — ${files.length} nodes, ${totalChars.toLocaleString()} search chars`,
   );
 }
 

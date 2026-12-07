@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRegime } from "@/components/providers/RegimeProvider";
+import { TutorWidgetQuestion } from "@/components/tutor/TutorWidgetQuestion";
 import { playbookScenarioHref } from "@/lib/playbook-scenario";
 import styles from "./leverage-stress.module.css";
 import {
@@ -117,6 +118,15 @@ export function LeverageStress() {
     <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
         <h3 id={titleId} className={styles.headTitle}>Stress-test a loan</h3>
+        <TutorWidgetQuestion context={{
+          kind: "leverage", inputs: {
+            kind: effectiveInputs.kind,
+            rateType: effectiveInputs.rateType,
+            rateStressBp: effectiveInputs.rateStressBp,
+            assetStressPct: effectiveInputs.assetStressPct,
+            incomeStressPct: effectiveInputs.incomeStressPct,
+          },
+        }} />
       </div>
 
       <div className={styles.assetPicker}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { TutorWidgetQuestion } from "@/components/tutor/TutorWidgetQuestion";
 import { useRegime } from "@/components/providers/RegimeProvider";
 import styles from "./crypto-sizer.module.css";
 import {
@@ -83,6 +84,18 @@ export function CryptoSizer() {
     <section className={styles.widget} aria-labelledby={titleId}>
       <div className={styles.head}>
         <h3 id={titleId} className={styles.headTitle}>Test bitcoin exposure in a portfolio</h3>
+        <TutorWidgetQuestion context={{
+          kind: "crypto", inputs: {
+            allocationPct: effectiveInputs.allocationPct,
+            tailReturnPct: effectiveInputs.tailReturnPct,
+            tailVolPct: effectiveInputs.tailVolPct,
+            reserveReturnPct: effectiveInputs.reserveReturnPct,
+            reserveVolPct: effectiveInputs.reserveVolPct,
+            drawdownPct: effectiveInputs.drawdownPct,
+            restDrawdownPct: effectiveInputs.restDrawdownPct,
+            restVolPct: effectiveInputs.restVolPct,
+          },
+        }} />
       </div>
 
       {regime && (

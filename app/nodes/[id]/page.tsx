@@ -110,24 +110,24 @@ export default async function NodePage({ params, searchParams }: PageProps) {
         right={<LayerSwitch layer={layer} nodeId={node.id} layerSeconds={node.layerSeconds} />}
       />
 
-      <div className="flex-1 flex">
-        <SideNav currentNodeId={node.id} />
+      <Tutor key={`${node.id}:${layer}`} nodeId={node.id} layer={layer}>
+        <div className="flex-1 flex">
+          <SideNav currentNodeId={node.id} />
 
-        <main id="main" tabIndex={-1} className="flex-1 max-w-3xl mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-9 py-8 lg:py-10">
-          <MdxOrFallback
-            id={id}
-            layer={layer}
-            nodeTitle={node.title}
-            trackLetter={track.letter}
-            trackShort={track.name}
-            seconds={node.layerSeconds[layer]}
-            pocket={node.pocket}
-          />
-          <RelatedNodes currentId={id} />
-        </main>
-      </div>
-
-      <Tutor nodeId={node.id} />
+          <main id="main" tabIndex={-1} className="flex-1 max-w-3xl mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-9 py-8 lg:py-10">
+            <MdxOrFallback
+              id={id}
+              layer={layer}
+              nodeTitle={node.title}
+              trackLetter={track.letter}
+              trackShort={track.name}
+              seconds={node.layerSeconds[layer]}
+              pocket={node.pocket}
+            />
+            <RelatedNodes currentId={id} />
+          </main>
+        </div>
+      </Tutor>
 
       <Footer />
 

@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:privacy": "node --test tests/privacy/*.test.mjs",
     "test:watch": "vitest",
+    "tutor:eval": "vitest run --config scripts/tutor-eval.config.mts",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "privacy:setup": "python3 scripts/sensitive-data/bootstrap.py",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Dialog } from "@base-ui/react/dialog";
 import Link from "next/link";
@@ -8,69 +8,57 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./tutor.module.css";
 import { findNode } from "@/lib/tracks";
+import type { LayerNumber } from "@/lib/layer";
 import { track } from "@/lib/analytics";
+import {
+  MAX_TUTOR_HISTORY_TEXT,
+  MAX_TUTOR_HISTORY_TURNS,
+  MAX_TUTOR_QUESTION,
+  TUTOR_H9_STRESS_SOURCE,
+  TUTOR_SIMULATOR_SOURCE_ID,
+  TUTOR_WIDGETS,
+  type TutorReply,
+  type TutorSource,
+  type TutorStatus,
+  type TutorTurn,
+  type TutorWidgetContext,
+} from "@/lib/tutor/contract";
+import { TutorWidgetScope } from "./TutorWidgetQuestion";
 
-/** Replace inline citation tags emitted by the system-prompted tutor with
-    React elements: [H3] → in-app link, [Source: who year] → footnote-style
-    bracket badge. Preserves surrounding markdown for the rest of the parse. */
-function annotate(text: string): React.ReactNode[] {
-  const parts: React.ReactNode[] = [];
-  const re = /\[(H[1-8]|Source:\s+[^\]]+)\]/gi;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let i = 0;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
-    const tag = m[1];
-    if (/^H[1-8]$/i.test(tag)) {
-      const id = tag.toUpperCase();
-      parts.push(
-        <Link key={`${id}-${i++}`} href={`/nodes/${id}`} className={styles.citeLink}>
-          {id}
-        </Link>,
-      );
-    } else {
-      parts.push(
-        <span key={`src-${i++}`} className={styles.citeBadge} title="Source citation">
-          {m[0]}
-        </span>,
-      );
+function BotMarkdown({ text, nodeId, sources = [] }: { text: string; nodeId: string; sources?: TutorSource[] }) {
+  const references = new Map(sources.map((source) => [source.id, source]));
+  const permitted = new Set<string>();
+  const markdown = text.replace(/\[Source: ([a-z0-9-]+)\]|H?\[(H[1-9])\]/g, (marker, sourceId, lessonId) => {
+    if (lessonId) {
+      const href = `/nodes/${lessonId}`;
+      permitted.add(href);
+      return `[${lessonId}](${href})`;
     }
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
-}
-
-/** Render the bot's message body. User text passes through plain so a typed
-    asterisk/underscore never gets re-interpreted as formatting; bot text is
-    parsed as GFM markdown. Citation tags are rewritten to in-app links and
-    source badges. Raw HTML in the model's output is ignored by react-markdown's
-    default (skipHtml) policy, so this is XSS-safe. */
-function BotMarkdown({ text }: { text: string }) {
+    const source = references.get(sourceId);
+    if (!source) return marker;
+    const validUrl = source.id === TUTOR_SIMULATOR_SOURCE_ID
+      ? source.url === `/nodes/${nodeId}?l=2`
+      : source.id === TUTOR_H9_STRESS_SOURCE.id
+      ? nodeId === TUTOR_WIDGETS.crypto.nodeId && source.url === TUTOR_H9_STRESS_SOURCE.url
+      : /^https?:\/\//.test(source.url);
+    if (!validUrl) return marker;
+    permitted.add(source.url);
+    const label = source.label.replace(/[\\[\]]/g, "\\$&");
+    return `[${label}](<${source.url}>)`;
+  });
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      skipHtml
+      disallowedElements={["img"]}
+      urlTransform={(url) => permitted.has(url) ? url : ""}
       components={{
-        a: ({ href, children }) => (
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        ),
-        p: ({ children }) => {
-          const arr = Array.isArray(children) ? children : [children];
-          const rendered = arr.flatMap((c, i) =>
-            typeof c === "string"
-              ? annotate(c).map((part, j) => (
-                  <span key={`${i}-${j}`}>{part}</span>
-                ))
-              : [<span key={i}>{c as React.ReactNode}</span>],
-          );
-          return <p>{rendered}</p>;
-        },
+        a: ({ href, children }) => !href ? <>{children}</> : href.startsWith("/nodes/")
+          ? <Link href={href} className={styles.citeLink}>{children}</Link>
+          : <a href={href} target="_blank" rel="noopener noreferrer" className={styles.citeLink}>{children}</a>,
       }}
     >
-      {text}
+      {markdown}
     </ReactMarkdown>
   );
 }
@@ -104,13 +92,16 @@ function failureMessage(status: number, data: { error?: unknown; scope?: unknown
 interface Message {
   role: "user" | "bot";
   text: string;
-  /** Optional source-citation suffix, rendered separately. */
+  status?: TutorStatus;
+  sources?: TutorSource[];
   src?: string;
 }
 
 interface TutorProps {
   /** Node id like "A3" the tutor is scoped to. */
   nodeId: string;
+  layer: LayerNumber;
+  children: ReactNode;
 }
 
 /**
@@ -118,7 +109,7 @@ interface TutorProps {
  * system prompt server-side so we don't ship pocket text to the client
  * twice. Errors fall back to a static offline message rather than throwing.
  */
-export function Tutor({ nodeId }: TutorProps) {
+export function Tutor({ nodeId, layer, children }: TutorProps) {
   const found = findNode(nodeId);
   const scopeLabel = found ? `${found.node.id} · ${found.node.title}` : nodeId;
 
@@ -133,6 +124,7 @@ export function Tutor({ nodeId }: TutorProps) {
     },
   ]);
   const [input, setInput] = useState("");
+  const [widget, setWidget] = useState<TutorWidgetContext>();
   const [busy, setBusy] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -140,6 +132,9 @@ export function Tutor({ nodeId }: TutorProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreTriggerRef = useRef(true);
+  const widgetTriggerRef = useRef<HTMLButtonElement>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const historyRef = useRef<TutorTurn[]>([]);
   const subscribeCompact = useCallback((notify: () => void) => {
     const query = window.matchMedia(COMPACT_QUERY);
     const onResize = () => {
@@ -160,6 +155,8 @@ export function Tutor({ nodeId }: TutorProps) {
     return () => query.removeEventListener("change", onResize);
   }, []);
   const compact = useSyncExternalStore(subscribeCompact, isCompact, serverCompact);
+
+  useEffect(() => () => requestRef.current?.abort(), []);
 
   useEffect(() => {
     // A resize can make an already-open reading companion modal while focus
@@ -191,34 +188,56 @@ export function Tutor({ nodeId }: TutorProps) {
 
   async function ask(question: string) {
     const q = question.trim();
-    if (!q || busy) return;
+    if (!q || requestRef.current) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setInput("");
+    setWidget(undefined);
     setBusy(true);
     track("tutor_ask", { node: nodeId });
 
-    let answer = UNAVAILABLE;
+    let answer: Message = { role: "bot", text: UNAVAILABLE };
     try {
       const res = await fetch("/api/tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nodeId, question: q }),
+        body: JSON.stringify({ nodeId, layer, question: q, history: historyRef.current, widget }),
+        signal: controller.signal,
       });
-      const data: { text?: unknown; error?: unknown; scope?: unknown } | null = await res.json().catch(() => null);
+      const data: (Partial<TutorReply> & { error?: unknown; scope?: unknown }) | null = await res.json().catch(() => null);
       if (!res.ok) {
-        answer = failureMessage(res.status, data);
+        answer.text = failureMessage(res.status, data);
       } else if (typeof data?.text === "string" && data.text.trim()) {
-        answer = data.text;
+        answer = { role: "bot", text: data.text, status: data.status, sources: data.sources };
+        historyRef.current = [...historyRef.current, {
+          question: q.slice(0, MAX_TUTOR_HISTORY_TEXT),
+          answer: data.text.slice(0, MAX_TUTOR_HISTORY_TEXT),
+        }].slice(-MAX_TUTOR_HISTORY_TURNS);
       }
     } catch {
       // Keep the availability message for network or response failures.
     } finally {
-      setMsgs((m) => [...m, { role: "bot", text: answer }]);
-      setBusy(false);
+      requestRef.current = null;
+      if (!controller.signal.aborted) {
+        setMsgs((m) => [...m, answer]);
+        setBusy(false);
+      }
     }
   }
 
-  return (
+  function attach(context: TutorWidgetContext, trigger: HTMLButtonElement) {
+    if (requestRef.current) return;
+    widgetTriggerRef.current = trigger;
+    restoreTriggerRef.current = true;
+    setWidget(context);
+    if (!input.trim()) setInput(TUTOR_WIDGETS[context.kind].question);
+    if (!open) track("tutor_open", { node: nodeId });
+    setOpen(true);
+    inputRef.current?.focus();
+  }
+
+  const dialog = (
     <Dialog.Root
       open={open}
       modal={compact}
@@ -230,7 +249,10 @@ export function Tutor({ nodeId }: TutorProps) {
           details.cancel();
           return;
         }
-        if (nextOpen) restoreTriggerRef.current = true;
+        if (nextOpen) {
+          restoreTriggerRef.current = true;
+          widgetTriggerRef.current = null;
+        }
         setOpen(nextOpen);
         if (nextOpen) track("tutor_open", { node: nodeId });
       }}
@@ -252,7 +274,7 @@ export function Tutor({ nodeId }: TutorProps) {
           className={styles.panel}
           aria-modal={compact || undefined}
           initialFocus={compact ? closeRef : inputRef}
-          finalFocus={() => restoreTriggerRef.current}
+          finalFocus={() => restoreTriggerRef.current ? widgetTriggerRef.current ?? true : false}
         >
           <div className={styles.head}>
             <Dialog.Title className={styles.headTitle}>
@@ -269,7 +291,7 @@ export function Tutor({ nodeId }: TutorProps) {
           </div>
           <Dialog.Description render={<div />} className={styles.context}>
             <span className={styles.contextPip} aria-hidden />
-            Scope · {scopeLabel}
+            Scope · {scopeLabel} · Layer {layer}
           </Dialog.Description>
           <div className={styles.msgs} ref={scrollRef} role="log" aria-label="Tutor conversation" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {msgs.map((m, i) => (
@@ -277,7 +299,9 @@ export function Tutor({ nodeId }: TutorProps) {
                 key={i}
                 className={m.role === "user" ? styles.msgUser : styles.msgBot}
               >
-                {m.role === "user" ? m.text : <BotMarkdown text={m.text} />}
+                {m.status === "uncertain" && <span className={styles.replyStatus}>Uncertain</span>}
+                {m.status === "unsupported" && <span className={styles.replyStatus}>Outside the lesson evidence</span>}
+                {m.role === "user" ? m.text : <BotMarkdown text={m.text} nodeId={nodeId} sources={m.sources} />}
                 {m.src && <span className={styles.src}>{m.src}</span>}
               </div>
             ))}
@@ -306,13 +330,19 @@ export function Tutor({ nodeId }: TutorProps) {
               </button>
             ))}
           </div>
-          <p className={styles.privacy}>Questions go to Anthropic. Leave out personal information.</p>
+          {widget && (
+            <div className={styles.attachment}>
+              <span>Attached: {TUTOR_WIDGETS[widget.kind].label}</span>
+              <button type="button" onClick={() => { setWidget(undefined); inputRef.current?.focus(); }}>Remove</button>
+            </div>
+          )}
+          <p className={styles.privacy}>For answers that use Anthropic, questions, up to two prior answers and their questions, and attached settings go to Anthropic. Leave out personal information.</p>
           <div className={styles.input}>
             <input
               ref={inputRef}
               type="text"
               aria-label="Question for the tutor"
-              maxLength={2_000}
+              maxLength={MAX_TUTOR_QUESTION}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -332,5 +362,12 @@ export function Tutor({ nodeId }: TutorProps) {
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+
+  return (
+    <TutorWidgetScope.Provider value={layer === 2 ? { nodeId, attach, busy } : null}>
+      {children}
+      {dialog}
+    </TutorWidgetScope.Provider>
   );
 }

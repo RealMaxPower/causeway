@@ -4,12 +4,11 @@ import { pathToFileURL } from "node:url";
 import { assessmentId, DEFAULT_ASSESSMENT_KEY, isEvidenceDate } from "../lib/learning.ts";
 import { SOURCES } from "../lib/sources.ts";
 import { TRACK_ORDER, TRACKS } from "../lib/tracks.ts";
-import { readLessonExports } from "./lesson-exports.mjs";
+import { attribute, literal, property, readLessonExports, walk } from "./lesson-exports.mjs";
 
 const layers = [1, 2, 3];
 const nodeRef = /\/nodes\/([A-Za-z0-9_-]+)/g;
 const text = (value) => typeof value === "string" && value.trim().length > 0;
-const literal = (node) => node?.type === "Literal" ? node.value : undefined;
 
 function literalObject(node) {
   if (node?.type !== "ObjectExpression" || node.properties.some((prop) => prop.type !== "Property" || prop.computed)) {
@@ -17,28 +16,6 @@ function literalObject(node) {
   }
   const keys = node.properties.map((prop) => String(prop.key.name ?? prop.key.value));
   return new Set(keys).size === keys.length;
-}
-
-function property(object, key) {
-  return object?.properties?.find((item) => item.type === "Property" && !item.computed &&
-    (item.key.name ?? item.key.value) === key)?.value;
-}
-
-function attribute(element, name) {
-  const attr = element.attributes.find((item) => item.type === "JSXAttribute" && item.name.name === name);
-  if (!attr) return undefined;
-  return attr.value?.type === "JSXExpressionContainer"
-    ? attr.value.expression
-    : attr.value ?? { type: "Literal", value: true };
-}
-
-function walk(node, visit) {
-  if (Array.isArray(node)) {
-    for (const child of node) walk(child, visit);
-  } else if (node && typeof node.type === "string") {
-    visit(node);
-    for (const child of Object.values(node)) walk(child, visit);
-  }
 }
 
 export function validateLesson(source, { id, nodeIds, sourceIds, ready = true }) {

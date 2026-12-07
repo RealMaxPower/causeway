@@ -1,28 +1,46 @@
 import { Anthropic } from "@anthropic-ai/sdk";
-import { z } from "zod";
 import { hasRedisSettings, redisFromEnv } from "@/lib/redis";
 import { findNode } from "@/lib/tracks";
 import { createMemoryTutorBudget, redisTutorBudget, type TutorBudget } from "@/lib/tutor/budget";
+import { MAX_TUTOR_BODY_BYTES } from "@/lib/tutor/contract";
 import {
   DEFAULT_TUTOR_MODEL,
-  TUTOR_OUTPUT_TOKENS,
   estimateCostMicros,
   meteredCostMicros,
   parseBudgetMicros,
   tutorPricing,
 } from "@/lib/tutor/cost";
-import { buildSystemPrompt } from "@/lib/tutor/prompt";
+import { requestTutorInference } from "@/lib/tutor/inference";
 import { checkTutorRateLimit } from "@/lib/tutor/rate-limit";
+import { prepareTutorRequest, TutorBody } from "@/lib/tutor/request";
+import { parseTutorReply, UNVERIFIED_TUTOR_REPLY } from "@/lib/tutor/response";
 
 export const runtime = "nodejs";
 
-const Body = z.object({
-  nodeId: z.string().regex(/^[A-Ha-h][0-9]{1,3}$/),
-  question: z.string().max(2_000).trim().min(1),
-});
-
 const memoryBudget = createMemoryTutorBudget();
-const INFERENCE_TIMEOUT_MS = 15_000;
+
+async function readTutorBody(req: Request): Promise<unknown> {
+  if (Number(req.headers.get("content-length")) > MAX_TUTOR_BODY_BYTES) throw new RangeError();
+  if (!req.body) throw new SyntaxError();
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return JSON.parse(text + decoder.decode());
+      bytes += value.byteLength;
+      if (bytes > MAX_TUTOR_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        throw new RangeError();
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 function tooManyRequests(body: object, resetAt: number): Response {
   const seconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1_000));
@@ -58,13 +76,14 @@ export async function POST(req: Request) {
 
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
+    body = await readTutorBody(req);
+  } catch (error) {
+    if (error instanceof RangeError) return Response.json({ error: "invalid_body" }, { status: 413 });
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
-  const parsed = Body.safeParse(body);
+  const parsed = TutorBody.safeParse(body);
   if (!parsed.success) return Response.json({ error: "invalid_body" }, { status: 400 });
-  const found = findNode(parsed.data.nodeId.toUpperCase());
+  const found = findNode(parsed.data.nodeId);
   if (!found) return Response.json({ error: "unknown_node" }, { status: 400 });
 
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
@@ -75,9 +94,9 @@ export async function POST(req: Request) {
     return unavailable("invalid_model_or_budget_configuration", "tutor_misconfigured");
   }
 
-  const system = buildSystemPrompt(found);
-  const { question } = parsed.data;
-  const estimate = estimateCostMicros(pricing, system, question);
+  const prepared = prepareTutorRequest(found, parsed.data);
+  if (!prepared) return unavailable("lesson_evidence_missing");
+  const estimate = prepared.calculatedReply ? 0 : estimateCostMicros(pricing, prepared.system, prepared.messages);
   let budget: TutorBudget;
   let admission: Awaited<ReturnType<TutorBudget["reserve"]>>;
   try {
@@ -97,6 +116,7 @@ export async function POST(req: Request) {
       }
       budget = memoryBudget;
     }
+    if (prepared.calculatedReply) return Response.json(prepared.calculatedReply);
     admission = await budget.reserve(estimate, cap);
   } catch {
     return unavailable("admission_unavailable");
@@ -113,24 +133,7 @@ export async function POST(req: Request) {
 
   let reply: Anthropic.Message;
   try {
-    // Cover the response body as well as the SDK's time to response headers.
-    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(INFERENCE_TIMEOUT_MS)]);
-    const client = new Anthropic({
-      apiKey,
-      authToken: null,
-      baseURL: "https://api.anthropic.com",
-      maxRetries: 0,
-      timeout: INFERENCE_TIMEOUT_MS,
-      logLevel: "off",
-    });
-    reply = await client.messages.create({
-      model,
-      max_tokens: TUTOR_OUTPUT_TOKENS,
-      service_tier: "standard_only",
-      thinking: { type: "disabled" },
-      system,
-      messages: [{ role: "user", content: question }],
-    }, { signal });
+    reply = await requestTutorInference(apiKey, model, prepared, req.signal);
   } catch (error) {
     if (error instanceof Anthropic.APIError && [400, 401, 403, 404, 413, 429].includes(error.status ?? 0)) {
       await settle(budget, reservation, 0);
@@ -150,10 +153,5 @@ export async function POST(req: Request) {
     console.warn("[tutor]", "provider_usage_unconfirmed");
   }
 
-  const text = (Array.isArray(reply?.content) ? reply.content : [])
-    .filter((block): block is Anthropic.TextBlock => block?.type === "text" && typeof block.text === "string")
-    .map((block) => block.text)
-    .join("");
-  if (!text.trim()) return unavailable("provider_reply_empty");
-  return Response.json({ text });
+  return Response.json(parseTutorReply(reply, prepared.evidence) ?? UNVERIFIED_TUTOR_REPLY);
 }

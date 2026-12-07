@@ -189,6 +189,43 @@
   font-size: 12px;
 }
 
+.attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.attachment button,
+.widgetQuestion {
+  color: var(--gold-deep);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.widgetQuestion {
+  align-self: start;
+  font-size: 0.875rem;
+}
+
+.widgetQuestion:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.replyStatus {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* Markdown typography inside .msgBot. Tight vertical rhythm so multi-paragraph
    answers don't feel sparse in a narrow panel. */
 .msgBot > :first-child { margin-top: 0; }
@@ -306,7 +343,7 @@
   letter-spacing: 0.06em;
 }
 
-/* Inline citation link (Track H pointer). */
+/* Inline citation and lesson links. */
 .citeLink {
   display: inline-block;
   margin: 0 2px;
@@ -318,23 +355,11 @@
   font-size: 0.85em;
   text-decoration: none;
   border: 1px solid var(--gold);
+  overflow-wrap: anywhere;
 }
 .citeLink:hover {
   background: var(--gold);
   color: var(--paper);
-}
-
-/* Inline source citation badge — not a link, just visible attribution. */
-.citeBadge {
-  display: inline-block;
-  margin: 0 2px;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: var(--paper-2);
-  color: var(--ink-3);
-  font-family: var(--cw-mono);
-  font-size: 0.82em;
-  border: 1px solid var(--rule);
 }
 
 .typing {
