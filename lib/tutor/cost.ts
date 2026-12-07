@@ -1,8 +1,10 @@
 import "server-only";
 import type { Anthropic } from "@anthropic-ai/sdk";
+import { TUTOR_REPLY_FORMAT } from "./response";
 
 export const DEFAULT_TUTOR_MODEL = "claude-haiku-4-5";
 export const TUTOR_OUTPUT_TOKENS = 400;
+const FORMAT_BYTES = Buffer.byteLength(JSON.stringify(TUTOR_REPLY_FORMAT));
 
 interface Pricing {
   /** USD per million tokens, equivalently microdollars per token. */
@@ -37,9 +39,9 @@ function costMicros(pricing: Pricing, input: number, output: number, surcharge: 
   return surcharge ? Math.ceil((base * 11) / 10) : base;
 }
 
-/** Reserve one token per UTF-8 byte, plus headroom for message framing. */
-export function estimateCostMicros(pricing: Pricing, system: string, question: string): number {
-  const input = Buffer.byteLength(system) + Buffer.byteLength(question) + 1_024;
+/** Reserve one token per UTF-8 byte, plus headroom for framing and format instructions. */
+export function estimateCostMicros(pricing: Pricing, system: string, messages: readonly Anthropic.MessageParam[]): number {
+  const input = Buffer.byteLength(system) + Buffer.byteLength(JSON.stringify(messages)) + FORMAT_BYTES + 2_048;
   return costMicros(pricing, input, TUTOR_OUTPUT_TOKENS, pricing.usSurcharge);
 }
 

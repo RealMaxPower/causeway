@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Anthropic } from "@anthropic-ai/sdk";
 import { estimateCostMicros, meteredCostMicros, parseBudgetMicros, tutorPricing } from "@/lib/tutor/cost";
+import { TUTOR_REPLY_FORMAT } from "@/lib/tutor/response";
 
 const usage: Anthropic.Usage = {
   input_tokens: 1_000,
@@ -30,7 +31,8 @@ describe("tutor cost", () => {
 
   it("reserves for UTF-8 input and the full output limit", () => {
     const pricing = tutorPricing("claude-haiku-4-5")!;
-    expect(estimateCostMicros(pricing, "abc", "€")).toBe(3_030);
+    const messages = [{ role: "user", content: "€" }] as const;
+    expect(estimateCostMicros(pricing, "abc", messages)).toBe(4_084 + Buffer.byteLength(JSON.stringify(TUTOR_REPLY_FORMAT)));
   });
 
   it("cannot settle absent, malformed, or unexpected usage as zero", () => {

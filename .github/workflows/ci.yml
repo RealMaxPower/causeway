@@ -110,8 +110,8 @@ jobs:
 
       - name: Fail if corpus drifted
         run: |
-          if ! git diff --exit-code lib/search-corpus.generated.ts; then
-            echo "::error::lib/search-corpus.generated.ts is out of sync with content/nodes/*.mdx."
+          if ! git diff --exit-code lib/search-corpus.generated.ts lib/tutor/evidence.generated.ts; then
+            echo "::error::The search or tutor corpus is out of sync with content/nodes/*.mdx."
             echo "::error::Run 'pnpm build:corpus' locally and commit the result."
             exit 1
           fi

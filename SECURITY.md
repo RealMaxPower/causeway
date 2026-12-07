@@ -90,11 +90,14 @@ to Anthropic. The realistic risks are:
   `Permissions-Policy`, and HSTS on every response. A full nonce-based CSP
   is left to deployers because the inline theme-bootstrap script in
   `app/layout.tsx` needs per-request nonces.
-- **Scoped system prompt.** `buildSystemPrompt` constrains the tutor
-  to a single concept node; it does not see prior messages, user identity, or
-  any tool surface.
-- **Tutor data.** Causeway sends the current question and lesson context to
-  Anthropic. The app leaves questions, replies, raw IP addresses, and upstream
+- **Scoped system prompt.** The tutor uses reviewed excerpts and registered
+  sources from the active lesson. Causeway validates source IDs against that
+  lesson and resolves links through the source registry.
+- **Tutor data.** Causeway sends the current question, up to two answered
+  turns from the current lesson and layer, reviewed lesson context, and
+  explicitly attached simulator settings to Anthropic. Playbook data and
+  entered simulator balances stay in the browser. The app leaves questions,
+  replies, raw IP addresses, and upstream
   error details out of application logs. Vercel supplies the client address
   used to derive a keyed rate-limit digest. Redis stores the digest and counts
   in expiring buckets for up to two days plus one second. Upstash limiter

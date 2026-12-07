@@ -1,8 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/tutor/route";
+import { getSource } from "@/lib/sources";
+import { MAX_TUTOR_BODY_BYTES } from "@/lib/tutor/contract";
+import { estimateCostMicros, tutorPricing } from "@/lib/tutor/cost";
+import { lessonEvidence } from "@/lib/tutor/evidence";
+import type { Anthropic } from "@anthropic-ai/sdk";
 
 const question = "What changes when a bank makes a loan?";
-const answer = "A loan creates a matching deposit.";
+const source = getSource("boe-money-creation-2014")!;
+const example = "A loan creates a matching deposit.";
+const sourceNumber = [...lessonEvidence("A3", 1)!.sources.keys()].indexOf(source.id) + 1;
+const answer = `${example} [Source: ${source.id}]`;
+const groundedAnswer = { text: answer, status: "grounded", sources: [{
+  id: source.id, label: `${source.who} (${source.year})`, url: source.url,
+}] };
 const redisEndpoint = "https://redis.example";
 const tutorEndpoint = "https://causeway.example/api/tutor";
 
@@ -22,7 +33,8 @@ const redis = vi.fn(async (command: unknown[]) => {
   throw new Error("Unexpected Redis command.");
 });
 const provider = vi.fn<(body: unknown, signal: AbortSignal | null | undefined) => Promise<Response>>(async () => Response.json({
-  content: [{ type: "text", text: answer }],
+  content: [{ type: "text", text: JSON.stringify({ status: "grounded", statements: [{ text: example, sourceNumbers: [sourceNumber] }] }) }],
+  stop_reason: "end_turn",
   usage: { input_tokens: 100, output_tokens: 20 },
 }));
 
@@ -81,6 +93,44 @@ describe("POST /api/tutor", () => {
     }
     expect(redis).not.toHaveBeenCalled();
     expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized transfer before Redis and inference", async () => {
+    const response = await POST(request({ nodeId: "A3", question, padding: "x".repeat(MAX_TUTOR_BODY_BYTES) }));
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: "invalid_body" });
+    expect(redis).not.toHaveBeenCalled();
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("sends only explicit scoped context and reserves for the exact prepared message history", async () => {
+    const history = [{ question: "What does a loan create?", answer: "A deposit." }];
+    const response = await POST(request({ nodeId: "A3", layer: 2, question, history, playbookNotes: "fixture private note" }));
+    expect(response.status).toBe(200);
+    const sent = provider.mock.calls[0][0] as { system: string; messages: Anthropic.MessageParam[] };
+    expect(sent.system).toContain("layer 2");
+    expect(sent.system).toContain("boe-money-creation-2014");
+    expect(sent.messages).toEqual([
+      { role: "user", content: history[0].question },
+      { role: "assistant", content: history[0].answer },
+      { role: "user", content: question },
+    ]);
+    expect(JSON.stringify(sent)).not.toContain("fixture private note");
+    const pricing = tutorPricing("claude-haiku-4-5")!;
+    expect(budgetCommands()[0][5]).toBe(estimateCostMicros(pricing, sent.system, sent.messages));
+    expect(budgetCommands()[0][5]).toBeGreaterThan(estimateCostMicros(pricing, sent.system, sent.messages.slice(-1)));
+  });
+
+  it("reports uncertainty when the provider cites a source outside the lesson", async () => {
+    provider.mockResolvedValueOnce(Response.json({
+      content: [{ type: "text", text: JSON.stringify({ status: "grounded", statements: [{ text: "Sample answer.", sourceNumbers: [99] }] }) }],
+      stop_reason: "end_turn",
+      usage: { input_tokens: 100, output_tokens: 20 },
+    }));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: "uncertain", sources: [] });
+    expect(budgetCommands()).toHaveLength(2);
   });
 
   it.each([
@@ -164,7 +214,7 @@ describe("POST /api/tutor", () => {
     const address = [192, 0, 2, 4].join(".");
     const response = await POST(request(undefined, { "x-vercel-forwarded-for": address }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ text: answer });
+    expect(await response.json()).toEqual(groundedAnswer);
     const [minuteCommand, dayCommand] = redis.mock.calls.map(([command]) => command);
     const minuteKey = String(minuteCommand[3]);
     const dayKey = String(dayCommand[3]);
@@ -180,6 +230,7 @@ describe("POST /api/tutor", () => {
       model: "claude-haiku-4-5",
       max_tokens: 400,
       service_tier: "standard_only",
+      output_config: { format: { type: "json_schema" } },
       messages: [{ role: "user", content: question }],
     });
     expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toContain(question);
@@ -237,7 +288,7 @@ describe("POST /api/tutor", () => {
       .mockRejectedValueOnce(new Error("Fixture settlement detail"));
     const response = await POST(request());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ text: answer });
+    expect(await response.json()).toEqual(groundedAnswer);
     expect(console.warn).toHaveBeenCalledWith("[tutor]", "budget_settlement_unconfirmed");
     expect(provider).toHaveBeenCalledTimes(1);
   });

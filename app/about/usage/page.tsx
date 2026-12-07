@@ -94,7 +94,7 @@ export default function UsagePage() {
             {[
               { ev: "search_open", what: "Search palette opened (Cmd-K, /, or trigger button)." },
               { ev: "search_navigate", what: "Result picked from search — surfaces which nodes are findable vs. discoverable." },
-              { ev: "tutor_open", what: "Tutor FAB opened — node-scoped, so we see which nodes prompt questions." },
+              { ev: "tutor_open", what: "Tutor opened from a lesson." },
               { ev: "tutor_ask", what: "Tutor question submitted from a lesson." },
               { ev: "layer_change", what: "Reader chose a lesson layer." },
               { ev: "model_opened", what: "A working model opened for the first time on this browser and surface." },
@@ -129,10 +129,14 @@ export default function UsagePage() {
             Tutor and privacy
           </h2>
           <p className="text-base text-ink-2 leading-relaxed mb-4">
-            When you ask the tutor, Causeway sends your question and the lesson
-            context to Anthropic for an answer. Leave out personal information.
-            Causeway keeps the conversation in the open page and excludes it
-            from application logs and analytics.
+            When you ask the tutor, Causeway sends your question, up to two
+            answered turns from the current lesson and layer, and reviewed
+            lesson context to Anthropic. If you attach simulator settings,
+            those settings go with that question. Your entered simulator
+            balances and saved Playbook notes stay in your browser. Leave out
+            personal information when you write a question. Causeway keeps the
+            conversation in the open page and excludes it from application logs
+            and analytics.
           </p>
           <p className="text-base text-ink-2 leading-relaxed mb-4">
             On Vercel, the tutor uses the client IP address provided by the host

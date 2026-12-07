@@ -43,7 +43,7 @@ for (const { name, status, body, message } of failureCases) {
     await page.goto("/nodes/A3");
     await page.getByRole("button", { name: "Open tutor", exact: true }).press("Enter");
     const panel = page.getByRole("dialog", { name: "Causeway tutor", exact: true });
-    await expect(panel.getByText("Questions go to Anthropic. Leave out personal information.")).toBeVisible();
+    await expect(panel.getByText(/attached settings go to Anthropic/)).toBeVisible();
     const question = panel.getByRole("textbox", { name: "Question for the tutor", exact: true });
     await question.fill("What changes when a bank makes a loan?");
     await question.press("Enter");
