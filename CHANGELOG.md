@@ -12,14 +12,34 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   GDP scoreboard-vs-score (C1), comparative-advantage PPF (D1), debt-dynamics
   r-vs-g simulator (E1), bubble-o-meter confluence dashboard (F3), deleveraging
   four-levers mixer (F4), and population-pyramid / dependency-ratio explorer (G3).
+- A learning journey from the regime dashboard through the Lab to a saved
+  Playbook decision, with structured reasoning across eight decision axes.
+- Tutor answers grounded in reviewed lesson evidence, with citations, supported
+  calculations, and a synthetic evaluation suite.
+- Local PII and secret checks for commits and pushes, with guard tests and
+  repository-history scans in CI.
 
 ### Changed
 - Node reading-time estimates recalibrated to honest, content-derived values.
+- Curriculum revisions across all 44 lessons, with improved source references,
+  interactive examples, and connections to decisions.
+- Lesson widgets, search, and tutor formatting load on demand. JavaScript
+  budgets cover the homepage, lesson, and Lab routes.
 - CI: the source-URL audit now runs on the weekly schedule and manual dispatch
   only (not per-PR), since external link rot is time-based, not commit-based;
   GitHub Actions runners upgraded to the Node 24 runtime.
 
 ### Fixed
+- Corrected economic model calculations and bounds, data provenance labels,
+  and comparison parsing.
+- Preserved saved work during shared previews and scenario imports, and
+  restored keyboard access and focus across navigation and dialogs.
+- The tutor reserves budget before inference and distinguishes request limits,
+  budget exhaustion, and temporary service failures.
+- Lab scenario controls wait for the initial state before accepting edits.
+  Browser tests cover the homepage skip link in macOS WebKit and the Lab
+  sharing fallback when storage and clipboard access are blocked.
+  [WebKit follow-up](https://github.com/RealMaxPower/causeway/pull/51)
 - After an inactivity archive, the Upstash keepalive now writes and reads one
   expiring key in a transaction. Hosted runs require `CRON_SECRET`. An optional
   Sentry cron monitor can alert on a failed or missed run.

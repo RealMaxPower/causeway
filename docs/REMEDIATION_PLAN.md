@@ -1,18 +1,29 @@
 # Causeway phased remediation plan
 
-Implement the November 26, 2026 review in 22 focused pull requests across five
-phases. Start with publication safeguards and correctness, then complete the
-curriculum, connect the learning and decision tools, and optimize the finished
-experience. All 44 existing nodes and all 15 identified interaction gaps are
-included. The count is a review boundary, not a reason to combine oversized
-changes; split a PR if its independent changes cannot be reviewed together.
+The November 26, 2026 review was addressed in 22 focused pull requests across
+five phases. The work covered publication safeguards and correctness, the
+curriculum, learning and decision tools, and performance. It included all 44
+existing nodes and all 15 identified interaction gaps.
 
-PRs 1–12 have shipped. PR 13 covers the first three Institutions lessons and
-adds the E2 mandate comparison and E3 institution cases.
-The required PII and secret scans apply immediately, including to these plan
-files before any commit. Obtain the user's explicit approval of the concrete
-diff and redacted scan summary before every repository commit or GitHub
-publication. Implementation approval does not authorize publication.
+## Closeout
+
+All 22 planned PRs merged, ending with the loading and interaction performance
+changes. The WebKit follow-up kept Lab scenario controls disabled until the
+initial state was ready and verified that the homepage skip link moved focus
+to the main content.
+[Performance PR](https://github.com/RealMaxPower/causeway/pull/50) ·
+[WebKit follow-up](https://github.com/RealMaxPower/causeway/pull/51)
+
+The follow-up passed 212 local browser tests each in Chromium and Playwright
+WebKit. Both engines passed the production smoke tests for the skip link and
+Lab editing and sharing with storage and clipboard access blocked. Native
+Safari was unavailable for these checks. All seven applicable CI jobs passed
+on the merged commit. [CI run](https://github.com/RealMaxPower/causeway/actions/runs/47993718491)
+
+Local PII and secret scans apply to every commit and GitHub publication.
+Obtain the user's explicit approval of the concrete diff and redacted scan
+summary before every repository commit or GitHub publication. Implementation
+approval does not authorize publication.
 
 ## Publication requirements
 
