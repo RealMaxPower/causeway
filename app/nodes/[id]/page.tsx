@@ -110,7 +110,7 @@ export default async function NodePage({ params, searchParams }: PageProps) {
         right={<LayerSwitch layer={layer} nodeId={node.id} layerSeconds={node.layerSeconds} />}
       />
 
-      <Tutor key={`${node.id}:${layer}`} nodeId={node.id} layer={layer}>
+      <Tutor key={`${node.id}:${layer}`} nodeId={node.id} nodeTitle={node.title} layer={layer}>
         <div className="flex-1 flex">
           <SideNav currentNodeId={node.id} />
 

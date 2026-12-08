@@ -41,7 +41,7 @@ Every ready lesson exports `meta`, `L1Body`, `L2Body`, and `L3Body`. Use the fol
 ```tsx
 import { L1, L1QA, L2, L2Grid, L2Step, Callout, L3, L3Grid, Debate, DebateSide, Sources, Cite, Check } from "@/components/layers";
 // import any widget you embed:
-// import { CryptoSizer } from "@/components/widgets/crypto-sizer";
+// import { CryptoSizer } from "@/components/widgets/lesson-widgets";
 
 export const meta = {
   // The right rail has two semantic slots — use either, both, or neither.

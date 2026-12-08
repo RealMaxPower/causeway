@@ -1,6 +1,6 @@
 # Authoring a widget
 
-A "widget" is an interactive client component embedded inside an MDX node — a slider-driven simulator, a comparison table, an animated SVG. Adding one is **three files in one directory**, then one import per MDX that embeds it.
+A "widget" is an interactive client component embedded inside an MDX node — a slider-driven simulator, a comparison table, an animated SVG. Add its three files in one directory and register it for use in MDX.
 
 ## TL;DR
 
@@ -8,14 +8,15 @@ A "widget" is an interactive client component embedded inside an MDX node — a 
    - `model.ts` — pure compute (types, defaults, compute functions)
    - `<kebab-name>.module.css` — scoped styling
    - `index.tsx` — the React component (`"use client"`)
-2. Import directly in the MDX where it embeds:
+2. Add a named dynamic export with a literal import path to `components/widgets/lesson-widgets.tsx`. Keep server rendering enabled so the model renders on a direct Layer 2 visit.
+3. Import that named export in the MDX:
    ```tsx
-   import { CryptoSizer } from "@/components/widgets/crypto-sizer";
+   import { CryptoSizer } from "@/components/widgets/lesson-widgets";
    // …
    <CryptoSizer />
    ```
 
-No barrel exports. No props from MDX. The widget owns its state.
+Import pure model helpers from their widget directory. Widgets own their state, and MDX embeds them without props.
 
 ---
 
@@ -33,7 +34,7 @@ components/widgets/crypto-sizer/
 **Why three files?**
 - `model.ts` is pure so unit tests run without a DOM, and the component file stays focused on JSX + state plumbing.
 - CSS modules avoid Tailwind-in-widget — widget styling owns layout density that Tailwind utility composition tends to obscure.
-- `index.tsx` is the only `"use client"` boundary; the model imports cleanly from anywhere.
+- `index.tsx` is the widget's client entry point. The MDX wrapper defers its implementation until a lesson renders it. The model imports cleanly from anywhere.
 
 ---
 
@@ -88,7 +89,7 @@ Rules of thumb:
 
 ```tsx
 // content/nodes/H9.mdx
-import { CryptoSizer } from "@/components/widgets/crypto-sizer";
+import { CryptoSizer } from "@/components/widgets/lesson-widgets";
 // …
 
 export const L2Body = (

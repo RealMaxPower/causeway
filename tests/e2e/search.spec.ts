@@ -16,6 +16,30 @@ test.describe("Search palette", () => {
     await expect(page.getByPlaceholder(/search nodes, tracks, pages/i)).toBeFocused();
   });
 
+  test("accepts a query while the search chunks are still loading", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const chunks = Promise.withResolvers<void>();
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await chunks.promise;
+      await route.continue();
+    });
+
+    const dialog = page.getByRole("dialog", { name: "Search Causeway" });
+    const input = dialog.getByRole("combobox", { name: "Search nodes, tracks, pages" });
+    try {
+      await page.getByRole("button", { name: "Open search" }).click();
+      await expect(input).toBeFocused();
+      await input.fill("how banks");
+      await expect(dialog.getByRole("status")).toHaveText("Loading search…");
+      await expect(input).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      chunks.resolve();
+    }
+    await expect(dialog.getByRole("option").first()).toContainText("How banks create money");
+    await expect(input).toHaveValue("how banks");
+    await expect(input).toBeFocused();
+  });
+
   test("Meta+K opens the palette from anywhere", async ({ page }) => {
     await page.goto("/");
     await page.locator("body").click();

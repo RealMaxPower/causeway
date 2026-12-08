@@ -46,7 +46,7 @@
   --cw-green-soft: oklch(0.86 0.05 148);
 
   /* Type */
-  --cw-serif: "Source Serif 4", "Source Serif Pro", "Iowan Old Style", "Charter", Georgia, serif;
+  --cw-serif: var(--font-source-serif, "Source Serif 4"), "Source Serif Pro", "Iowan Old Style", "Charter", Georgia, serif;
   --cw-sans: "Geist", "Geist Sans", "Söhne", "Helvetica Neue", system-ui, sans-serif;
   --cw-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
