@@ -73,7 +73,7 @@ export function RateTransmission() {
             step={25}
             value={delta}
             aria-valuetext={`${delta} basis points`}
-            disabled={isFollowing}
+            disabled={isFollowing || regime?.ready === false}
             onChange={(e) => {
               const next = parseInt(e.target.value);
               if (regime) {

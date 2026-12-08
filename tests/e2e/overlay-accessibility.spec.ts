@@ -14,7 +14,9 @@ async function expectFocusInside(page: Page, popup: Locator) {
 
 async function openDrawer(page: Page) {
   await page.goto("/lab");
-  await pinTrigger(page).focus();
+  const trigger = pinTrigger(page);
+  await expect(trigger).toBeEnabled();
+  await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(drawer(page)).toBeVisible();
   await expect(drawer(page)).toHaveAttribute("aria-modal", "true");
@@ -165,6 +167,7 @@ for (const width of [1280, 390]) {
       await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }); });
       await page.goto("/lab");
       const share = page.getByRole("button", { name: "Share current", exact: true });
+      await expect(share).toBeEnabled();
       await share.focus();
       await page.keyboard.press("Enter");
       const copy = page.getByRole("dialog", { name: "Copy share URL", exact: true });

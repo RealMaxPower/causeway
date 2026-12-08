@@ -142,15 +142,15 @@ test.describe("Causeway golden path", () => {
     await expect(page).toHaveURL(/\?l=1|\/nodes\/A3(\?|$)/);
   });
 
-  test("skip-link is the first focusable element and lands on main", async ({ page }) => {
+  test("skip-link is the first focusable element and lands on main", async ({ page, browserName }) => {
     await page.goto("/");
-    await page.keyboard.press("Tab");
+    // On macOS, WebKit includes links in keyboard traversal with Option-Tab.
+    await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
     const skipLink = page.getByRole("link", { name: /skip to main content/i });
     await expect(skipLink).toBeFocused();
 
     await page.keyboard.press("Enter");
-    // Focus should now be on the <main id="main"> element
-    const main = page.locator("main#main");
-    await expect(main).toBeFocused();
+    await expect(page).toHaveURL(/\/#main$/);
+    await expect(page.locator("main#main")).toBeFocused();
   });
 });

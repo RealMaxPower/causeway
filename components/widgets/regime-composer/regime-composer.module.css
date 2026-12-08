@@ -43,7 +43,8 @@
   color: var(--ink-2);
   cursor: pointer;
 }
-.preset:hover { border-color: var(--rule-strong); color: var(--ink); }
+.preset:enabled:hover { border-color: var(--rule-strong); color: var(--ink); }
+.preset:disabled { opacity: 0.55; cursor: not-allowed; }
 .presetActive {
   background: var(--ink-surface);
   color: var(--ink-surface-fg);

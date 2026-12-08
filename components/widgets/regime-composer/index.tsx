@@ -36,6 +36,7 @@ export function RegimeComposer() {
 
   const inputs = regime?.inputs ?? localInputs;
   const presetId = regime?.presetId ?? localPresetId;
+  const disabled = regime?.ready === false;
 
   const titleId = useId();
   const earlierFieldId = useId();
@@ -78,6 +79,7 @@ export function RegimeComposer() {
             <button
               key={p.id}
               type="button"
+              disabled={disabled}
               aria-pressed={presetId === p.id}
               onClick={() => applyPreset(p.id)}
               className={`${styles.preset} ${
@@ -110,6 +112,7 @@ export function RegimeComposer() {
             id={inflId}
             label="Inflation · CPI YoY"
             value={inputs.inflation}
+            disabled={disabled}
             min={INPUT_BOUNDS.inflation[0]}
             max={INPUT_BOUNDS.inflation[1]}
             step={0.1}
@@ -121,6 +124,7 @@ export function RegimeComposer() {
             id={fedId}
             label="Money · Fed funds"
             value={inputs.fedFunds}
+            disabled={disabled}
             min={INPUT_BOUNDS.fedFunds[0]}
             max={INPUT_BOUNDS.fedFunds[1]}
             step={0.1}
@@ -132,6 +136,7 @@ export function RegimeComposer() {
             id={unempId}
             label="Labor · U-3 unemployment"
             value={inputs.unemployment}
+            disabled={disabled}
             min={INPUT_BOUNDS.unemployment[0]}
             max={INPUT_BOUNDS.unemployment[1]}
             step={0.1}
@@ -143,6 +148,7 @@ export function RegimeComposer() {
             id={sloosId}
             label="Credit · SLOOS net % tightening"
             value={inputs.sloos}
+            disabled={disabled}
             min={INPUT_BOUNDS.sloos[0]}
             max={INPUT_BOUNDS.sloos[1]}
             step={1}
@@ -199,6 +205,7 @@ interface SliderFieldProps {
   id: string;
   label: string;
   value: number;
+  disabled: boolean;
   min: number;
   max: number;
   step: number;
@@ -211,6 +218,7 @@ function SliderField({
   id,
   label,
   value,
+  disabled,
   min,
   max,
   step,
@@ -232,6 +240,7 @@ function SliderField({
       <input
         id={id}
         type="range"
+        disabled={disabled}
         min={min}
         max={max}
         step={step}
