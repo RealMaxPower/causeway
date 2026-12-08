@@ -6,27 +6,32 @@ The eight tracks and 44 nodes that exist today are all
 three-layer complete. The work from here is depth, polish, and the
 cross-cutting tools that turn understanding into decisions.
 
-This file is **forward-looking only**. For what has already shipped, see the
-[CHANGELOG](../CHANGELOG.md).
+See the [changelog](../CHANGELOG.md) for shipped work.
 
 ## Remediation program
 
-The [22 PR remediation plan](REMEDIATION_PLAN.md) sequences the November 2026
-review findings, curriculum improvements across all 44 nodes, tutor work, and
-performance changes. Every commit and push requires local secret and PII
-scanning. PR 1 establishes the automated gates and must itself be scanned
-before its first commit.
+The 22 planned PRs and the WebKit follow-up have shipped. The local PII and
+secret scans and approval gates apply to future work.
+[Remediation closeout](REMEDIATION_PLAN.md#closeout) ·
+[Publication requirements](REMEDIATION_PLAN.md#publication-requirements)
+
+## Next milestone
+
+Run the consented usability exercise with five first-time learners. Give each
+learner a fictional housing scenario. Observe whether they can explain how a
+rate or income shock affects the decision and save their reasoning in the
+Playbook. Record aggregate outcomes and use common points of confusion to
+choose the next code change. [Usability exercise](LEARNING_JOURNEYS.md#consented-usability-exercise)
 
 ## Direction
 
 Themes, not dated commitments — a solo project moves as time allows.
 
-- **Pedagogy depth.** Tighten the thinnest L2/L3 bodies and keep the "In your
-  life" leverage callout consistent across Tracks A–G.
-- **Decision tools.** The Personal Macro Playbook and the live regime dashboard
-  both ship; the next leverage is wiring more of Track H's axes into them.
-- **Tutor quality.** A golden-test harness — question/answer pairs checked
-  against the registered sources — so tutor changes are measurable, not vibes.
+- **Pedagogy depth.** Use learner feedback to clarify lesson explanations and
+  keep the "In your life" callout consistent across Tracks A–G.
+- **Tutor quality.** Maintain the reviewed evidence and evaluate changes to the
+  tutor's explanations, citations, and supported calculations.
+  [Tutor evaluation](TUTOR_EVALUATION.md)
 - **Authoring ergonomics.** A scaffold command for "new node + register its
   sources" so contributors spend their time on content, not boilerplate.
 
