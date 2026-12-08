@@ -12,6 +12,7 @@ const stored = (page: Page, key: string) => page.evaluate((name) => localStorage
 
 async function saveLocalRegime(page: Page) {
   await page.goto("/lab");
+  await expect(funds(page)).toBeEnabled();
   await funds(page).press("Home");
   await expect(funds(page)).toHaveValue("0");
   await expect.poll(async () => JSON.parse((await stored(page, regimeKey)) ?? "null")?.fedFunds).toBe(0);
@@ -133,6 +134,7 @@ test.describe("Saved and shared Lab scenarios", () => {
 
       const receivingPage = await recipient.newPage();
       await receivingPage.goto("/lab");
+      await expect(funds(receivingPage)).toBeEnabled();
       await funds(receivingPage).press("End");
       await pin(receivingPage, "Synthetic existing scenario");
       const before = await stored(receivingPage, scenariosKey);
@@ -186,11 +188,33 @@ test.describe("Saved and shared Lab scenarios", () => {
       }
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
     });
-    await page.goto("/lab");
-    await funds(page).press("Home");
-    await expect(funds(page)).toHaveValue("0");
+    const chunks = Promise.withResolvers<void>();
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await chunks.promise;
+      await route.continue();
+    });
+    const rate = funds(page);
+    const share = page.getByRole("button", { name: "Share current", exact: true });
+    const pinScenarios = page.getByRole("button", { name: /^Pin scenarios/ });
+    const picker = page.getByRole("region", { name: "Scenario picker", exact: true });
+    const composer = page.getByRole("region", { name: "Regime composer", exact: true });
+    const policyRate = page.getByRole("slider", { name: "Hypothetical policy-rate change", exact: true });
+    const controls = [
+      rate, share, pinScenarios, policyRate,
+      picker.getByRole("button", { pressed: true }),
+      composer.getByRole("button", { pressed: true }),
+    ];
+    try {
+      await page.goto("/lab", { waitUntil: "commit" });
+      for (const control of controls) await expect(control).toBeDisabled();
+    } finally {
+      chunks.resolve();
+    }
     await expect(page.getByText("Browser storage is unavailable. Unsaved Lab changes last only this session; share or export to keep a copy.", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Share current", exact: true }).click();
+    for (const control of controls) await expect(control).toBeEnabled();
+    await rate.press("Home");
+    await expect(rate).toHaveValue("0");
+    await share.click();
     const fallback = page.getByRole("dialog", { name: "Copy share URL", exact: true });
     await expect(fallback).toBeVisible();
     const url = new URL(await fallback.getByRole("textbox").inputValue());

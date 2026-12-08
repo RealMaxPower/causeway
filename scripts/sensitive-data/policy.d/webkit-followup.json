@@ -1,0 +1,382 @@
+{
+  "version": 2,
+  "exceptions": [
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "11c0a2addbdfdf1728bc8fad8e95c990cf7998b2bdfb4162e12fa33a2461e109",
+      "sha256": "2f7c162415e5fac2adce2692330bf070bda7f0c2dbe5695891ba8febb0eb1c3f",
+      "fingerprint": "369fa9a6fdbdf2f109a5a15a8f2b5e6f5197351d342da363038f7a394dc224dc",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "11c0a2addbdfdf1728bc8fad8e95c990cf7998b2bdfb4162e12fa33a2461e109",
+      "sha256": "2f7c162415e5fac2adce2692330bf070bda7f0c2dbe5695891ba8febb0eb1c3f",
+      "fingerprint": "f476eb691bc52d4777ca0d09b0d317fd4d3fffca3a3376303bb8468f6f9a1a11",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "0262b2963830c98e2f20fb0c5c3bdb7cc8bed56e30bd013115836c387636a4c3",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "b2f5edc9c109cafc297106e6d4e87acda5d01dff9d16363f4df2f70b0b407d2b",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "a192e16732478362b04fedf826829093daad1530b062030f6ea0c1cbe0dd269e",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "b42006903d31efadb6af26777fb5772d05f606907d1fe85b762ccf3dcf78d038",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "6ee2d0d75e7e1c4e12274468e78ce03ec788728978419b556792506589291527",
+      "disposition": "public-reference"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "3b9d2c193a0db00869ba7e6a1174779c58d3cd5ba94d7fb85f37ebc20cb35687",
+      "disposition": "synthetic-fixture"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "b764a034983dd5b0086c5e1a5b299b5cd4a5e26c758abcd6b20a08d388d3b9a6",
+      "disposition": "synthetic-fixture"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "577e052e663f8399188f3e11a7102c298be363945e3d0ed381eb9d37ae8c1166",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "789c7fea4abe96e250fbcd42970cf0753d2d65e289d0d17cfa87e15e4040e811",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "b0e10e4c6adfccffe73c78b3d9fc273232fc60cadb47e6a7d458e1de0f2712e3",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "65b11d7876f57eea53729ce815076f53aae393b9a03873f4a6ef86322014ef1d",
+      "sha256": "710df4fcef5c4197dae44343145cdc01236994dacebf4874aeddd01f470d094c",
+      "fingerprint": "c4eb15eafb592d45442cbc2fc9384b92593e43611f45606acdc1edd8d510b67d",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "6ba8fe90bc2e6e76c42a5489f71320dc00c49139934620cb279bd9c527855839",
+      "sha256": "a6afd538c3f5beac983b1d791bc064e10bbe7fdc4f336e12c1d4d335d3cfe47f",
+      "fingerprint": "efee9f6d7abb42c6dc095b2893c573cc68242bd690b5b1f2f305b4727672e77c",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "6ba8fe90bc2e6e76c42a5489f71320dc00c49139934620cb279bd9c527855839",
+      "sha256": "a6afd538c3f5beac983b1d791bc064e10bbe7fdc4f336e12c1d4d335d3cfe47f",
+      "fingerprint": "f7dd607acb78ca242986411778d19b8a7b3c2f5f7dada6382177dcbb84ce4063",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "af62ad83d01fa006b73f7c131e79beafa1a45cbf76fe8751677cab3fd0ac1042",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "82c35c5c0f7b0e59c3c70425c437cbd17ac1327f98f231390f84aeeb5388b812",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "6397f271d95ac3b7f8703f4d7e302f7b2a5bd725307f33fc35fc520d7cad9a6e",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "00b5065888978177588498b2356d4cd79e3b50e4d92a974966290eb8001e2d53",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "6b097db353e33ef8a8821086364ce44b0c4cd77f8dd290e6d3b588405028b4b5",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "6fa29368553048208280804b2c0af5121b1cd39ea10436647bfd67e24c9a2a0b",
+      "sha256": "764c9255eaf285250180a987db65de3011de46e6f5590d5b4c67abc7cd83c201",
+      "fingerprint": "2e9c814472a436c052ba8c298458b7af1bd4b2b91213ad117b1f741c7e695237",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "2d68aea1b2bdfb1b8b94cda7b079d52115ca20a2e870ec46a18e306034e75d1d",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "effc63bf8b4025679c494a139fd7bf084207f7e9fbe59fa4311e37d095ea0106",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "35648ff20e1e07330a143a42dc20eb7bca99c3d069589e371abc9d77342247e7",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "fbcf60bf2454e42956a4ab3c255c55d2d0af7c16335ae475eb7ddabc1228df0f",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "1e882464d311c3b8775d71d72e8b02c457d0fa0aa272666414b9d542026b7e4f",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "742735bce25f5610a89744a43450d7132f8399823295af45fe277ca49ceec909",
+      "sha256": "61dc1ecff36e978c760f9b1765bfd6ab2c87752ad0e12b5d6c8d3812465d8d1a",
+      "fingerprint": "bddff36c80863327559910c5e252b9ca8751a8127b6debcc26c7e56ed1cf5631",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "999a59a623c6b4c24e9b98c1e36a98746641e48928fd23e8fe75ff2a35b6c2a1",
+      "sha256": "8a07ad72dc1bbe20468295029e1832a87549c6f543c91cd4b6b11a0ab3f75629",
+      "fingerprint": "93272898919aaa6f09a4db41a5bf8c3fe8b6feaebf00efb2997325f845589e92",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "999a59a623c6b4c24e9b98c1e36a98746641e48928fd23e8fe75ff2a35b6c2a1",
+      "sha256": "8a07ad72dc1bbe20468295029e1832a87549c6f543c91cd4b6b11a0ab3f75629",
+      "fingerprint": "bc9665a3616443cebca6ed45652f51ccedeb97b5b813917448da50b7c9e8eef3",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "bb9527bc4c31c230dce7533eb1a5599a7cd4d77dd20ab01a26bc21aa3b6cdab0",
+      "sha256": "99947162ebe2765358ae6149443391968b640800e894508dfb3f4759a95e6d3b",
+      "fingerprint": "6c3e5fbd4f412a928d419b07ed358e170d956799853e021ecd5caa7b2a4d32f1",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "f9f4784e93ff51845cb7fe0d467cc454571c55a169a3f0780b435378d897ebde",
+      "sha256": "31791813d5b5510dc98643d840e4e1f8dc45be8b81c1a72f8062f4105b419fdd",
+      "fingerprint": "8867c6e086a630f82991432210e73ac7a0cffa37dfff1c28f3156a4293b44c2d",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "f9f4784e93ff51845cb7fe0d467cc454571c55a169a3f0780b435378d897ebde",
+      "sha256": "31791813d5b5510dc98643d840e4e1f8dc45be8b81c1a72f8062f4105b419fdd",
+      "fingerprint": "16369caba2b4750fa16ac48c0fb6d6089903a692bbaf0e34c67970569eab8280",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "f9f4784e93ff51845cb7fe0d467cc454571c55a169a3f0780b435378d897ebde",
+      "sha256": "31791813d5b5510dc98643d840e4e1f8dc45be8b81c1a72f8062f4105b419fdd",
+      "fingerprint": "9585c5b1c7ef92a44ac9fa2f34b04b8ceb8f6cbfa1b311737d3d94dbf3661bbd",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "f9f4784e93ff51845cb7fe0d467cc454571c55a169a3f0780b435378d897ebde",
+      "sha256": "31791813d5b5510dc98643d840e4e1f8dc45be8b81c1a72f8062f4105b419fdd",
+      "fingerprint": "918b3321755613e73ca1cc14146e28828b5a248bd446ffa18a575664a8187b4f",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "f9f4784e93ff51845cb7fe0d467cc454571c55a169a3f0780b435378d897ebde",
+      "sha256": "31791813d5b5510dc98643d840e4e1f8dc45be8b81c1a72f8062f4105b419fdd",
+      "fingerprint": "57c2416764edcdb158a3645ed8251baec9adc800801a678ab18d7c4d8e092c73",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "46501f03a5058e438bdf165766dc7131c73dfcac5558fa3b9090cd7d49a58e23",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "4e2d75e38b45a49aa568141abd4b03d168925ce98d3a1a324d5886703bdde89d",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "f16d08ec840343f399bad3774e62a4ccb06ef6d3c8a8a0636089bf803993b1fd",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "e5ba62ebbc0f20e859466298d28a3e209244d6a80fa95b75e5ee2eab1abafd7b",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "LOCATION",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "aa1473d5e21a583acb0bb8f4568c92096eec49ef547ac8f406874e8ce921553e",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "0f7f9abe66f1247851d26d687ba8eb2fb6f42aa7246838b20c88a3f08c2d416f",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "ffcecfc9abdf76494e9ba1450860a22ad487f24a1f74d5d8d0adf55f8684c534",
+      "sha256": "831d80eba17604e7d79e6d7b66e4695752a69cfd325463ce9ab3a814a16f54d0",
+      "fingerprint": "f4b0a9efc3443dca4f5b4d23a751810da8f01c0f8ce3085235f6cf877422b603",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "3253a4e7940ac35c2e493a91c898f21e5e2f706ad01f21f2623b35761463528a",
+      "sha256": "66d9e1dc9b34bcb54904c6c57a8c360ee3f460db8ab3467ebe415933ab2a9a29",
+      "fingerprint": "a4b13b462c70bad15e9951a4421ff4d0463751f8affb82568c373f5d874fa190",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "3253a4e7940ac35c2e493a91c898f21e5e2f706ad01f21f2623b35761463528a",
+      "sha256": "66d9e1dc9b34bcb54904c6c57a8c360ee3f460db8ab3467ebe415933ab2a9a29",
+      "fingerprint": "da4aa81b26c46721dc9eacc8a93c9bb8537d00e66e2519d11a4d79166b3835e5",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "3253a4e7940ac35c2e493a91c898f21e5e2f706ad01f21f2623b35761463528a",
+      "sha256": "66d9e1dc9b34bcb54904c6c57a8c360ee3f460db8ab3467ebe415933ab2a9a29",
+      "fingerprint": "a99a81df49939509f2513efd64bdba847ca1f9d06bf5da0fcd7862bbf14b909a",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "3253a4e7940ac35c2e493a91c898f21e5e2f706ad01f21f2623b35761463528a",
+      "sha256": "66d9e1dc9b34bcb54904c6c57a8c360ee3f460db8ab3467ebe415933ab2a9a29",
+      "fingerprint": "1edacbad70876a703bbf5b4d91036d8adb62e6c6f379f840079481c740ceaf7b",
+      "disposition": "technical-syntax"
+    },
+    {
+      "detector": "presidio",
+      "rule": "PERSON",
+      "pathSha256": "3253a4e7940ac35c2e493a91c898f21e5e2f706ad01f21f2623b35761463528a",
+      "sha256": "66d9e1dc9b34bcb54904c6c57a8c360ee3f460db8ab3467ebe415933ab2a9a29",
+      "fingerprint": "80585e56e43d7f03f8fbc31dcc5f219bf20516b9e8030576ac50cbe97b4998a4",
+      "disposition": "technical-syntax"
+    }
+  ],
+  "artifacts": []
+}

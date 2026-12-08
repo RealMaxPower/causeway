@@ -42,6 +42,7 @@ export function PresetsRow() {
           <button
             key={p.id}
             type="button"
+            disabled={!regime.ready}
             onClick={() => regime.applyPreset(p.id)}
             className={`${styles.button} ${
               regime.presetId === p.id ? styles.buttonActive : ""

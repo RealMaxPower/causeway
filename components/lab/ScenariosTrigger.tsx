@@ -41,12 +41,12 @@ export function ScenariosTrigger() {
   return (
     <div className={styles.row}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger className={styles.btn}>
+        <Dialog.Trigger className={styles.btn} disabled={!regime.ready}>
           Pin scenarios ({regime.scenarios.length})
         </Dialog.Trigger>
         <ScenariosDrawer open={open} />
       </Dialog.Root>
-      <button ref={shareRef} type="button" onClick={shareCurrent} className={styles.btn}>
+      <button ref={shareRef} type="button" onClick={shareCurrent} className={styles.btn} disabled={!regime.ready}>
         {copied ? "Copied!" : "Share current"}
       </button>
       {fallbackUrl && (
